@@ -6,6 +6,7 @@ import { AuthProvider } from "../../lib/auth/AuthContext"
 import { SyncProvider } from "../../lib/sync/SyncContext"
 import { CollectionPage } from "./CollectionPage"
 import { NewCardRedirect } from "./NewCardRedirect"
+import { DueCardCountProvider } from "./DueCardCountProvider"
 import { resetDatabase } from "../../test/db"
 import { createDeck, DEFAULT_DECK_NAME } from "../../services/decks"
 import { createVocabularyCard, markLeech } from "../../services/cards"
@@ -26,11 +27,13 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <SyncProvider>
-          <Routes>
-            <Route path="/" element={<CollectionPage />} />
-            <Route path="/cards/new" element={<NewCardRedirect />} />
-            <Route path="/decks/:deckId/cards/new" element={<p>Add form</p>} />
-          </Routes>
+          <DueCardCountProvider>
+            <Routes>
+              <Route path="/" element={<CollectionPage />} />
+              <Route path="/cards/new" element={<NewCardRedirect />} />
+              <Route path="/decks/:deckId/cards/new" element={<p>Add form</p>} />
+            </Routes>
+          </DueCardCountProvider>
         </SyncProvider>
       </AuthProvider>
     </MemoryRouter>,
@@ -56,6 +59,17 @@ describe("CollectionPage", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "カードを探す" }), "猫")
     await waitFor(() => expect(screen.queryByText("犬")).toBeNull())
     expect(screen.getByText("猫")).toBeInTheDocument()
+  })
+
+  it("shows a busy review button until the due cards have been counted", async () => {
+    const deck = await createDeck("A")
+    await createVocabularyCard(deck.id, vocab("猫"))
+    renderAt("/")
+
+    const countingButton = screen.getByRole("button", { name: "復習する" })
+    expect(countingButton).toHaveAttribute("aria-busy", "true")
+    expect(await screen.findByRole("link", { name: /^\d+枚を復習する$/ })).toBeInTheDocument()
+    expect(countingButton).not.toBeInTheDocument()
   })
 
   it("adds cards to a single default deck, creating it only once when there are none", async () => {

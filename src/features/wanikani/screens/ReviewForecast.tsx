@@ -4,11 +4,18 @@ import { CrystalCluster } from '../components/CrystalCluster'
 import { Tooltip } from '../components/Tooltip'
 import type { ForecastDay, ForecastHour } from '../review/buildReviewForecast'
 import { loadReviewForecast } from '../review/loadReviewForecast'
+import { ReviewForecastSkeleton } from './ReviewForecastSkeleton'
 
 const HOURS_PER_DAY = 24
 
-export function ReviewForecast() {
-  const forecast = useLiveQuery(loadReviewForecast)
+interface Props {
+  isLoading: boolean
+}
+
+export function ReviewForecast({ isLoading }: Props) {
+  // Reading the tables while the first sync is still writing them would rerun this on every write.
+  const forecast = useLiveQuery(() => (isLoading ? undefined : loadReviewForecast()), [isLoading])
+  if (forecast === undefined) return <ReviewForecastSkeleton />
   if (!forecast) return null
 
   const busiestHourCount = Math.max(1, ...forecast.days.flatMap((day) => day.hours.map((hour) => hour.count)))

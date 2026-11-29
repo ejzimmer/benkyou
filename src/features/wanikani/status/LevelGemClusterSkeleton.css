@@ -1,0 +1,14 @@
+.level-gem-cluster.loading {
+  animation: wanikani-gems-shimmer 2s ease-in-out infinite;
+  animation-delay: calc(var(--level) * 40ms);
+}
+
+@keyframes wanikani-gems-shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}

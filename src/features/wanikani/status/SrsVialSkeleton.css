@@ -1,0 +1,12 @@
+.srs-vial .vial-glow {
+  animation: wanikani-vial-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes wanikani-vial-glow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--rise));
+  }
+}

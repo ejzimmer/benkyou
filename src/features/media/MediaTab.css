@@ -47,6 +47,10 @@
     flex: 1;
   }
 
+  .media-loading {
+    margin: auto;
+  }
+
   .garden-failed {
     display: grid;
     justify-items: center;

@@ -56,6 +56,7 @@ import { PencilIcon } from "../../ui/PencilIcon"
 import { UndoIcon } from "../../ui/UndoIcon"
 import { ScrollShadow } from "../../ui/ScrollShadow"
 import { useScrollShadow } from "../../ui/useScrollShadow"
+import { LoadingScreen } from "../../ui/LoadingScreen"
 import { usePhoneReviewLayout } from "./usePhoneReviewLayout"
 
 const INCORRECT_ADVANCE_DELAY_MS = 550
@@ -840,7 +841,7 @@ export function ReviewSessionPage() {
     setStartedAt(null)
   }
 
-  if (loading) return <div className="page review">読み込み中…</div>
+  if (loading) return <LoadingScreen />
 
   if (!current) {
     if (hadDueItemsRef.current) {

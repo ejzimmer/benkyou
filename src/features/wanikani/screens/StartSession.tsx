@@ -3,7 +3,7 @@ import { HexagonGem } from '../components/HexagonGem'
 import { useKeyboardShortcut } from '../components/useKeyboardShortcut'
 
 interface Props {
-  count: number
+  count: number | undefined
   noun: 'reviews' | 'lessons'
   shortcutKey: string
   onStart: () => void
@@ -12,7 +12,19 @@ interface Props {
 const GEM_TYPES = { lessons: 'kanji', reviews: 'radical' } as const
 
 export function StartSession({ count, noun, shortcutKey, onStart }: Props) {
-  useKeyboardShortcut(shortcutKey, onStart, count > 0)
+  useKeyboardShortcut(shortcutKey, onStart, count !== undefined && count > 0)
+
+  if (count === undefined) {
+    return (
+      <div className="start-session" aria-busy="true">
+        <HexagonGem gemType="empty" label="" isShimmering />
+        <span className="label">
+          <span className="visually-hidden">Loading </span>
+          {noun}
+        </span>
+      </div>
+    )
+  }
 
   if (count === 0) {
     return (

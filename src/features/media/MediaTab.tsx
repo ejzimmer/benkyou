@@ -12,7 +12,13 @@ export function MediaTab() {
     <div className="media">
       <AuthGate auth={getJournalAuth()} logIn={signInToJournal}>
         <GardenErrorBoundary>
-          <Suspense fallback={<Loading />}>
+          <Suspense
+            fallback={
+              <div className="media-loading">
+                <Loading />
+              </div>
+            }
+          >
             <MediaGardenWithStorage />
           </Suspense>
         </GardenErrorBoundary>

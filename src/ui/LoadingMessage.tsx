@@ -35,7 +35,7 @@ const NAKA_STROKES: Stroke[] = [
   { d: 'M27.74,64.84C40.12,63.62,61.86,62.2,79,60.77c2.36-0.2,5.75-0.27,7.25-0.27', ending: 'stop' },
   { d: 'M52.5,11.5c1.44,1.44,2.25,3.5,2.25,5.06c0,0.9,0.06,56.6-0.15,76.69c-0.03,3.3-0.07,5.6-0.1,6.5', ending: 'stop' },
 ]
-// 読み込み中, the loading message the Cards tab shows.
+// 読み込み中 ("loading")
 const CHARACTERS = [YO_STROKES, MI_STROKES, KOMU_STROKES, NAKA_STROKES]
 
 export function LoadingMessage() {

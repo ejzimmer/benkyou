@@ -1,5 +1,9 @@
 type Point = [number, number];
 
+export const RINGS_SIZE = 200;
+export const KANJI_RING = { r: 86, width: 9 };
+export const RADICAL_RING = { r: 74, width: 7 };
+
 export function calculateRingDash(r: number, fraction: number) {
   const circumference = 2 * Math.PI * r;
   return `${fraction * circumference} ${circumference}`;

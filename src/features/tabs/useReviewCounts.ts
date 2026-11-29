@@ -1,4 +1,4 @@
-import { useDueCardCount } from "../collection/useDueCardCount"
+import { useDueCardCount } from "../collection/DueCardCountProvider"
 import { useDueReviewCount } from "../wanikani/review/useDueReviewCount"
 import type { TabId } from "./tabs"
 

@@ -13,9 +13,12 @@
   }
 
   .count {
+    /* Wide enough for +999, so the forecast stays the same width whatever the count. */
+    min-width: 4ch;
     font-family: var(--sans);
     font-weight: 700;
     font-size: 32px;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
@@ -92,5 +95,40 @@
   .total {
     color: var(--ink-soft);
     text-align: right;
+  }
+}
+
+@scope (.review-forecast.loading) {
+  .count {
+    color: transparent;
+    border-radius: 8px;
+    background: var(--track);
+    animation: review-forecast-pulse 1.6s ease-in-out infinite;
+  }
+
+  .timeline::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side, hsl(199 80% 80% / 0.9), transparent) no-repeat;
+    background-size: 28px 28px;
+    background-position-y: center;
+    animation: review-forecast-sweep 1.8s ease-in-out infinite;
+    animation-delay: calc(var(--day-index) * 0.15s);
+  }
+}
+
+@keyframes review-forecast-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes review-forecast-sweep {
+  from {
+    background-position-x: -28px;
+  }
+  to {
+    background-position-x: calc(100% + 28px);
   }
 }

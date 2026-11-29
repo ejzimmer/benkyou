@@ -118,6 +118,36 @@ describe('WaniKaniProgress', () => {
       mockWaniKani();
     });
 
+    describe('while the data is still loading', () => {
+      it('shows an empty level ring that is marked busy', () => {
+        renderWaniKani('my-key');
+
+        expect(screen.getByRole('region', { name: 'Level' })).toHaveAttribute(
+          'aria-busy',
+          'true',
+        );
+      });
+
+      it('shows an empty vial for each subject type', () => {
+        renderWaniKani('my-key');
+
+        for (const name of ['Radicals', 'Kanji', 'Vocabulary']) {
+          expect(screen.getByRole('img', { name })).toHaveAttribute(
+            'aria-busy',
+            'true',
+          );
+        }
+      });
+
+      it('replaces the empty level ring with the current level once loaded', async () => {
+        renderWaniKani('my-key');
+        const emptyLevel = screen.getByRole('region', { name: 'Level' });
+
+        await screen.findByRole('region', { name: 'Level 2' });
+        expect(emptyLevel).not.toBeInTheDocument();
+      });
+    });
+
     it('shows progress through the current level', async () => {
       renderWaniKani('my-key');
 

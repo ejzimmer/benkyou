@@ -1,0 +1,6 @@
+.loading-screen {
+  position: fixed;
+  inset: var(--tab-bar-height, 0px) 0 0;
+  display: grid;
+  place-items: center;
+}

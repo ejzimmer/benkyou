@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { WaniKaniClient } from '../api/client'
-import { LoadingMessage } from '../components/LoadingMessage'
+import { LoadingMessage } from '../../../ui/LoadingMessage'
 import { db } from '../data/db'
 import { useSync } from '../data/useSync'
 import { DebugScreen } from './DebugScreen'
@@ -20,13 +20,12 @@ export function HomeScreen({ token, onUnauthorized }: Props) {
   const { isSyncing, hasFinishedFirstSync, syncError, syncNow } = useSync(client, onUnauthorized)
   const [activity, setActivity] = useState<'menu' | 'lessons' | 'reviews'>('menu')
   const user = useLiveQuery(() => db.user.get('me'))?.user
+  const syncedUser = hasFinishedFirstSync ? user : undefined
 
   function returnToMenu() {
     setActivity('menu')
     syncNow()
   }
-
-  if (!user || !hasFinishedFirstSync) return <LoadingMessage />
 
   switch (activity) {
     case 'lessons':
@@ -35,8 +34,17 @@ export function HomeScreen({ token, onUnauthorized }: Props) {
       return <ReviewScreen client={client} onExit={returnToMenu} />
     case 'menu':
       if (location.pathname === '/wanikani/debug') {
-        return <DebugScreen user={user} isSyncing={isSyncing} syncError={syncError} onSync={syncNow} />
+        if (!syncedUser) return <LoadingMessage />
+        return <DebugScreen user={syncedUser} isSyncing={isSyncing} syncError={syncError} onSync={syncNow} />
       }
-      return <MenuScreen user={user} token={token} onUnauthorized={onUnauthorized} onStartLessons={() => setActivity('lessons')} onStartReviews={() => setActivity('reviews')} />
+      return (
+        <MenuScreen
+          syncedLevel={syncedUser?.level}
+          token={token}
+          onUnauthorized={onUnauthorized}
+          onStartLessons={() => setActivity('lessons')}
+          onStartReviews={() => setActivity('reviews')}
+        />
+      )
   }
 }

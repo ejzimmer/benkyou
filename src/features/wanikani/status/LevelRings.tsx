@@ -1,11 +1,15 @@
 import { GEM_COLOURS } from './gemColours';
-import { calculateRingDash, drawStar, findPointOnRing } from './ringGeometry';
+import {
+  calculateRingDash,
+  drawStar,
+  findPointOnRing,
+  KANJI_RING,
+  RADICAL_RING,
+  RINGS_SIZE,
+} from './ringGeometry';
 import { SvgTooltip } from '../../../journal/controls/SvgTooltip';
 
-const SIZE = 200;
-const CENTRE = SIZE / 2;
-const KANJI_RADIUS = 86;
-const RADICAL_RADIUS = 74;
+const CENTRE = RINGS_SIZE / 2;
 
 type LevelRingsProps = {
   radical: { passed: number; total: number };
@@ -16,15 +20,13 @@ export function LevelRings({ radical, kanji }: LevelRingsProps) {
   const rings = [
     {
       type: 'kanji',
-      r: KANJI_RADIUS,
-      width: 9,
+      ...KANJI_RING,
       label: `Kanji: ${kanji.passed}/${kanji.total}`,
       fraction: kanji.total ? kanji.passed / kanji.total : 0,
     },
     {
       type: 'radical',
-      r: RADICAL_RADIUS,
-      width: 7,
+      ...RADICAL_RING,
       label: `Radicals: ${radical.passed}/${radical.total}`,
       fraction: radical.total ? radical.passed / radical.total : 0,
     },
@@ -32,16 +34,16 @@ export function LevelRings({ radical, kanji }: LevelRingsProps) {
   const goal = findPointOnRing(
     CENTRE,
     CENTRE,
-    KANJI_RADIUS,
+    KANJI_RING.r,
     kanji.total ? kanji.needed / kanji.total : 0,
   );
 
   return (
     <svg
       className="level-rings"
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      width={SIZE}
-      height={SIZE}
+      viewBox={`0 0 ${RINGS_SIZE} ${RINGS_SIZE}`}
+      width={RINGS_SIZE}
+      height={RINGS_SIZE}
       role="img"
       aria-label={`Radicals ${radical.passed} of ${radical.total}, Kanji ${kanji.passed} of ${kanji.needed}`}
     >

@@ -1,0 +1,28 @@
+.review-button.counting {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.review-button.counting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    hsl(0 0% 100% / 0.45) 50%,
+    transparent 70%
+  );
+  animation: review-button-counting 1.4s ease-in-out infinite;
+}
+
+@keyframes review-button-counting {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}

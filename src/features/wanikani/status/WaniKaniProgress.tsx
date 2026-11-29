@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
-import { Skeleton } from '../../../journal/controls/Skeleton';
 import { InvalidApiKeyError } from './api';
 import { GemDefs } from './GemDefs';
 import { LevelGems } from './LevelGems';
 import { CurrentLevel } from './CurrentLevel';
+import { CurrentLevelSkeleton } from './CurrentLevelSkeleton';
+import { LevelGemsSkeleton } from './LevelGemsSkeleton';
+import { SrsProgressSkeleton } from './SrsProgressSkeleton';
 import { SrsProgress } from './SrsProgress';
 import { useWaniKaniData } from './useWaniKaniData';
 import './WaniKaniStatus.css';
@@ -31,7 +33,14 @@ export function WaniKaniProgress({
     return <div className="wanikani-status">Couldn't load WaniKani data</div>;
   }
   if (!data) {
-    return <Skeleton numRows={3} />;
+    return (
+      <div className="wanikani-status">
+        <GemDefs />
+        <CurrentLevelSkeleton />
+        <LevelGemsSkeleton />
+        <SrsProgressSkeleton />
+      </div>
+    );
   }
 
   return (

@@ -2,7 +2,7 @@ import type { Assignment, Resource, Subject, User } from '../api/types'
 import { isSubjectAvailable } from '../data/availability'
 import { isReviewable } from './isReviewable'
 
-const FORECAST_DAYS = 5
+export const FORECAST_DAYS = 5
 const ONE_DAY = Temporal.Duration.from({ hours: 24 })
 
 export interface ForecastHour {

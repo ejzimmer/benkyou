@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Navigate } from "react-router-dom"
 import { getOrCreateDefaultDeck } from "../../services/decks"
+import { LoadingScreen } from "../../ui/LoadingScreen"
 
 /**
  * `/cards/new`: the single-collection home page's add button. Cards still
@@ -26,7 +27,7 @@ export function NewCardRedirect() {
   }, [])
 
   if (err) return <p className="error">{err}</p>
-  if (!deckId) return <div className="page">読み込み中</div>
+  if (!deckId) return <LoadingScreen />
   return (
     <Navigate
       to={`/decks/${deckId}/cards/new?returnTo=${encodeURIComponent("/cards")}`}

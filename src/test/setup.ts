@@ -14,3 +14,15 @@ if (typeof Blob !== "undefined" && !Blob.prototype.arrayBuffer) {
     })
   }
 }
+
+// jsdom doesn't measure SVG paths or run the Web Animations API, which the
+// handwritten 読み込み中 loading animation uses to draw its brush strokes.
+if (typeof SVGElement !== "undefined") {
+  Object.assign(SVGElement.prototype, {
+    getTotalLength: () => 0,
+    getPointAtLength: () => ({ x: 0, y: 0 }),
+  })
+  Element.prototype.animate ??= function animate() {
+    return { cancel() {} } as Animation
+  }
+}
