@@ -33,7 +33,7 @@ function renderExistingCardPage() {
   );
 }
 
-describe('CardEditPage delete card', () => {
+describe('CardEditPage deleting a card', () => {
   beforeEach(async () => {
     await resetDatabase();
     await db.cards.put({
@@ -49,67 +49,72 @@ describe('CardEditPage delete card', () => {
     vi.restoreAllMocks();
   });
 
-  it('does not show a delete button for a new card', async () => {
-    render(
-      <MemoryRouter initialEntries={['/decks/deck-1/cards/new']}>
-        <AuthProvider>
-          <SyncProvider>
-            <Routes>
-              <Route
-                path="/decks/:deckId/cards/new"
-                element={<CardEditPage />}
-              />
-            </Routes>
-          </SyncProvider>
-        </AuthProvider>
-      </MemoryRouter>,
-    );
+  describe('for a new card', () => {
+    it('has no delete button', async () => {
+      render(
+        <MemoryRouter initialEntries={['/decks/deck-1/cards/new']}>
+          <AuthProvider>
+            <SyncProvider>
+              <Routes>
+                <Route
+                  path="/decks/:deckId/cards/new"
+                  element={<CardEditPage />}
+                />
+              </Routes>
+            </SyncProvider>
+          </AuthProvider>
+        </MemoryRouter>,
+      );
 
-    expect(
-      screen.queryByRole('button', { name: '削除' }),
-    ).not.toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: '保存' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: '削除' }),
+      ).not.toBeInTheDocument();
+    });
   });
 
-  it('deletes the card and navigates back after confirming', async () => {
-    const user = userEvent.setup();
-    renderExistingCardPage();
+  describe('for an existing card', () => {
+    async function openDeleteDialog() {
+      const user = userEvent.setup();
+      renderExistingCardPage();
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: '削除' }));
+      const dialog = screen.getByRole('dialog');
+      expect(
+        within(dialog).getByText('このカードを削除してもよろしいですか？'),
+      ).toBeInTheDocument();
+      return { user, dialog };
+    }
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
+    describe('when deleting is confirmed', () => {
+      it('deletes the card and navigates back', async () => {
+        const { user, dialog } = await openDeleteDialog();
+
+        await user.click(within(dialog).getByRole('button', { name: '削除' }));
+
+        await waitFor(async () => {
+          expect(await db.cards.get('card-1')).toBeUndefined();
+        });
+        expect(await screen.findByText('Home page')).toBeInTheDocument();
+      });
     });
 
-    await user.click(screen.getByRole('button', { name: '削除' }));
-    const dialog = screen.getByRole('dialog');
-    expect(
-      within(dialog).getByText('このカードを削除してもよろしいですか？'),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: '削除' }));
+    describe('when deleting is cancelled', () => {
+      it('closes the dialog and keeps the card', async () => {
+        const { user, dialog } = await openDeleteDialog();
 
-    await waitFor(async () => {
-      expect(await db.cards.get('card-1')).toBeUndefined();
+        await user.click(
+          within(dialog).getByRole('button', { name: 'キャンセル' }),
+        );
+
+        expect(dialog).not.toBeInTheDocument();
+        expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
+        expect(await db.cards.get('card-1')).toBeDefined();
+      });
     });
-
-    expect(await screen.findByText('Home page')).toBeInTheDocument();
-  });
-
-  it('keeps the card when the confirmation is cancelled', async () => {
-    const user = userEvent.setup();
-    renderExistingCardPage();
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByRole('button', { name: '削除' }));
-    const dialog = screen.getByRole('dialog');
-    expect(
-      within(dialog).getByText('このカードを削除してもよろしいですか？'),
-    ).toBeInTheDocument();
-    await user.click(
-      within(dialog).getByRole('button', { name: 'キャンセル' }),
-    );
-
-    expect(screen.queryByText('Home page')).not.toBeInTheDocument();
-    expect(await db.cards.get('card-1')).toBeDefined();
   });
 });

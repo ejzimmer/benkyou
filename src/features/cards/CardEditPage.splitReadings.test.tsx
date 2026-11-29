@@ -32,33 +32,8 @@ function wrapVocab() {
   );
 }
 
-describe('CardEditPage vocab Reading / Furigana fields', () => {
-  it('has separate Reading and Furigana fields, not a single combined Readings field', async () => {
-    render(wrapVocab());
-
-    expect(
-      screen.getByRole('textbox', { name: /^読み方$/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('textbox', { name: /^ふりがな$/ }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: /^readings$/i })).toBeNull();
-  });
-
-  it("treats the Reading field as the word's tested reading, independent of furigana", async () => {
-    const user = userEvent.setup();
-    render(wrapVocab());
-
-    await user.type(screen.getByLabelText('日本語で'), '猫');
-    await user.type(screen.getByRole('textbox', { name: /^読み方$/ }), 'ねこ');
-
-    expect(screen.getByRole('textbox', { name: /^読み方$/ })).toHaveValue(
-      'ねこ',
-    );
-    expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue('');
-  });
-
-  it('treats kanjiPhrase=reading lines in Furigana as separate from the tested reading', async () => {
+describe('CardEditPage reading and furigana fields on a word card', () => {
+  it('keeps a whole-word reading and furigana lines side by side', async () => {
     const user = userEvent.setup();
     render(wrapVocab());
 
@@ -80,28 +55,31 @@ describe('CardEditPage vocab Reading / Furigana fields', () => {
     );
   });
 
-  it('clears the Reading field when the word becomes kana-only, keeping furigana entries', async () => {
-    const user = userEvent.setup();
-    render(wrapVocab());
+  describe('when the word becomes kana-only', () => {
+    it('clears the reading and keeps the furigana', async () => {
+      const user = userEvent.setup();
+      render(wrapVocab());
 
-    const wordInput = screen.getByLabelText('日本語で');
-    await user.type(wordInput, '猫');
-    await user.type(screen.getByRole('textbox', { name: /^読み方$/ }), 'ねこ');
-    await user.type(
-      screen.getByRole('textbox', { name: /^ふりがな$/ }),
-      '猫=ねこ',
-    );
+      const wordInput = screen.getByLabelText('日本語で');
+      await user.type(wordInput, '猫');
+      await user.type(
+        screen.getByRole('textbox', { name: /^読み方$/ }),
+        'ねこ',
+      );
+      await user.type(
+        screen.getByRole('textbox', { name: /^ふりがな$/ }),
+        '猫=ねこ',
+      );
 
-    await user.clear(wordInput);
-    await user.type(wordInput, 'ねこちゃん');
+      await user.clear(wordInput);
+      await user.type(wordInput, 'ねこちゃん');
 
-    // The word is now kana-only, so the tested reading no longer applies —
-    // the furigana entry for 猫 is stale too (猫 isn't in the word anymore)
-    // but that's left to the author to clean up, same as any unrelated hand
-    // authored furigana entry.
-    expect(screen.getByRole('textbox', { name: /^読み方$/ })).toHaveValue('');
-    expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
-      '猫=ねこ',
-    );
+      // The 猫 furigana line is unused now, but removing it is left to the
+      // author.
+      expect(screen.getByRole('textbox', { name: /^読み方$/ })).toHaveValue('');
+      expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
+        '猫=ねこ',
+      );
+    });
   });
 });

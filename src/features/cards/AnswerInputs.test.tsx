@@ -27,56 +27,66 @@ function Harness({ initial = [] as string[] }) {
 }
 
 describe('AnswerInputs', () => {
-  it('labels the main input and starts with only a + button', () => {
-    render(<Harness />);
-    expect(screen.getByLabelText('日本語で')).toHaveValue('猫');
-    expect(screen.getAllByRole('button', { name: '答えを追加' })).toHaveLength(
-      1,
-    );
-    expect(
-      screen.queryByRole('button', { name: /削除/ }),
-    ).not.toBeInTheDocument();
+  describe('when it first renders', () => {
+    it('labels the main input and offers only a + button', () => {
+      render(<Harness />);
+      expect(screen.getByLabelText('日本語で')).toHaveValue('猫');
+      expect(screen.getByRole('button')).toHaveAccessibleName('答えを追加');
+    });
   });
 
-  it('adds a focused input under the last one, keeping + on the last row only', async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-    await user.click(screen.getByRole('button', { name: '答えを追加' }));
-    const second = screen.getByLabelText('日本語で（2）');
-    expect(second).toHaveFocus();
-    await user.type(second, 'ねこ');
-    await user.click(screen.getByRole('button', { name: '答えを追加' }));
-    expect(screen.getByLabelText('日本語で（3）')).toHaveFocus();
+  describe('clicking +', () => {
+    it('adds a focused input under the last one', async () => {
+      const user = userEvent.setup();
+      render(<Harness />);
+      await user.click(screen.getByRole('button', { name: '答えを追加' }));
+      const second = screen.getByLabelText('日本語で（2）');
+      expect(second).toHaveFocus();
+      await user.type(second, 'ねこ');
+      await user.click(screen.getByRole('button', { name: '答えを追加' }));
+      expect(screen.getByLabelText('日本語で（3）')).toHaveFocus();
+    });
 
-    const rows = document.querySelectorAll('.answer-input-row');
-    expect(rows).toHaveLength(3);
-    expect(screen.getAllByRole('button', { name: '答えを追加' })).toHaveLength(
-      1,
-    );
-    expect(rows[2].querySelector('[aria-label="答えを追加"]')).not.toBeNull();
+    it('keeps a single + button after the last input', async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={['ねこ']} />);
+      await user.click(screen.getByRole('button', { name: '答えを追加' }));
+
+      const addButton = screen.getByRole('button', { name: '答えを追加' });
+      const lastInput = screen.getByLabelText('日本語で（3）');
+      expect(
+        lastInput.compareDocumentPosition(addButton) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
   });
 
-  it('× removes that input and its contents', async () => {
-    const user = userEvent.setup();
-    render(<Harness initial={['ねこ', 'ネコ']} />);
-    await user.click(
-      screen.getByRole('button', { name: '日本語で（2）を削除' }),
-    );
-    expect(screen.getByLabelText('日本語で（2）')).toHaveValue('ネコ');
-    expect(screen.queryByLabelText('日本語で（3）')).not.toBeInTheDocument();
-    expect(document.querySelector('output')?.textContent).toBe('["ネコ"]');
-  });
+  describe('clicking ×', () => {
+    it('removes that input and its contents', async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={['ねこ', 'ネコ']} />);
+      await user.click(
+        screen.getByRole('button', { name: '日本語で（2）を削除' }),
+      );
+      expect(
+        screen
+          .getAllByRole('textbox')
+          .map((input) => (input as HTMLInputElement).value),
+      ).toEqual(['猫', 'ネコ']);
+      expect(screen.getByRole('status')).toHaveTextContent('["ネコ"]');
+    });
 
-  it('moves focus to the input above when × removes a row', async () => {
-    const user = userEvent.setup();
-    render(<Harness initial={['ねこ', 'ネコ']} />);
-    await user.click(
-      screen.getByRole('button', { name: '日本語で（3）を削除' }),
-    );
-    expect(screen.getByLabelText('日本語で（2）')).toHaveFocus();
-    await user.click(
-      screen.getByRole('button', { name: '日本語で（2）を削除' }),
-    );
-    expect(screen.getByLabelText('日本語で')).toHaveFocus();
+    it('moves focus to the input above', async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={['ねこ', 'ネコ']} />);
+      await user.click(
+        screen.getByRole('button', { name: '日本語で（3）を削除' }),
+      );
+      expect(screen.getByLabelText('日本語で（2）')).toHaveFocus();
+      await user.click(
+        screen.getByRole('button', { name: '日本語で（2）を削除' }),
+      );
+      expect(screen.getByLabelText('日本語で')).toHaveFocus();
+    });
   });
 });

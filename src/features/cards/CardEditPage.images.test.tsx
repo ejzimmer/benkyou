@@ -38,7 +38,7 @@ function renderExistingCardPage() {
   );
 }
 
-describe('CardEditPage remove image', () => {
+describe('CardEditPage removing an image', () => {
   beforeEach(async () => {
     await resetDatabase();
     await db.cards.put({
@@ -65,70 +65,69 @@ describe('CardEditPage remove image', () => {
     vi.restoreAllMocks();
   });
 
-  it('removes the image from the card and deletes its blob', async () => {
-    const user = userEvent.setup();
-    renderExistingCardPage();
+  describe('used only by this card', () => {
+    it('removes it from the card and deletes its blob', async () => {
+      const user = userEvent.setup();
+      renderExistingCardPage();
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
+      });
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /画像を削除/ }),
-      ).toBeInTheDocument();
-    });
+      const removeButton = await screen.findByRole('button', {
+        name: /画像を削除/,
+      });
+      await user.click(removeButton);
 
-    await user.click(screen.getByRole('button', { name: /画像を削除/ }));
+      await waitFor(() => {
+        expect(removeButton).not.toBeInTheDocument();
+      });
 
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('button', { name: /画像を削除/ }),
-      ).not.toBeInTheDocument();
-    });
+      await waitFor(async () => {
+        expect(await db.media.get('media-1')).toBeUndefined();
+      });
 
-    await waitFor(async () => {
-      expect(await db.media.get('media-1')).toBeUndefined();
-    });
+      const tombstone = await db.tombstones.get('media:media-1');
+      expect(tombstone?.entityType).toBe('media');
+      expect(tombstone?.entityId).toBe('media-1');
 
-    const tombstone = await db.tombstones.get('media:media-1');
-    expect(tombstone?.entityType).toBe('media');
-    expect(tombstone?.entityId).toBe('media-1');
-
-    const savedCard = await db.cards.get('card-1');
-    expect(savedCard?.content.images).toEqual([]);
-  });
-
-  it('keeps the blob when another card still references it', async () => {
-    await db.cards.put({
-      id: 'card-2',
-      deckId: 'deck-1',
-      kind: 'vocabulary',
-      content: {
-        ...defaultVocabulary(),
-        wordJa: '犬',
-        definitionsEn: ['dog'],
-        images: ['media-1'],
-      },
-      updatedAt: Date.now(),
-    });
-
-    const user = userEvent.setup();
-    renderExistingCardPage();
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
-    });
-    await user.click(screen.getByRole('button', { name: /画像を削除/ }));
-
-    await waitFor(async () => {
       const savedCard = await db.cards.get('card-1');
       expect(savedCard?.content.images).toEqual([]);
     });
+  });
 
-    expect(await db.media.get('media-1')).toBeDefined();
-    expect(await db.tombstones.get('media:media-1')).toBeUndefined();
-    const other = await db.cards.get('card-2');
-    expect(other?.content.images).toEqual(['media-1']);
+  describe('also used by another card', () => {
+    it('removes it from this card but keeps the blob', async () => {
+      await db.cards.put({
+        id: 'card-2',
+        deckId: 'deck-1',
+        kind: 'vocabulary',
+        content: {
+          ...defaultVocabulary(),
+          wordJa: '犬',
+          definitionsEn: ['dog'],
+          images: ['media-1'],
+        },
+        updatedAt: Date.now(),
+      });
+
+      const user = userEvent.setup();
+      renderExistingCardPage();
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('猫')).toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: /画像を削除/ }));
+
+      await waitFor(async () => {
+        const savedCard = await db.cards.get('card-1');
+        expect(savedCard?.content.images).toEqual([]);
+      });
+
+      expect(await db.media.get('media-1')).toBeDefined();
+      expect(await db.tombstones.get('media:media-1')).toBeUndefined();
+      const other = await db.cards.get('card-2');
+      expect(other?.content.images).toEqual(['media-1']);
+    });
   });
 });

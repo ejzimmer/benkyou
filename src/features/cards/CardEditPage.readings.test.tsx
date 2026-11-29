@@ -33,45 +33,47 @@ function wrap(ui: React.JSX.Element) {
   );
 }
 
-describe('CardEditPage grammar furigana draft', () => {
-  it("keeps textarea content while typing before '=' appears", async () => {
-    const user = userEvent.setup();
-    render(wrap(<CardEditPage />));
+describe('CardEditPage typing furigana', () => {
+  describe('on a gap card', () => {
+    it('keeps every keystroke, before and after the =', async () => {
+      const user = userEvent.setup();
+      render(wrap(<CardEditPage />));
 
-    const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
-    await user.type(ta, '私');
-    expect(ta).toHaveValue('私');
-    await user.type(ta, '=');
-    expect(ta).toHaveValue('私=');
-    await user.type(ta, 'わたし');
-    expect(ta).toHaveValue('私=わたし');
+      const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
+      await user.type(ta, '私');
+      expect(ta).toHaveValue('私');
+      await user.type(ta, '=');
+      expect(ta).toHaveValue('私=');
+      await user.type(ta, 'わたし');
+      expect(ta).toHaveValue('私=わたし');
+    });
   });
-});
 
-describe('CardEditPage vocabulary furigana draft', () => {
-  it('accepts per-word readings for example sentences', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/decks/d1/cards/new']}>
-        <AuthProvider>
-          <SyncProvider>
-            <Routes>
-              <Route
-                path="/decks/:deckId/cards/new"
-                element={<CardEditPage />}
-              />
-            </Routes>
-          </SyncProvider>
-        </AuthProvider>
-      </MemoryRouter>,
-    );
+  describe('on a word card', () => {
+    it('keeps every keystroke, before and after the =', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/decks/d1/cards/new']}>
+          <AuthProvider>
+            <SyncProvider>
+              <Routes>
+                <Route
+                  path="/decks/:deckId/cards/new"
+                  element={<CardEditPage />}
+                />
+              </Routes>
+            </SyncProvider>
+          </AuthProvider>
+        </MemoryRouter>,
+      );
 
-    const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
-    await user.type(ta, '大好き');
-    expect(ta).toHaveValue('大好き');
-    await user.type(ta, '=');
-    expect(ta).toHaveValue('大好き=');
-    await user.type(ta, 'だいすき');
-    expect(ta).toHaveValue('大好き=だいすき');
+      const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
+      await user.type(ta, '大好き');
+      expect(ta).toHaveValue('大好き');
+      await user.type(ta, '=');
+      expect(ta).toHaveValue('大好き=');
+      await user.type(ta, 'だいすき');
+      expect(ta).toHaveValue('大好き=だいすき');
+    });
   });
 });

@@ -48,67 +48,88 @@ describe('CollectionPage', () => {
     await resetDatabase();
   });
 
-  it('lists cards from every deck in one list, filtered by the search box', async () => {
+  async function renderTwoCards() {
     const a = await createDeck('A');
     const b = await createDeck('B');
     await createVocabularyCard(a.id, vocab('猫'));
     await createVocabularyCard(b.id, vocab('犬'));
     renderAt('/');
+    expect(
+      await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
+    ).toBeInTheDocument();
+  }
 
-    await waitFor(() => expect(screen.getByText('猫')).toBeInTheDocument());
+  it('lists cards from every deck in one list', async () => {
+    await renderTwoCards();
+
+    expect(await screen.findByText('猫')).toBeInTheDocument();
     expect(screen.getByText('犬')).toBeInTheDocument();
-    expect(
-      await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
-    ).toBeInTheDocument();
-
-    await userEvent.type(
-      screen.getByRole('searchbox', { name: 'カードを探す' }),
-      '猫',
-    );
-    await waitFor(() => expect(screen.queryByText('犬')).toBeNull());
-    expect(screen.getByText('猫')).toBeInTheDocument();
   });
 
-  it('shows a busy review button until the due cards have been counted', async () => {
-    const deck = await createDeck('A');
-    await createVocabularyCard(deck.id, vocab('猫'));
-    renderAt('/');
+  describe('searching', () => {
+    it('shows only the matching cards', async () => {
+      await renderTwoCards();
+      const dog = await screen.findByText('犬');
 
-    const countingButton = screen.getByRole('button', { name: '復習する' });
-    expect(countingButton).toHaveAttribute('aria-busy', 'true');
-    expect(
-      await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
-    ).toBeInTheDocument();
-    expect(countingButton).not.toBeInTheDocument();
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'カードを探す' }),
+        '猫',
+      );
+
+      await waitFor(() => expect(dog).not.toBeInTheDocument());
+      expect(screen.getByText('猫')).toBeInTheDocument();
+    });
   });
 
-  it('adds cards to a single default deck, creating it only once when there are none', async () => {
-    renderAt('/cards/new');
+  describe('while the due cards are being counted', () => {
+    it('shows a busy review button', async () => {
+      const deck = await createDeck('A');
+      await createVocabularyCard(deck.id, vocab('猫'));
+      renderAt('/');
 
-    await waitFor(() =>
-      expect(screen.getByText('Add form')).toBeInTheDocument(),
-    );
-    const decks = await db.decks.toArray();
-    expect(decks.map((d) => d.name)).toEqual([DEFAULT_DECK_NAME]);
+      const countingButton = screen.getByRole('button', { name: '復習する' });
+      expect(countingButton).toHaveAttribute('aria-busy', 'true');
+      expect(
+        await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
+      ).toBeInTheDocument();
+      expect(countingButton).not.toBeInTheDocument();
+    });
   });
 
-  it('clears every leeched mode of a card when its leech badge is clicked', async () => {
-    const deck = await createDeck('A');
-    const card = await createVocabularyCard(deck.id, vocab('猫'));
-    const rows = await db.scheduling.where('cardId').equals(card.id).toArray();
-    for (const r of rows) await markLeech(card.id, r.modeId);
-    renderAt('/');
+  describe('adding a card when there are no decks', () => {
+    it('creates one default deck for it', async () => {
+      renderAt('/cards/new');
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'リーチを解除' }),
-    );
+      await waitFor(() =>
+        expect(screen.getByText('Add form')).toBeInTheDocument(),
+      );
+      const decks = await db.decks.toArray();
+      expect(decks.map((d) => d.name)).toEqual([DEFAULT_DECK_NAME]);
+    });
+  });
 
-    await waitFor(async () => {
-      const after = await db.scheduling
+  describe("clicking a card's leech badge", () => {
+    it('clears every leeched mode of the card', async () => {
+      const deck = await createDeck('A');
+      const card = await createVocabularyCard(deck.id, vocab('猫'));
+      const rows = await db.scheduling
         .where('cardId')
         .equals(card.id)
         .toArray();
-      expect(after.some((r) => r.isLeech)).toBe(false);
+      for (const r of rows) await markLeech(card.id, r.modeId);
+      renderAt('/');
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'リーチを解除' }),
+      );
+
+      await waitFor(async () => {
+        const after = await db.scheduling
+          .where('cardId')
+          .equals(card.id)
+          .toArray();
+        expect(after.some((r) => r.isLeech)).toBe(false);
+      });
     });
   });
 });
