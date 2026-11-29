@@ -1113,9 +1113,13 @@ describe("ReviewSessionPage", () => {
 
     await user.click(screen.getByRole("button", { name: /やり直す/ }))
 
-    const reopenedInput = await screen.findByLabelText(/ひらがなで/)
+    // The typing input stays mounted (and findable) while the answer shows,
+    // and undoing restores the scheduling snapshot in IndexedDB before it
+    // flips back to the prompt and refocuses the input a render later, so
+    // wait for the focus itself rather than for the input to be found.
+    const reopenedInput = screen.getByLabelText(/ひらがなで/)
+    await waitFor(() => expect(reopenedInput).toHaveFocus())
     expect(reopenedInput).toHaveValue("ねこ")
-    expect(reopenedInput).toHaveFocus()
     expect(
       screen.queryByText(/ひらがなのみを使用/),
     ).not.toBeInTheDocument()
