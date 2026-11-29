@@ -1,10 +1,15 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function CardsIcon({ className }: Props) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+    >
       <rect
         x="7"
         y="3"
@@ -23,5 +28,5 @@ export function CardsIcon({ className }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }

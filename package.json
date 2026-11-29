@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "firebase:login": "firebase login",
-    "firebase:deploy-rules": "firebase deploy --only firestore:rules,storage --project benkyou-c1a8b"
+    "firebase:deploy-rules": "firebase deploy --only firestore:rules,storage --project benkyou-c1a8b",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "dexie": "^4.0.10",
@@ -46,6 +48,7 @@
     "firebase-tools": "^15.18.0",
     "globals": "^15.14.0",
     "jsdom": "^25.0.1",
+    "prettier": "3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.19.1",
     "vite": "^6.0.7",

@@ -14,10 +14,10 @@
  * not write any deck/card/scheduling row back to Dexie.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -29,60 +29,60 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { db } from "../db/schema"
-import { resetDatabase } from "../../test/db"
-import { resetFakeBackend } from "../../test/fakeFirebase"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { applyBulkImport } from "../../services/bulkImport"
-import { runFullSync } from "./runSync"
-import { emptyFsrs, serializeFsrs } from "../srs/schedule"
-import type { BulkImportPayload } from "../import/types"
+import { db } from '../db/schema';
+import { resetDatabase } from '../../test/db';
+import { resetFakeBackend } from '../../test/fakeFirebase';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { applyBulkImport } from '../../services/bulkImport';
+import { runFullSync } from './runSync';
+import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import type { BulkImportPayload } from '../import/types';
 
-const FAKE_USER = { uid: "noop-resync-uid" } as unknown as import(
-  "firebase/auth"
-).User
+const FAKE_USER = {
+  uid: 'noop-resync-uid',
+} as unknown as import('firebase/auth').User;
 
 function tinyDeckPayload(): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
   return {
-    deck: { id: "deck-X", name: "Test deck", updatedAt: now },
+    deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
     cards: [
       {
-        id: "card-X",
-        deckId: "deck-X",
-        kind: "vocabulary",
+        id: 'card-X',
+        deckId: 'deck-X',
+        kind: 'vocabulary',
         updatedAt: now,
         content: {
-          wordJa: "猫",
-          reading: "ねこ",
-          definitionsEn: ["cat"],
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
           images: [],
           exampleSentences: [],
         },
@@ -90,39 +90,39 @@ function tinyDeckPayload(): BulkImportPayload {
     ],
     scheduling: [
       {
-        id: "card-X:vocab_oral_en",
-        cardId: "card-X",
-        modeId: "vocab_oral_en",
+        id: 'card-X:vocab_oral_en',
+        cardId: 'card-X',
+        modeId: 'vocab_oral_en',
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
       },
     ],
     media: [],
-  }
+  };
 }
 
-describe("sync: a no-op resync on the same device does not rewrite unchanged rows", () => {
+describe('sync: a no-op resync on the same device does not rewrite unchanged rows', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
-  it("does not call db.decks/cards/scheduling.put during a second sync with no changes", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
+  it('does not call db.decks/cards/scheduling.put during a second sync with no changes', async () => {
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
 
-    await applyBulkImport(tinyDeckPayload(), FAKE_USER)
+    await applyBulkImport(tinyDeckPayload(), FAKE_USER);
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    const deckPut = vi.spyOn(db.decks, "put")
-    const cardPut = vi.spyOn(db.cards, "put")
-    const schedPut = vi.spyOn(db.scheduling, "put")
+    const deckPut = vi.spyOn(db.decks, 'put');
+    const cardPut = vi.spyOn(db.cards, 'put');
+    const schedPut = vi.spyOn(db.scheduling, 'put');
 
     // Nothing changed locally or remotely since the first sync — this
     // mirrors reopening the app on the same device.
@@ -130,18 +130,18 @@ describe("sync: a no-op resync on the same device does not rewrite unchanged row
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    expect(deckPut, "deck rewritten on a no-op sync").not.toHaveBeenCalled()
-    expect(cardPut, "card rewritten on a no-op sync").not.toHaveBeenCalled()
+    expect(deckPut, 'deck rewritten on a no-op sync').not.toHaveBeenCalled();
+    expect(cardPut, 'card rewritten on a no-op sync').not.toHaveBeenCalled();
     expect(
       schedPut,
-      "scheduling row rewritten on a no-op sync",
-    ).not.toHaveBeenCalled()
+      'scheduling row rewritten on a no-op sync',
+    ).not.toHaveBeenCalled();
 
-    deckPut.mockRestore()
-    cardPut.mockRestore()
-    schedPut.mockRestore()
-  })
-})
+    deckPut.mockRestore();
+    cardPut.mockRestore();
+    schedPut.mockRestore();
+  });
+});

@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
   type ReactNode,
-} from "react"
+} from 'react';
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -16,69 +16,69 @@ import {
   signInWithEmailAndPassword,
   getAuth,
   type User,
-} from "firebase/auth"
-import { getFirebaseApp, isFirebaseConfigured } from "../firebase"
-import { clearLastSyncedAt } from "../sync/runSync"
-import { clearSessionEdits } from "../sync/sessionEdits"
+} from 'firebase/auth';
+import { getFirebaseApp, isFirebaseConfigured } from '../firebase';
+import { clearLastSyncedAt } from '../sync/runSync';
+import { clearSessionEdits } from '../sync/sessionEdits';
 
 type AuthCtx = {
-  user: User | null
-  loading: boolean
-  offlineOnly: boolean
-  signInGoogle: () => Promise<void>
-  signInEmail: (email: string, password: string) => Promise<void>
-  signUpEmail: (email: string, password: string) => Promise<void>
-  signOut: () => Promise<void>
-}
+  user: User | null;
+  loading: boolean;
+  offlineOnly: boolean;
+  signInGoogle: () => Promise<void>;
+  signInEmail: (email: string, password: string) => Promise<void>;
+  signUpEmail: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+};
 
-const Ctx = createContext<AuthCtx | null>(null)
+const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const offlineOnly = !isFirebaseConfigured()
+  const offlineOnly = !isFirebaseConfigured();
 
   useEffect(() => {
-    const app = getFirebaseApp()
+    const app = getFirebaseApp();
     if (!app) {
-      setLoading(false)
-      return
+      setLoading(false);
+      return;
     }
-    const auth = getAuth(app)
+    const auth = getAuth(app);
     return onAuthStateChanged(auth, (u) => {
-      setUser(u)
-      setLoading(false)
-    })
-  }, [])
+      setUser(u);
+      setLoading(false);
+    });
+  }, []);
 
   const signInGoogle = useCallback(async () => {
-    const app = getFirebaseApp()
-    if (!app) throw new Error("Firebase not configured")
-    const auth = getAuth(app)
-    const provider = new GoogleAuthProvider()
-    await signInWithPopup(auth, provider)
-  }, [])
+    const app = getFirebaseApp();
+    if (!app) throw new Error('Firebase not configured');
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  }, []);
 
   const signInEmail = useCallback(async (email: string, password: string) => {
-    const app = getFirebaseApp()
-    if (!app) throw new Error("Firebase not configured")
-    await signInWithEmailAndPassword(getAuth(app), email, password)
-  }, [])
+    const app = getFirebaseApp();
+    if (!app) throw new Error('Firebase not configured');
+    await signInWithEmailAndPassword(getAuth(app), email, password);
+  }, []);
 
   const signUpEmail = useCallback(async (email: string, password: string) => {
-    const app = getFirebaseApp()
-    if (!app) throw new Error("Firebase not configured")
-    await createUserWithEmailAndPassword(getAuth(app), email, password)
-  }, [])
+    const app = getFirebaseApp();
+    if (!app) throw new Error('Firebase not configured');
+    await createUserWithEmailAndPassword(getAuth(app), email, password);
+  }, []);
 
   const signOut = useCallback(async () => {
-    const app = getFirebaseApp()
-    if (!app) return
-    await firebaseSignOut(getAuth(app))
-    clearLastSyncedAt()
-    clearSessionEdits()
-  }, [])
+    const app = getFirebaseApp();
+    if (!app) return;
+    await firebaseSignOut(getAuth(app));
+    clearLastSyncedAt();
+    clearSessionEdits();
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -99,13 +99,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUpEmail,
       signOut,
     ],
-  )
+  );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthCtx {
-  const v = useContext(Ctx)
-  if (!v) throw new Error("AuthProvider missing")
-  return v
+  const v = useContext(Ctx);
+  if (!v) throw new Error('AuthProvider missing');
+  return v;
 }

@@ -1,22 +1,22 @@
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 type Option<T extends string> = {
-  value: T
-  label: string
-}
+  value: T;
+  label: string;
+};
 
 type Props<T extends string> = {
-  legend: string
-  name: string
+  legend: string;
+  name: string;
   /** `null` leaves both options unselected, for a question not answered
    *  yet — the thumb is hidden until one side is picked. */
-  value: T | null
-  onChange: (value: T) => void
-  options: readonly [Option<T>, Option<T>]
-  disabled?: boolean
+  value: T | null;
+  onChange: (value: T) => void;
+  options: readonly [Option<T>, Option<T>];
+  disabled?: boolean;
   /** Accent colour; blue (the default) is for administration controls. */
-  tone?: "blue" | "orange"
-}
+  tone?: 'blue' | 'orange';
+};
 
 /**
  * A toggle between exactly two equally-weighted options — e.g. vocabulary vs
@@ -32,31 +32,31 @@ export function Switch<T extends string>({
   onChange,
   options,
   disabled = false,
-  tone = "blue",
+  tone = 'blue',
 }: Props<T>) {
-  const uid = useId()
-  const idFor = (option: Option<T>) => `${uid}-${option.value}`
+  const uid = useId();
+  const idFor = (option: Option<T>) => `${uid}-${option.value}`;
   const selectedIndex =
-    value === options[1].value ? 1 : value === options[0].value ? 0 : null
+    value === options[1].value ? 1 : value === options[0].value ? 0 : null;
   const selectedSide =
-    selectedIndex === 1 ? "end" : selectedIndex === 0 ? "start" : "none"
+    selectedIndex === 1 ? 'end' : selectedIndex === 0 ? 'start' : 'none';
 
-  const optionRefs = useRef<(HTMLLabelElement | null)[]>([])
+  const optionRefs = useRef<(HTMLLabelElement | null)[]>([]);
   const [thumbRect, setThumbRect] = useState<{
-    left: number
-    width: number
-  } | null>(null)
+    left: number;
+    width: number;
+  } | null>(null);
 
   // The two options' labels aren't the same length, so their boxes aren't
   // the same width either — measure the selected one directly rather than
   // assuming a 50/50 split, or the thumb drifts off the real divide between
   // the two labels.
   useLayoutEffect(() => {
-    if (selectedIndex === null) return
-    const option = optionRefs.current[selectedIndex]
-    if (!option) return
-    setThumbRect({ left: option.offsetLeft, width: option.offsetWidth })
-  }, [selectedIndex, options[0].label, options[1].label])
+    if (selectedIndex === null) return;
+    const option = optionRefs.current[selectedIndex];
+    if (!option) return;
+    setThumbRect({ left: option.offsetLeft, width: option.offsetWidth });
+  }, [selectedIndex, options[0].label, options[1].label]);
 
   return (
     <fieldset className="plain switch-group">
@@ -77,12 +77,12 @@ export function Switch<T extends string>({
           <label
             key={option.value}
             ref={(el) => {
-              optionRefs.current[index] = el
+              optionRefs.current[index] = el;
             }}
             className={
               value === option.value
-                ? "switch-option switch-option-selected"
-                : "switch-option"
+                ? 'switch-option switch-option-selected'
+                : 'switch-option'
             }
             htmlFor={idFor(option)}
           >
@@ -99,5 +99,5 @@ export function Switch<T extends string>({
         ))}
       </div>
     </fieldset>
-  )
+  );
 }

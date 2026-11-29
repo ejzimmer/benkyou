@@ -15,10 +15,10 @@
  * it should look like "a handful of bulk reads", not "one read per row".
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -30,113 +30,113 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { db } from "../db/schema"
-import { resetDatabase } from "../../test/db"
-import { resetFakeBackend } from "../../test/fakeFirebase"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { applyBulkImport } from "../../services/bulkImport"
-import { runFullSync } from "./runSync"
-import { emptyFsrs, serializeFsrs } from "../srs/schedule"
-import type { BulkImportPayload } from "../import/types"
+import { db } from '../db/schema';
+import { resetDatabase } from '../../test/db';
+import { resetFakeBackend } from '../../test/fakeFirebase';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { applyBulkImport } from '../../services/bulkImport';
+import { runFullSync } from './runSync';
+import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import type { BulkImportPayload } from '../import/types';
 
-const FAKE_USER = { uid: "merge-perf-uid" } as unknown as import(
-  "firebase/auth"
-).User
+const FAKE_USER = {
+  uid: 'merge-perf-uid',
+} as unknown as import('firebase/auth').User;
 
-const CARD_COUNT = 300
+const CARD_COUNT = 300;
 
 function manyCardsPayload(): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
-  const cards = []
-  const scheduling = []
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
+  const cards = [];
+  const scheduling = [];
   for (let i = 0; i < CARD_COUNT; i++) {
     cards.push({
       id: `card-${i}`,
-      deckId: "deck-X",
-      kind: "vocabulary" as const,
+      deckId: 'deck-X',
+      kind: 'vocabulary' as const,
       updatedAt: now,
       content: {
         wordJa: `word${i}`,
-        reading: "たんご",
+        reading: 'たんご',
         definitionsEn: [`definition ${i}`],
         images: [],
         exampleSentences: [],
       },
-    })
+    });
     scheduling.push({
       id: `card-${i}:vocab_oral_en`,
       cardId: `card-${i}`,
-      modeId: "vocab_oral_en" as const,
+      modeId: 'vocab_oral_en' as const,
       fsrs: serializeFsrs(fsrsCard),
       due: fsrsCard.due.getTime(),
       updatedAt: now,
-    })
+    });
   }
   return {
-    deck: { id: "deck-X", name: "Big deck", updatedAt: now },
+    deck: { id: 'deck-X', name: 'Big deck', updatedAt: now },
     cards,
     scheduling,
     media: [],
-  }
+  };
 }
 
-describe("merge phase avoids per-row IndexedDB reads", () => {
+describe('merge phase avoids per-row IndexedDB reads', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
   it("doesn't scale db.tombstones.get/db.<table>.get calls with collection size on a steady-state resync", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
 
-    await applyBulkImport(manyCardsPayload(), FAKE_USER)
+    await applyBulkImport(manyCardsPayload(), FAKE_USER);
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    const tombstonesGet = vi.spyOn(db.tombstones, "get")
-    const decksGet = vi.spyOn(db.decks, "get")
-    const cardsGet = vi.spyOn(db.cards, "get")
-    const schedulingGet = vi.spyOn(db.scheduling, "get")
+    const tombstonesGet = vi.spyOn(db.tombstones, 'get');
+    const decksGet = vi.spyOn(db.decks, 'get');
+    const cardsGet = vi.spyOn(db.cards, 'get');
+    const schedulingGet = vi.spyOn(db.scheduling, 'get');
 
     // Nothing changed locally or remotely — mirrors reopening the app.
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
     // Without the fix this would be roughly 2x CARD_COUNT calls each (once
     // per local row, once per remote row) — thousands for a real collection.
@@ -144,12 +144,12 @@ describe("merge phase avoids per-row IndexedDB reads", () => {
       tombstonesGet.mock.calls.length +
       decksGet.mock.calls.length +
       cardsGet.mock.calls.length +
-      schedulingGet.mock.calls.length
-    expect(totalGets).toBeLessThan(CARD_COUNT)
+      schedulingGet.mock.calls.length;
+    expect(totalGets).toBeLessThan(CARD_COUNT);
 
-    tombstonesGet.mockRestore()
-    decksGet.mockRestore()
-    cardsGet.mockRestore()
-    schedulingGet.mockRestore()
-  })
-})
+    tombstonesGet.mockRestore();
+    decksGet.mockRestore();
+    cardsGet.mockRestore();
+    schedulingGet.mockRestore();
+  });
+});

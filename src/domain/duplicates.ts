@@ -1,12 +1,14 @@
-import type { Card } from "./types"
-import { containsKanji, isKanjiCodePoint } from "./vocabularyContent"
-import { normalizeJapanese } from "../lib/japanese/normalize"
-import { annotatedSegments, joinSegmentReadings } from "./readingsMap"
-import { countGaps, splitGapAnswers } from "./grammarGaps"
+import type { Card } from './types';
+import { containsKanji, isKanjiCodePoint } from './vocabularyContent';
+import { normalizeJapanese } from '../lib/japanese/normalize';
+import { annotatedSegments, joinSegmentReadings } from './readingsMap';
+import { countGaps, splitGapAnswers } from './grammarGaps';
 
 /** The Japanese headword shown for this card in the duplicates list. */
 export function japaneseWordForCard(card: Card): string {
-  return card.kind === "vocabulary" ? card.content.wordJa : card.content.construction
+  return card.kind === 'vocabulary'
+    ? card.content.wordJa
+    : card.content.construction;
 }
 
 /**
@@ -23,11 +25,11 @@ export function japaneseWordForCard(card: Card): string {
  * 飲んだり card against it.
  */
 function cardHeadwords(card: Card): string[] {
-  if (card.kind === "vocabulary") return [card.content.wordJa]
-  const { construction, sentenceWithGap, gapMarker } = card.content
-  const gap = gapMarker.trim() || "___"
-  if (countGaps(sentenceWithGap, gap) <= 1) return [construction]
-  return splitGapAnswers(construction)
+  if (card.kind === 'vocabulary') return [card.content.wordJa];
+  const { construction, sentenceWithGap, gapMarker } = card.content;
+  const gap = gapMarker.trim() || '___';
+  if (countGaps(sentenceWithGap, gap) <= 1) return [construction];
+  return splitGapAnswers(construction);
 }
 
 /**
@@ -54,13 +56,13 @@ function headwordReading(
   explicit: string | undefined,
   parts: Record<string, string> | undefined,
 ): string | undefined {
-  if (explicit?.trim()) return explicit
-  if (!headword.trim() || !parts) return undefined
+  if (explicit?.trim()) return explicit;
+  if (!headword.trim() || !parts) return undefined;
   // `Object.hasOwn`, not a bare lookup: a headword like "toString" would
   // otherwise resolve to the inherited function and throw on `.trim()`.
-  const own = Object.hasOwn(parts, headword) ? parts[headword] : undefined
-  if (own?.trim()) return own
-  return joinSegmentReadings(annotatedSegments(headword, parts))
+  const own = Object.hasOwn(parts, headword) ? parts[headword] : undefined;
+  if (own?.trim()) return own;
+  return joinSegmentReadings(annotatedSegments(headword, parts));
 }
 
 /**
@@ -77,28 +79,31 @@ function readingsPerHeadword(
   explicit: string | undefined,
   headwords: string[],
 ): (string | undefined)[] {
-  if (headwords.length <= 1) return [explicit]
-  const split = splitGapAnswers(explicit ?? "")
-  return split.length === headwords.length ? split : []
+  if (headwords.length <= 1) return [explicit];
+  const split = splitGapAnswers(explicit ?? '');
+  return split.length === headwords.length ? split : [];
 }
 
 function cardReadings(card: Card, headwords: string[]): string[] {
   const [explicit, parts] =
-    card.kind === "vocabulary"
+    card.kind === 'vocabulary'
       ? [card.content.reading, card.content.readingParts]
-      : [card.content.constructionReading, card.content.constructionReadingParts]
-  const perHeadword = readingsPerHeadword(explicit, headwords)
+      : [
+          card.content.constructionReading,
+          card.content.constructionReadingParts,
+        ];
+  const perHeadword = readingsPerHeadword(explicit, headwords);
   return headwords
     .map((headword, i) => headwordReading(headword, perHeadword[i], parts))
-    .filter((reading): reading is string => Boolean(reading?.trim()))
+    .filter((reading): reading is string => Boolean(reading?.trim()));
 }
 
 export type CardIdentity = {
   /** The word(s) this card teaches, as written. */
-  headwords: string[]
+  headwords: string[];
   /** Whole-word readings of those headwords, as the card records them. */
-  readings: string[]
-}
+  readings: string[];
+};
 
 /**
  * A field's text plus any "/"-separated alternates it lists — the authoring
@@ -113,14 +118,14 @@ export type CardIdentity = {
 /** Both slash forms: everything here is compared NFKC-normalized, which
  *  folds ／ to /, so splitting on only the ASCII one would leave a fullwidth
  *  list unsplit while its text compares as though it had been split. */
-const ALTERNATE_SEPARATOR = /[\u002F\uFF0F]/
+const ALTERNATE_SEPARATOR = /[\u002F\uFF0F]/;
 
 function withAlternates(text: string): string[] {
   const parts = text
     .split(ALTERNATE_SEPARATOR)
     .map((part) => part.trim())
-    .filter(Boolean)
-  return parts.length > 1 ? [text, ...parts] : [text]
+    .filter(Boolean);
+  return parts.length > 1 ? [text, ...parts] : [text];
 }
 
 /**
@@ -143,12 +148,12 @@ export function cardIdentity(card: Card): CardIdentity {
   // pairs a multi-gap card's reading field positionally with its gap
   // answers, and expanding "食べる/食べます" into two entries first would
   // throw that alignment out.
-  const perGap = cardHeadwords(card).filter((word) => word.trim())
-  const readings = cardReadings(card, perGap)
+  const perGap = cardHeadwords(card).filter((word) => word.trim());
+  const readings = cardReadings(card, perGap);
   return {
     headwords: perGap.flatMap(withAlternates).filter((word) => word.trim()),
     readings: readings.flatMap(withAlternates).filter((word) => word.trim()),
-  }
+  };
 }
 
 /**
@@ -161,7 +166,7 @@ export function isMarkedNotDuplicate(card: Card, other: Card): boolean {
   return (
     (card.notDuplicateOf?.includes(other.id) ?? false) ||
     (other.notDuplicateOf?.includes(card.id) ?? false)
-  )
+  );
 }
 
 /**
@@ -172,18 +177,18 @@ export function isMarkedNotDuplicate(card: Card, other: Card): boolean {
  * whenever a card actually changes, so identity is a safe cache key and
  * stale entries are collected.
  */
-const normalizedIdentityCache = new WeakMap<Card, CardIdentity>()
+const normalizedIdentityCache = new WeakMap<Card, CardIdentity>();
 
 function normalizedIdentity(card: Card): CardIdentity {
-  const cached = normalizedIdentityCache.get(card)
-  if (cached !== undefined) return cached
-  const { headwords, readings } = cardIdentity(card)
+  const cached = normalizedIdentityCache.get(card);
+  if (cached !== undefined) return cached;
+  const { headwords, readings } = cardIdentity(card);
   const identity = {
     headwords: headwords.map(normalizeJapanese).filter(Boolean),
     readings: readings.map(normalizeJapanese).filter(Boolean),
-  }
-  normalizedIdentityCache.set(card, identity)
-  return identity
+  };
+  normalizedIdentityCache.set(card, identity);
+  return identity;
 }
 
 /**
@@ -197,31 +202,31 @@ function normalizedIdentity(card: Card): CardIdentity {
  * (`extractKanji`, `hasVocabularyPronunciation`, the reading-field
  * validation in `services/cards.ts`) all want kanji proper.
  */
-const KANJI_RUN_MARKS = "々〆ヶヵ"
+const KANJI_RUN_MARKS = '々〆ヶヵ';
 
 function continuesKanjiRun(ch: string): boolean {
   // "" stands for "past the end of the string", which is a boundary — and
   // `String.includes("")` is true, so it has to be rejected up front.
-  if (!ch) return false
-  return isKanjiCodePoint(ch) || KANJI_RUN_MARKS.includes(ch)
+  if (!ch) return false;
+  return isKanjiCodePoint(ch) || KANJI_RUN_MARKS.includes(ch);
 }
 
 /** The whole code point starting at `at`, or "" past the end. */
 function codePointAt(text: string, at: number): string {
-  if (at < 0 || at >= text.length) return ""
-  const cp = text.codePointAt(at)
-  return cp === undefined ? "" : String.fromCodePoint(cp)
+  if (at < 0 || at >= text.length) return '';
+  const cp = text.codePointAt(at);
+  return cp === undefined ? '' : String.fromCodePoint(cp);
 }
 
 /** The whole code point ending just before `at`, or "" at the start. */
 function codePointBefore(text: string, at: number): string {
-  if (at <= 0) return ""
-  const low = text.charCodeAt(at - 1)
+  if (at <= 0) return '';
+  const low = text.charCodeAt(at - 1);
   if (low >= 0xdc00 && low <= 0xdfff && at >= 2) {
-    const high = text.charCodeAt(at - 2)
-    if (high >= 0xd800 && high <= 0xdbff) return text.slice(at - 2, at)
+    const high = text.charCodeAt(at - 2);
+    if (high >= 0xd800 && high <= 0xdbff) return text.slice(at - 2, at);
   }
-  return text[at - 1] ?? ""
+  return text[at - 1] ?? '';
 }
 
 /**
@@ -230,7 +235,7 @@ function codePointBefore(text: string, at: number): string {
  * transcribed word uses (フィ, ウェ). The sokuon っ and the long-vowel ー
  * are morae in their own right, so they are not here.
  */
-const COMBINING_SMALL_KANA = "ゃゅょャュョぁぃぅぇぉァィゥェォゎヮ"
+const COMBINING_SMALL_KANA = 'ゃゅょャュョぁぃぅぇぉァィゥェォゎヮ';
 
 /**
  * True when a kana string is long enough for matching it to mean something.
@@ -245,12 +250,12 @@ const COMBINING_SMALL_KANA = "ゃゅょャュョぁぃぅぇぉァィゥェォ�
  * the one length where equality is a coincidence too.
  */
 function isDistinctiveReading(kana: string): boolean {
-  let morae = 0
+  let morae = 0;
   for (const ch of kana) {
-    if (!COMBINING_SMALL_KANA.includes(ch)) morae++
-    if (morae > 1) return true
+    if (!COMBINING_SMALL_KANA.includes(ch)) morae++;
+    if (morae > 1) return true;
   }
-  return false
+  return false;
 }
 
 /**
@@ -274,9 +279,9 @@ function isDistinctiveReading(kana: string): boolean {
  * ones look like they should pair.
  */
 function headwordContains(container: string, headword: string): boolean {
-  if (!containsKanji(headword)) return false
-  const firstChar = codePointAt(headword, 0)
-  const lastChar = codePointBefore(headword, headword.length)
+  if (!containsKanji(headword)) return false;
+  const firstChar = codePointAt(headword, 0);
+  const lastChar = codePointBefore(headword, headword.length);
   for (
     let at = container.indexOf(headword);
     at >= 0;
@@ -288,13 +293,13 @@ function headwordContains(container: string, headword: string): boolean {
     // continuing the headword's, and the two are still separate words.
     const cutAtStart =
       continuesKanjiRun(firstChar) &&
-      continuesKanjiRun(codePointBefore(container, at))
+      continuesKanjiRun(codePointBefore(container, at));
     const cutAtEnd =
       continuesKanjiRun(lastChar) &&
-      continuesKanjiRun(codePointAt(container, at + headword.length))
-    if (!cutAtStart && !cutAtEnd) return true
+      continuesKanjiRun(codePointAt(container, at + headword.length));
+    if (!cutAtStart && !cutAtEnd) return true;
   }
-  return false
+  return false;
 }
 
 /**
@@ -322,11 +327,11 @@ function headwordContains(container: string, headword: string): boolean {
  * same word already share a headword.
  */
 export function findDuplicateCandidates(card: Card, allCards: Card[]): Card[] {
-  const { headwords, readings } = normalizedIdentity(card)
-  if (headwords.length === 0) return []
+  const { headwords, readings } = normalizedIdentity(card);
+  if (headwords.length === 0) return [];
   return allCards.filter((other) => {
-    if (other.id === card.id) return false
-    const otherIdentity = normalizedIdentity(other)
+    if (other.id === card.id) return false;
+    const otherIdentity = normalizedIdentity(other);
     // Doesn't vary with `headword`, so it's settled once rather than
     // re-scanned inside the loop below.
     if (
@@ -334,7 +339,7 @@ export function findDuplicateCandidates(card: Card, allCards: Card[]): Card[] {
         (word) => readings.includes(word) && isDistinctiveReading(word),
       )
     ) {
-      return true
+      return true;
     }
     return headwords.some(
       (headword) =>
@@ -346,21 +351,21 @@ export function findDuplicateCandidates(card: Card, allCards: Card[]): Card[] {
         ) ||
         (otherIdentity.readings.includes(headword) &&
           isDistinctiveReading(headword)),
-    )
-  })
+    );
+  });
 }
 
 export type DuplicatePartition = {
   /** Candidates still worth reporting as possible duplicates. */
-  matches: Card[]
+  matches: Card[];
   /**
    * Candidates the user has confirmed aren't duplicates. Returned rather
    * than dropped so a mis-click stays reversible: with the pair otherwise
    * invisible, these are the only cards a "this really is a duplicate"
    * control can restore.
    */
-  dismissed: Card[]
-}
+  dismissed: Card[];
+};
 
 /**
  * Split `card`'s duplicate candidates by the user's verdict, in one pass —
@@ -371,10 +376,12 @@ export function partitionDuplicateCards(
   card: Card,
   allCards: Card[],
 ): DuplicatePartition {
-  const matches: Card[] = []
-  const dismissed: Card[] = []
+  const matches: Card[] = [];
+  const dismissed: Card[] = [];
   for (const candidate of findDuplicateCandidates(card, allCards)) {
-    ;(isMarkedNotDuplicate(card, candidate) ? dismissed : matches).push(candidate)
+    (isMarkedNotDuplicate(card, candidate) ? dismissed : matches).push(
+      candidate,
+    );
   }
-  return { matches, dismissed }
+  return { matches, dismissed };
 }

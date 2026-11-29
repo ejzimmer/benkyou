@@ -1,9 +1,9 @@
-import { StageUpIcon } from '../icons'
-import type { FeedEntry } from '../review/getFeedEntry'
+import { StageUpIcon } from '../icons';
+import type { FeedEntry } from '../review/getFeedEntry';
 
 interface Props {
-  entries: FeedEntry[]
-  onFaded: (id: number) => void
+  entries: FeedEntry[];
+  onFaded: (id: number) => void;
 }
 
 export function SrsFeed({ entries, onFaded }: Props) {
@@ -16,11 +16,13 @@ export function SrsFeed({ entries, onFaded }: Props) {
           </span>
           <span className={entry.isUp ? 'up' : 'down'}>
             <StageUpIcon />
-            <span className="visually-hidden">{entry.isUp ? 'up to' : 'down to'}</span>
+            <span className="visually-hidden">
+              {entry.isUp ? 'up to' : 'down to'}
+            </span>
           </span>
           {entry.stageName}
         </li>
       ))}
     </ul>
-  )
+  );
 }

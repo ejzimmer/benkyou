@@ -1,90 +1,98 @@
-import type { SyncConflict, SyncConflictChoice } from "./syncTypes"
-import { useModalPanelRef } from "../../ui/useModalPanelRef"
-import { SrsStageDiagram } from "../../ui/SrsStageDiagram"
-import { REVIEW_MODE_LABELS } from "../../features/review/reviewFlowHelpers"
-import { formatDateTimeJa } from "../formatDate"
+import type { SyncConflict, SyncConflictChoice } from './syncTypes';
+import { useModalPanelRef } from '../../ui/useModalPanelRef';
+import { SrsStageDiagram } from '../../ui/SrsStageDiagram';
+import { REVIEW_MODE_LABELS } from '../../features/review/reviewFlowHelpers';
+import { formatDateTimeJa } from '../formatDate';
 
 type Props = {
-  conflict: SyncConflict
-  onChoose: (choice: SyncConflictChoice, applyToAllRemaining: boolean) => void
-}
+  conflict: SyncConflict;
+  onChoose: (choice: SyncConflictChoice, applyToAllRemaining: boolean) => void;
+};
 
-type RowKind = "text" | "date" | "stage" | "integer" | "decimal" | "image"
+type RowKind = 'text' | 'date' | 'stage' | 'integer' | 'decimal' | 'image';
 
 type Row = {
-  label: string
-  kind: RowKind
-  local: string | number | undefined
-  remote: string | number | undefined
-}
+  label: string;
+  kind: RowKind;
+  local: string | number | undefined;
+  remote: string | number | undefined;
+};
 
 function buildRows(conflict: SyncConflict): Row[] {
   const rows: Row[] = [
     {
-      label: "最終更新日時",
-      kind: "date",
+      label: '最終更新日時',
+      kind: 'date',
       local: conflict.localUpdatedAt,
       remote: conflict.remoteUpdatedAt,
     },
-  ]
+  ];
 
-  if (conflict.entityType === "deck") {
+  if (conflict.entityType === 'deck') {
     rows.push({
-      label: "名前",
-      kind: "text",
+      label: '名前',
+      kind: 'text',
       local: conflict.local.name,
       remote: conflict.remote.name,
-    })
-  } else if (conflict.entityType === "media") {
+    });
+  } else if (conflict.entityType === 'media') {
     rows.push(
       {
-        label: "ファイル形式",
-        kind: "text",
+        label: 'ファイル形式',
+        kind: 'text',
         local: conflict.local.mimeType,
         remote: conflict.remote.mimeType,
       },
       {
-        label: "プレビュー",
-        kind: "image",
+        label: 'プレビュー',
+        kind: 'image',
         local: conflict.localPreviewUrl,
         remote: conflict.remotePreviewUrl,
       },
-    )
+    );
   } else {
-    rows.push(...conflict.diffRows)
+    rows.push(...conflict.diffRows);
   }
 
-  return rows
+  return rows;
 }
 
-function RowValue({ kind, value }: { kind: RowKind; value: string | number | undefined }) {
+function RowValue({
+  kind,
+  value,
+}: {
+  kind: RowKind;
+  value: string | number | undefined;
+}) {
   switch (kind) {
-    case "date":
-      return <>{formatDateTimeJa(value as number | undefined)}</>
-    case "stage":
-      return <SrsStageDiagram state={value as number} />
-    case "decimal":
-      return <>{(value as number).toFixed(2)}</>
-    case "image":
-      return <img src={value as string} alt="" className="sync-conflict-image" />
+    case 'date':
+      return <>{formatDateTimeJa(value as number | undefined)}</>;
+    case 'stage':
+      return <SrsStageDiagram state={value as number} />;
+    case 'decimal':
+      return <>{(value as number).toFixed(2)}</>;
+    case 'image':
+      return (
+        <img src={value as string} alt="" className="sync-conflict-image" />
+      );
     default:
-      return <>{value}</>
+      return <>{value}</>;
   }
 }
 
 export function SyncConflictModal({ conflict, onChoose }: Props) {
   const title =
-    conflict.entityType === "deck"
-      ? "デッキの競合"
-      : conflict.entityType === "card"
-        ? "カードの競合"
-        : conflict.entityType === "scheduling"
-          ? "復習スケジュールの競合"
-          : "画像の競合"
+    conflict.entityType === 'deck'
+      ? 'デッキの競合'
+      : conflict.entityType === 'card'
+        ? 'カードの競合'
+        : conflict.entityType === 'scheduling'
+          ? '復習スケジュールの競合'
+          : '画像の競合';
 
-  const rows = buildRows(conflict)
-  const panelRef = useModalPanelRef<HTMLDivElement>()
-  const localIsNewer = conflict.localUpdatedAt >= conflict.remoteUpdatedAt
+  const rows = buildRows(conflict);
+  const panelRef = useModalPanelRef<HTMLDivElement>();
+  const localIsNewer = conflict.localUpdatedAt >= conflict.remoteUpdatedAt;
 
   return (
     <div className="sync-conflict-backdrop" role="dialog" aria-modal="true">
@@ -93,7 +101,7 @@ export function SyncConflictModal({ conflict, onChoose }: Props) {
         {conflict.contextLabel && (
           <p className="small">
             <strong>{conflict.contextLabel}</strong>
-            {conflict.entityType === "scheduling" &&
+            {conflict.entityType === 'scheduling' &&
               ` · ${REVIEW_MODE_LABELS[conflict.local.modeId]}`}
           </p>
         )}
@@ -108,18 +116,18 @@ export function SyncConflictModal({ conflict, onChoose }: Props) {
             </thead>
             <tbody>
               {rows.map((row) => {
-                const nowrap = row.kind !== "text" && row.kind !== "image"
+                const nowrap = row.kind !== 'text' && row.kind !== 'image';
                 return (
                   <tr key={row.label}>
                     <th scope="row">{row.label}</th>
-                    <td className={nowrap ? "sync-conflict-nowrap" : undefined}>
+                    <td className={nowrap ? 'sync-conflict-nowrap' : undefined}>
                       <RowValue kind={row.kind} value={row.local} />
                     </td>
-                    <td className={nowrap ? "sync-conflict-nowrap" : undefined}>
+                    <td className={nowrap ? 'sync-conflict-nowrap' : undefined}>
                       <RowValue kind={row.kind} value={row.remote} />
                     </td>
                   </tr>
-                )
+                );
               })}
             </tbody>
           </table>
@@ -129,15 +137,15 @@ export function SyncConflictModal({ conflict, onChoose }: Props) {
           <div className="stack">
             <button
               type="button"
-              className={localIsNewer ? "btn primary blue" : "btn secondary"}
-              onClick={() => onChoose("local", false)}
+              className={localIsNewer ? 'btn primary blue' : 'btn secondary'}
+              onClick={() => onChoose('local', false)}
             >
               デバイス優先
             </button>
             <button
               type="button"
               className="btn secondary white"
-              onClick={() => onChoose("local", true)}
+              onClick={() => onChoose('local', true)}
             >
               すべてデバイス優先
             </button>
@@ -145,15 +153,15 @@ export function SyncConflictModal({ conflict, onChoose }: Props) {
           <div className="stack">
             <button
               type="button"
-              className={localIsNewer ? "btn secondary" : "btn primary blue"}
-              onClick={() => onChoose("remote", false)}
+              className={localIsNewer ? 'btn secondary' : 'btn primary blue'}
+              onClick={() => onChoose('remote', false)}
             >
               クラウド優先
             </button>
             <button
               type="button"
               className="btn secondary white"
-              onClick={() => onChoose("remote", true)}
+              onClick={() => onChoose('remote', true)}
             >
               すべてクラウド優先
             </button>
@@ -161,5 +169,5 @@ export function SyncConflictModal({ conflict, onChoose }: Props) {
         </div>
       </div>
     </div>
-  )
+  );
 }

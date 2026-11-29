@@ -1,4 +1,4 @@
-import { type Stroke, WritingStrokes } from '../../../ui/WritingStrokes'
+import { type Stroke, WritingStrokes } from '../../../ui/WritingStrokes';
 
 // 永 ("eternity"), the classic brush-practice character: its five strokes
 // cover the basic stroke types. Drawn in stroke order.
@@ -8,9 +8,17 @@ const STROKES: Stroke[] = [
   { d: 'M17 48 H40 L13 80', ending: 'sweep' },
   { d: 'M83 34 Q74 46 58 56', ending: 'sweep' },
   { d: 'M58 56 Q72 76 90 86', ending: 'sweep' },
-]
-const CHARACTERS = [STROKES]
+];
+const CHARACTERS = [STROKES];
 
 export function LoadingKanji() {
-  return <WritingStrokes characters={CHARACTERS} characterSize={100} height={26} brushWidth={10} cycleMs={2400} />
+  return (
+    <WritingStrokes
+      characters={CHARACTERS}
+      characterSize={100}
+      height={26}
+      brushWidth={10}
+      cycleMs={2400}
+    />
+  );
 }

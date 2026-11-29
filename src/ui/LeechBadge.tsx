@@ -1,10 +1,10 @@
 type Props = {
   /** When provided, the badge becomes clickable and clears the leech flag. */
-  onClear?: () => void
-}
+  onClear?: () => void;
+};
 
 export function LeechBadge({ onClear }: Props = {}) {
-  if (!onClear) return <span className="leech-badge">リーチ</span>
+  if (!onClear) return <span className="leech-badge">リーチ</span>;
   return (
     <button
       type="button"
@@ -15,5 +15,5 @@ export function LeechBadge({ onClear }: Props = {}) {
     >
       リーチ
     </button>
-  )
+  );
 }

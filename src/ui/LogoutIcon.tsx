@@ -1,6 +1,6 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function LogoutIcon({ className }: Props) {
   return (
@@ -25,5 +25,5 @@ export function LogoutIcon({ className }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }

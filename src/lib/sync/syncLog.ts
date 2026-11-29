@@ -1,12 +1,12 @@
 export type SyncLogEntry = {
-  ts: number
-  step: string
-  detail?: string
-}
+  ts: number;
+  step: string;
+  detail?: string;
+};
 
-const MAX_ENTRIES = 80
-let entries: SyncLogEntry[] = []
-const listeners = new Set<() => void>()
+const MAX_ENTRIES = 80;
+let entries: SyncLogEntry[] = [];
+const listeners = new Set<() => void>();
 
 // A media-heavy sync can push thousands of entries in a tight loop (two per
 // item — "start"/"done" — across hundreds of concurrent items). Notifying
@@ -19,22 +19,22 @@ const listeners = new Set<() => void>()
 // be deferred indefinitely on a backgrounded/hidden tab, which would leave
 // `notifyScheduled` stuck `true` and silently stop all future notifications
 // for the rest of the session — the exact failure mode this exists to avoid.
-let notifyScheduled = false
+let notifyScheduled = false;
 function scheduleNotify() {
-  if (notifyScheduled) return
-  notifyScheduled = true
+  if (notifyScheduled) return;
+  notifyScheduled = true;
   setTimeout(() => {
-    notifyScheduled = false
-    listeners.forEach((fn) => fn())
-  }, 16)
+    notifyScheduled = false;
+    listeners.forEach((fn) => fn());
+  }, 16);
 }
 
 function formatDetail(detail?: Record<string, unknown>): string | undefined {
-  if (!detail || Object.keys(detail).length === 0) return undefined
+  if (!detail || Object.keys(detail).length === 0) return undefined;
   try {
-    return JSON.stringify(detail)
+    return JSON.stringify(detail);
   } catch {
-    return String(detail)
+    return String(detail);
   }
 }
 
@@ -43,24 +43,22 @@ function push(step: string, detail?: Record<string, unknown>) {
     ts: Date.now(),
     step,
     detail: formatDetail(detail),
-  }
+  };
   // Rebind to a new array (rather than mutating in place) so subscribers
   // that store `entries` in state (e.g. React's `setState`) see a changed
   // reference and actually re-render — a live sync can push thousands of
   // entries, and consumers that never see a new reference never update.
-  const next = entries.length >= MAX_ENTRIES
-    ? [...entries.slice(entries.length - MAX_ENTRIES + 1), entry]
-    : [...entries, entry]
-  entries = next
-  console.log(
-    `[benkyou sync] ${step}`,
-    detail ?? "",
-  )
-  scheduleNotify()
+  const next =
+    entries.length >= MAX_ENTRIES
+      ? [...entries.slice(entries.length - MAX_ENTRIES + 1), entry]
+      : [...entries, entry];
+  entries = next;
+  console.log(`[benkyou sync] ${step}`, detail ?? '');
+  scheduleNotify();
 }
 
 export function syncLog(step: string, detail?: Record<string, unknown>) {
-  push(step, detail)
+  push(step, detail);
 }
 
 export async function syncLogTimed<T>(
@@ -68,40 +66,40 @@ export async function syncLogTimed<T>(
   fn: () => Promise<T>,
   detail?: Record<string, unknown>,
 ): Promise<T> {
-  push(`${step} → start`, detail)
-  const t0 = performance.now()
+  push(`${step} → start`, detail);
+  const t0 = performance.now();
   try {
-    const result = await fn()
+    const result = await fn();
     push(`${step} → done`, {
       ...detail,
       ms: Math.round(performance.now() - t0),
-    })
-    return result
+    });
+    return result;
   } catch (e) {
     push(`${step} → error`, {
       ...detail,
       ms: Math.round(performance.now() - t0),
       error: e instanceof Error ? e.message : String(e),
-    })
-    throw e
+    });
+    throw e;
   }
 }
 
 export function getSyncLogEntries(): readonly SyncLogEntry[] {
-  return entries
+  return entries;
 }
 
 export function clearSyncLog() {
-  entries = []
-  scheduleNotify()
+  entries = [];
+  scheduleNotify();
 }
 
 export function subscribeSyncLog(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function formatSyncLogLine(e: SyncLogEntry): string {
-  const time = new Date(e.ts).toLocaleTimeString()
-  return e.detail ? `${time} ${e.step} ${e.detail}` : `${time} ${e.step}`
+  const time = new Date(e.ts).toLocaleTimeString();
+  return e.detail ? `${time} ${e.step} ${e.detail}` : `${time} ${e.step}`;
 }

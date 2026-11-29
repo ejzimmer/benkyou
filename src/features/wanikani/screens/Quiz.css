@@ -83,7 +83,11 @@
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: 999px;
-    background: linear-gradient(var(--type-light), var(--type-colour) 50%, var(--type-dark));
+    background: linear-gradient(
+      var(--type-light),
+      var(--type-colour) 50%,
+      var(--type-dark)
+    );
     transition: width 0.3s;
   }
 
@@ -131,7 +135,13 @@
     padding: 0;
     border: 3px solid white;
     border-radius: 999px;
-    background: linear-gradient(hsl(0 0% 100% / 0.4), hsl(0 0% 100% / 0.1) 50%, transparent 50%), var(--type-colour);
+    background:
+      linear-gradient(
+        hsl(0 0% 100% / 0.4),
+        hsl(0 0% 100% / 0.1) 50%,
+        transparent 50%
+      ),
+      var(--type-colour);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--type-dark) 35%, transparent);
     color: white;
     cursor: pointer;
@@ -282,7 +292,13 @@
     padding: 0;
     border: 3px solid white;
     border-radius: 999px;
-    background: linear-gradient(hsl(0 0% 100% / 0.4), hsl(0 0% 100% / 0.1) 50%, transparent 50%), var(--vocab);
+    background:
+      linear-gradient(
+        hsl(0 0% 100% / 0.4),
+        hsl(0 0% 100% / 0.1) 50%,
+        transparent 50%
+      ),
+      var(--vocab);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--vocab-dark) 35%, transparent);
     color: white;
     cursor: pointer;

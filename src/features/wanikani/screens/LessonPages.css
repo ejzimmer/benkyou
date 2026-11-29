@@ -61,7 +61,8 @@
 
   .lesson-tabs button[aria-current='step'] {
     border: 2px solid var(--type-colour);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--type-colour) 30%, transparent);
+    box-shadow: 0 2px 8px
+      color-mix(in srgb, var(--type-colour) 30%, transparent);
   }
 
   .lesson-page {
@@ -83,10 +84,12 @@
     border: 1px solid color-mix(in srgb, var(--type-colour) 30%, white);
     border-radius: var(--card-radius);
     background:
-      linear-gradient(var(--type-colour), var(--type-colour)) top / 100% var(--card-radius) no-repeat,
+      linear-gradient(var(--type-colour), var(--type-colour)) top / 100%
+        var(--card-radius) no-repeat,
       hsl(0 0% 100% / 0.78);
     background-clip: padding-box;
-    box-shadow: 0 6px 24px color-mix(in srgb, var(--type-colour) 22%, transparent);
+    box-shadow: 0 6px 24px
+      color-mix(in srgb, var(--type-colour) 22%, transparent);
     overflow: hidden;
     color: var(--type-dark);
     font-family: var(--display);
@@ -255,7 +258,13 @@
 
   .next {
     border: 3px solid white;
-    background: linear-gradient(hsl(0 0% 100% / 0.4), hsl(0 0% 100% / 0.1) 50%, transparent 50%), var(--type-colour);
+    background:
+      linear-gradient(
+        hsl(0 0% 100% / 0.4),
+        hsl(0 0% 100% / 0.1) 50%,
+        transparent 50%
+      ),
+      var(--type-colour);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--type-dark) 35%, transparent);
     color: white;
   }

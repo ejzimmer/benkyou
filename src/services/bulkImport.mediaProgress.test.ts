@@ -7,10 +7,10 @@
  * callback (threaded through applyBulkImport) actually counts up.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -22,58 +22,58 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../lib/firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../lib/firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { resetDatabase } from "../test/db"
-import { resetFakeBackend } from "../test/fakeFirebase"
-import { applyBulkImport, type ImportProgress } from "./bulkImport"
-import { emptyFsrs, serializeFsrs } from "../lib/srs/schedule"
-import type { BulkImportPayload } from "../lib/import/types"
+import { resetDatabase } from '../test/db';
+import { resetFakeBackend } from '../test/fakeFirebase';
+import { applyBulkImport, type ImportProgress } from './bulkImport';
+import { emptyFsrs, serializeFsrs } from '../lib/srs/schedule';
+import type { BulkImportPayload } from '../lib/import/types';
 
-const FAKE_USER = { uid: "media-progress-uid" } as unknown as import(
-  "firebase/auth"
-).User
+const FAKE_USER = {
+  uid: 'media-progress-uid',
+} as unknown as import('firebase/auth').User;
 
 function deckWithMediaPayload(mediaCount: number): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
-  const mediaIds = Array.from({ length: mediaCount }, (_, i) => `media-${i}`)
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
+  const mediaIds = Array.from({ length: mediaCount }, (_, i) => `media-${i}`);
   return {
-    deck: { id: "deck-M", name: "Media deck", updatedAt: now },
+    deck: { id: 'deck-M', name: 'Media deck', updatedAt: now },
     cards: [
       {
-        id: "card-M",
-        deckId: "deck-M",
-        kind: "vocabulary",
+        id: 'card-M',
+        deckId: 'deck-M',
+        kind: 'vocabulary',
         updatedAt: now,
         content: {
-          wordJa: "猫",
-          reading: "ねこ",
-          definitionsEn: ["cat"],
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
           images: mediaIds,
           exampleSentences: [],
         },
@@ -81,9 +81,9 @@ function deckWithMediaPayload(mediaCount: number): BulkImportPayload {
     ],
     scheduling: [
       {
-        id: "card-M:vocab_oral_en",
-        cardId: "card-M",
-        modeId: "vocab_oral_en",
+        id: 'card-M:vocab_oral_en',
+        cardId: 'card-M',
+        modeId: 'vocab_oral_en',
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
@@ -91,42 +91,42 @@ function deckWithMediaPayload(mediaCount: number): BulkImportPayload {
     ],
     media: mediaIds.map((id, i) => ({
       id,
-      mimeType: "image/png",
+      mimeType: 'image/png',
       bytes: new Uint8Array([i, i + 1, i + 2]),
     })),
-  }
+  };
 }
 
-describe("applyBulkImport uploading-media progress", () => {
+describe('applyBulkImport uploading-media progress', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
-  it("counts up per media item instead of reporting nothing", async () => {
-    const events: ImportProgress[] = []
+  it('counts up per media item instead of reporting nothing', async () => {
+    const events: ImportProgress[] = [];
     await applyBulkImport(deckWithMediaPayload(3), FAKE_USER, (p) =>
       events.push(p),
-    )
+    );
 
-    const mediaEvents = events.filter((e) => e.phase === "uploading-media")
-    expect(mediaEvents.length).toBeGreaterThan(1)
+    const mediaEvents = events.filter((e) => e.phase === 'uploading-media');
+    expect(mediaEvents.length).toBeGreaterThan(1);
     expect(mediaEvents[0]).toEqual({
-      phase: "uploading-media",
+      phase: 'uploading-media',
       current: 0,
       total: 3,
-    })
+    });
     expect(mediaEvents[mediaEvents.length - 1]).toEqual({
-      phase: "uploading-media",
+      phase: 'uploading-media',
       current: 3,
       total: 3,
-    })
+    });
     for (let i = 1; i < mediaEvents.length; i++) {
-      const prev = mediaEvents[i - 1]
-      const cur = mediaEvents[i]
-      if (prev.phase === "uploading-media" && cur.phase === "uploading-media") {
-        expect(cur.current).toBeGreaterThan(prev.current)
+      const prev = mediaEvents[i - 1];
+      const cur = mediaEvents[i];
+      if (prev.phase === 'uploading-media' && cur.phase === 'uploading-media') {
+        expect(cur.current).toBeGreaterThan(prev.current);
       }
     }
-  })
-})
+  });
+});

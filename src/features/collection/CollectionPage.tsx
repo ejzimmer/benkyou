@@ -1,60 +1,60 @@
-import { Link } from "react-router-dom"
-import { useMemo, useState } from "react"
-import { db, type SchedulingRow } from "../../lib/db/schema"
-import { clearLeech, unsuspendCard } from "../../services/cards"
-import { isSuspendedDue } from "../../lib/srs/schedule"
-import { cardMatchesQuery } from "../../domain/cardSearch"
-import { useDebouncedQuery } from "../../lib/useDebouncedQuery"
-import { useAuth } from "../../lib/auth/AuthContext"
-import { SearchIcon } from "../../ui/SearchIcon"
-import { SrsStageDiagram } from "../../ui/SrsStageDiagram"
-import { NextReviewBar } from "../../ui/NextReviewBar"
-import { LeechBadge } from "../../ui/LeechBadge"
-import { ReviewButton } from "./ReviewButton"
-import { BUILD_LABEL_LOCAL } from "../../lib/buildInfo"
+import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { db, type SchedulingRow } from '../../lib/db/schema';
+import { clearLeech, unsuspendCard } from '../../services/cards';
+import { isSuspendedDue } from '../../lib/srs/schedule';
+import { cardMatchesQuery } from '../../domain/cardSearch';
+import { useDebouncedQuery } from '../../lib/useDebouncedQuery';
+import { useAuth } from '../../lib/auth/AuthContext';
+import { SearchIcon } from '../../ui/SearchIcon';
+import { SrsStageDiagram } from '../../ui/SrsStageDiagram';
+import { NextReviewBar } from '../../ui/NextReviewBar';
+import { LeechBadge } from '../../ui/LeechBadge';
+import { ReviewButton } from './ReviewButton';
+import { BUILD_LABEL_LOCAL } from '../../lib/buildInfo';
 
 /** Home page: every card in one collection, shown on a scrolling reel. */
 export function CollectionPage() {
-  const { user, offlineOnly, signInGoogle } = useAuth()
+  const { user, offlineOnly, signInGoogle } = useAuth();
   const cards = useDebouncedQuery(
-    () => db.cards.orderBy("updatedAt").reverse().toArray(),
+    () => db.cards.orderBy('updatedAt').reverse().toArray(),
     [],
     [db.cards],
-  )
+  );
   const schedulingRows = useDebouncedQuery(
     () => db.scheduling.toArray(),
     [],
     [db.scheduling],
-  )
-  const [q, setQ] = useState("")
+  );
+  const [q, setQ] = useState('');
 
   /** Soonest-due scheduling row per card — the one that determines when it next surfaces for review. */
   const nextScheduleByCard = useMemo(() => {
-    const map = new Map<string, SchedulingRow>()
+    const map = new Map<string, SchedulingRow>();
     for (const row of schedulingRows ?? []) {
-      const current = map.get(row.cardId)
-      if (!current || row.due < current.due) map.set(row.cardId, row)
+      const current = map.get(row.cardId);
+      if (!current || row.due < current.due) map.set(row.cardId, row);
     }
-    return map
-  }, [schedulingRows])
+    return map;
+  }, [schedulingRows]);
 
   /** Cards with at least one review mode flagged as a leech — a card can have
    *  several modes, and the leeched one isn't necessarily the soonest-due row. */
   const leechCardIds = useMemo(() => {
-    const ids = new Set<string>()
+    const ids = new Set<string>();
     for (const row of schedulingRows ?? []) {
-      if (row.isLeech) ids.add(row.cardId)
+      if (row.isLeech) ids.add(row.cardId);
     }
-    return ids
-  }, [schedulingRows])
+    return ids;
+  }, [schedulingRows]);
 
   const filtered = useMemo(() => {
-    const list = cards ?? []
-    if (!q.trim()) return list
-    return list.filter((c) => cardMatchesQuery(c, q))
-  }, [cards, q])
+    const list = cards ?? [];
+    if (!q.trim()) return list;
+    return list.filter((c) => cardMatchesQuery(c, q));
+  }, [cards, q]);
 
-  const needsSignIn = !offlineOnly && !user
+  const needsSignIn = !offlineOnly && !user;
 
   return (
     <div className="page collection">
@@ -86,24 +86,28 @@ export function CollectionPage() {
                   className="input"
                 />
               </div>
-              <span className="reel-counter muted small">{filtered.length}枚</span>
+              <span className="reel-counter muted small">
+                {filtered.length}枚
+              </span>
             </div>
 
             <div className="reel-window">
               <ul className="card-list reel">
                 {filtered.map((c) => {
-                  const schedule = nextScheduleByCard.get(c.id)
+                  const schedule = nextScheduleByCard.get(c.id);
                   return (
                     <li key={c.id}>
                       <Link
-                        to={`/decks/${c.deckId}/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent("/cards")}`}
+                        to={`/decks/${c.deckId}/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
                       >
-                        {c.kind === "vocabulary"
+                        {c.kind === 'vocabulary'
                           ? c.content.wordJa
                           : c.content.sentenceWithGap}
                       </Link>
                       {leechCardIds.has(c.id) && (
-                        <LeechBadge onClear={() => clearLeech(c.id).catch(console.error)} />
+                        <LeechBadge
+                          onClear={() => clearLeech(c.id).catch(console.error)}
+                        />
                       )}
                       <span className="card-schedule">
                         {schedule ? (
@@ -115,7 +119,9 @@ export function CollectionPage() {
                                 className="btn secondary unsuspend-btn"
                                 title="このカードの復習を再開"
                                 aria-label="このカードの復習を再開"
-                                onClick={() => unsuspendCard(c.id).catch(console.error)}
+                                onClick={() =>
+                                  unsuspendCard(c.id).catch(console.error)
+                                }
                               >
                                 再開
                               </button>
@@ -128,11 +134,13 @@ export function CollectionPage() {
                         )}
                       </span>
                     </li>
-                  )
+                  );
                 })}
                 {cards && filtered.length === 0 && (
                   <li className="reel-empty muted">
-                    {q.trim() ? "カードが見つかりません。" : "カードがありません。"}
+                    {q.trim()
+                      ? 'カードが見つかりません。'
+                      : 'カードがありません。'}
                   </li>
                 )}
               </ul>
@@ -145,5 +153,5 @@ export function CollectionPage() {
         <p className="muted small">{BUILD_LABEL_LOCAL}</p>
       </footer>
     </div>
-  )
+  );
 }

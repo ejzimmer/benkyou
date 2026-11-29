@@ -2,31 +2,31 @@ import type {
   Card,
   ReviewModeId,
   VocabularyCardContent,
-} from "../../domain/types"
-import { containsKanji } from "../../domain/types"
+} from '../../domain/types';
+import { containsKanji } from '../../domain/types';
 import {
   GAP_ANSWER_JOIN,
   normalizeGapAnswers,
   splitGapAnswers,
-} from "../../domain/grammarGaps"
+} from '../../domain/grammarGaps';
 import {
   joinSegmentReadings,
   segmentText,
   withWordReadingFallback,
-} from "../../domain/readingsMap"
-import { phraseReadingSegments } from "../../domain/vocabularyContent"
-import { constructionReadingSegments } from "../../domain/grammarContent"
+} from '../../domain/readingsMap';
+import { phraseReadingSegments } from '../../domain/vocabularyContent';
+import { constructionReadingSegments } from '../../domain/grammarContent';
 import {
   foldKatakanaToHiragana,
   hasNonHiraganaKana,
   isMissingDoubledN,
   stripAffixMarkers,
-} from "../../lib/japanese/normalize"
-import { arabicToKanjiNumerals } from "../../lib/japanese/numerals"
-import { politenessCounterparts } from "../../lib/japanese/politeness"
+} from '../../lib/japanese/normalize';
+import { arabicToKanjiNumerals } from '../../lib/japanese/numerals';
+import { politenessCounterparts } from '../../lib/japanese/politeness';
 
 /** Marker used to blank out the target word in an example sentence. */
-export const EXAMPLE_PLACEHOLDER = "___"
+export const EXAMPLE_PLACEHOLDER = '___';
 
 /**
  * Example sentences shown as clues when asking for the Japanese word: only
@@ -34,14 +34,13 @@ export const EXAMPLE_PLACEHOLDER = "___"
  * spells out the answer word.
  */
 export function clueExampleSentences(content: VocabularyCardContent): string[] {
-  const answer = content.wordJa.trim()
+  const answer = content.wordJa.trim();
   return content.exampleSentences
     .map((s) => s.trim())
     .filter(
       (s) =>
-        s.includes(EXAMPLE_PLACEHOLDER) &&
-        (!answer || !s.includes(answer)),
-    )
+        s.includes(EXAMPLE_PLACEHOLDER) && (!answer || !s.includes(answer)),
+    );
 }
 
 /**
@@ -49,12 +48,12 @@ export function clueExampleSentences(content: VocabularyCardContent): string[] {
  * removed, but not byte-for-byte equal — e.g. a missing comma or full stop.
  */
 export function differsOnlyByPunctuation(a: string, b: string): boolean {
-  if (a === b) return false
+  if (a === b) return false;
   const strip = (s: string) =>
-    s.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "")
-  const sa = strip(a)
-  const sb = strip(b)
-  return sa.length > 0 && sa === sb
+    s.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
+  const sa = strip(a);
+  const sb = strip(b);
+  return sa.length > 0 && sa === sb;
 }
 
 /**
@@ -66,24 +65,24 @@ export function differsOnlyByPunctuation(a: string, b: string): boolean {
 export function vocabExampleReadings(
   content: VocabularyCardContent,
 ): Record<string, string> {
-  const readings = content.readings ?? {}
-  if (!containsKanji(content.wordJa)) return { ...readings }
-  return withWordReadingFallback(readings, content.wordJa, content.reading)
+  const readings = content.readings ?? {};
+  if (!containsKanji(content.wordJa)) return { ...readings };
+  return withWordReadingFallback(readings, content.wordJa, content.reading);
 }
 
 export const REVIEW_MODE_LABELS: Record<ReviewModeId, string> = {
-  vocab_oral_en: "意味を言う",
-  vocab_type_reading: "読み方を入力",
-  vocab_type_word_from_clue: "日本語の単語を入力",
-  grammar_type_construction: "解答を入力",
-  grammar_type_reading: "解答の読み方を入力",
-  grammar_oral_meaning: "解答の意味を言う",
-}
+  vocab_oral_en: '意味を言う',
+  vocab_type_reading: '読み方を入力',
+  vocab_type_word_from_clue: '日本語の単語を入力',
+  grammar_type_construction: '解答を入力',
+  grammar_type_reading: '解答の読み方を入力',
+  grammar_oral_meaning: '解答の意味を言う',
+};
 
 /** Modes that test a hiragana reading — the IME conversion, non-hiragana
  * warning, and reading finalization on submit all apply to both. */
 export function isReadingTypingMode(mode: ReviewModeId): boolean {
-  return mode === "vocab_type_reading" || mode === "grammar_type_reading"
+  return mode === 'vocab_type_reading' || mode === 'grammar_type_reading';
 }
 
 /**
@@ -93,7 +92,7 @@ export function isReadingTypingMode(mode: ReviewModeId): boolean {
  * identical to hasNonHiraganaKana for the common case.
  */
 export function hasNonHiraganaReadingAnswer(typed: string): boolean {
-  return splitGapAnswers(typed).some((part) => hasNonHiraganaKana(part))
+  return splitGapAnswers(typed).some((part) => hasNonHiraganaKana(part));
 }
 
 /**
@@ -108,9 +107,9 @@ export function warnsNonHiraganaReading(
   mode: ReviewModeId,
   typed: string,
 ): boolean {
-  if (!isReadingTypingMode(mode) || !typed) return false
-  if (!hasNonHiraganaReadingAnswer(typed)) return false
-  return !answersMatch(mode, typed, expectedAnswer(card, mode))
+  if (!isReadingTypingMode(mode) || !typed) return false;
+  if (!hasNonHiraganaReadingAnswer(typed)) return false;
+  return !answersMatch(mode, typed, expectedAnswer(card, mode));
 }
 
 /**
@@ -122,17 +121,17 @@ export function warnsNonHiraganaReading(
  * slip, not "the answer is wrong for some reason".
  */
 export function hasMissingDoubledN(typed: string, expected: string): boolean {
-  const typedParts = splitGapAnswers(typed)
-  const expectedParts = splitGapAnswers(expected)
+  const typedParts = splitGapAnswers(typed);
+  const expectedParts = splitGapAnswers(expected);
   if (typedParts.length === 0 || typedParts.length !== expectedParts.length)
-    return false
-  let anyMerged = false
+    return false;
+  let anyMerged = false;
   for (let i = 0; i < typedParts.length; i++) {
-    if (typedParts[i] === expectedParts[i]) continue
-    if (!isMissingDoubledN(typedParts[i], expectedParts[i])) return false
-    anyMerged = true
+    if (typedParts[i] === expectedParts[i]) continue;
+    if (!isMissingDoubledN(typedParts[i], expectedParts[i])) return false;
+    anyMerged = true;
   }
-  return anyMerged
+  return anyMerged;
 }
 
 /**
@@ -144,12 +143,12 @@ export function hasMissingDoubledN(typed: string, expected: string): boolean {
  * kanji got replaced with its reading.
  */
 export function answerMissingKanji(typed: string, expected: string): boolean {
-  const typedParts = splitGapAnswers(typed)
-  const expectedParts = splitGapAnswers(expected)
-  if (typedParts.length !== expectedParts.length) return false
+  const typedParts = splitGapAnswers(typed);
+  const expectedParts = splitGapAnswers(expected);
+  if (typedParts.length !== expectedParts.length) return false;
   return expectedParts.some(
     (part, i) => containsKanji(part) && !containsKanji(typedParts[i]),
-  )
+  );
 }
 
 /**
@@ -164,7 +163,7 @@ function segmentedReadingAnswer(
   return (segments ?? [])
     .filter((s) => s.reading?.trim())
     .map((s) => s.reading!)
-    .join(GAP_ANSWER_JOIN)
+    .join(GAP_ANSWER_JOIN);
 }
 
 export function readingForConstruction(
@@ -176,7 +175,7 @@ export function readingForConstruction(
   // cluster happens to match — "けつろん" for "結論に至る" — would be a wrong
   // reading for the phrase, not a partial one. A map that covers only part of
   // it is rendered cluster by cluster instead, via `furiganaSegments`.
-  return joinSegmentReadings(segmentText(construction, readings))
+  return joinSegmentReadings(segmentText(construction, readings));
 }
 
 /**
@@ -187,13 +186,18 @@ export function readingForConstruction(
  * interaction on the question side, so the button that advances past it
  * should live there too rather than across the layout on the answer side.
  */
-export function showAnswerOnQuestionSide(card: Card, mode: ReviewModeId): boolean {
-  if (mode === "vocab_oral_en" || mode === "grammar_oral_meaning") return true
-  if (mode === "grammar_type_construction" && card.kind === "grammar") {
-    const gapMarker = card.content.gapMarker.trim()
-    return Boolean(gapMarker) && card.content.sentenceWithGap.includes(gapMarker)
+export function showAnswerOnQuestionSide(
+  card: Card,
+  mode: ReviewModeId,
+): boolean {
+  if (mode === 'vocab_oral_en' || mode === 'grammar_oral_meaning') return true;
+  if (mode === 'grammar_type_construction' && card.kind === 'grammar') {
+    const gapMarker = card.content.gapMarker.trim();
+    return (
+      Boolean(gapMarker) && card.content.sentenceWithGap.includes(gapMarker)
+    );
   }
-  return false
+  return false;
 }
 
 /** Modes where the typed answer is the Japanese word/construction itself —
@@ -201,35 +205,37 @@ export function showAnswerOnQuestionSide(card: Card, mode: ReviewModeId): boolea
  * since a reading or an English meaning isn't the kind of answer that gets
  * mixed up with a whole other word the way the word itself does. */
 export function appliesConfusedWordCheck(mode: ReviewModeId): boolean {
-  return mode === "vocab_type_word_from_clue" || mode === "grammar_type_construction"
+  return (
+    mode === 'vocab_type_word_from_clue' || mode === 'grammar_type_construction'
+  );
 }
 
 export function requiresTyping(mode: ReviewModeId): boolean {
   return (
-    mode === "vocab_type_reading" ||
-    mode === "vocab_type_word_from_clue" ||
-    mode === "grammar_type_construction" ||
-    mode === "grammar_type_reading"
-  )
+    mode === 'vocab_type_reading' ||
+    mode === 'vocab_type_word_from_clue' ||
+    mode === 'grammar_type_construction' ||
+    mode === 'grammar_type_reading'
+  );
 }
 
 export function expectedAnswer(card: Card, mode: ReviewModeId): string {
-  if (mode === "vocab_type_reading") {
-    if (card.kind !== "vocabulary") return ""
-    if (card.content.reading?.trim()) return card.content.reading
-    return segmentedReadingAnswer(phraseReadingSegments(card.content))
+  if (mode === 'vocab_type_reading') {
+    if (card.kind !== 'vocabulary') return '';
+    if (card.content.reading?.trim()) return card.content.reading;
+    return segmentedReadingAnswer(phraseReadingSegments(card.content));
   }
-  if (mode === "vocab_type_word_from_clue")
-    return card.kind === "vocabulary" ? card.content.wordJa : ""
-  if (mode === "grammar_type_construction")
-    return card.kind === "grammar" ? card.content.construction : ""
-  if (mode === "grammar_type_reading") {
-    if (card.kind !== "grammar") return ""
+  if (mode === 'vocab_type_word_from_clue')
+    return card.kind === 'vocabulary' ? card.content.wordJa : '';
+  if (mode === 'grammar_type_construction')
+    return card.kind === 'grammar' ? card.content.construction : '';
+  if (mode === 'grammar_type_reading') {
+    if (card.kind !== 'grammar') return '';
     if (card.content.constructionReading?.trim())
-      return card.content.constructionReading
-    return segmentedReadingAnswer(constructionReadingSegments(card.content))
+      return card.content.constructionReading;
+    return segmentedReadingAnswer(constructionReadingSegments(card.content));
   }
-  return ""
+  return '';
 }
 
 /**
@@ -242,19 +248,20 @@ export function expectedAnswer(card: Card, mode: ReviewModeId): string {
 export function alternateAnswersFor(card: Card, mode: ReviewModeId): string[] {
   const own = acceptsAlternateAnswers(mode)
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
-    : []
-  const expected = expectedAnswer(card, mode)
-  const accepted = [expected, ...splitAlternates(expected), ...own]
+    : [];
+  const expected = expectedAnswer(card, mode);
+  const accepted = [expected, ...splitAlternates(expected), ...own];
   const polite = politenessAlternates(card, mode, accepted).filter(
     (s) => !accepted.includes(s),
-  )
-  return [...own, ...new Set(polite)]
+  );
+  return [...own, ...new Set(polite)];
 }
 
 /** Text after a gap that ends the sentence, so either politeness level
  * fits there: closing punctuation, optionally after a sentence-final
  * particle (行く？ / 行きますか？ / 行くよ。). */
-const SENTENCE_END_AFTER_GAP = /^\s*(?:か|よ|ね|よね)?\s*(?:[。．.！!？?」』）)…]|$)/
+const SENTENCE_END_AFTER_GAP =
+  /^\s*(?:か|よ|ね|よね)?\s*(?:[。．.！!？?」』）)…]|$)/;
 
 /**
  * Plain/polite counterparts of `answers` that also count as correct. Only
@@ -268,29 +275,31 @@ function politenessAlternates(
   mode: ReviewModeId,
   answers: string[],
 ): string[] {
-  if (!requiresTyping(mode)) return []
-  if (card.kind === "grammar") {
-    const marker = card.content.gapMarker.trim()
-    const sentence = card.content.sentenceWithGap
-    const lastGap = marker ? sentence.lastIndexOf(marker) : -1
-    if (lastGap < 0) return []
-    const after = sentence.slice(lastGap + marker.length)
-    if (!SENTENCE_END_AFTER_GAP.test(after)) return []
+  if (!requiresTyping(mode)) return [];
+  if (card.kind === 'grammar') {
+    const marker = card.content.gapMarker.trim();
+    const sentence = card.content.sentenceWithGap;
+    const lastGap = marker ? sentence.lastIndexOf(marker) : -1;
+    if (lastGap < 0) return [];
+    const after = sentence.slice(lastGap + marker.length);
+    if (!SENTENCE_END_AFTER_GAP.test(after)) return [];
   }
   return answers.flatMap((answer) => {
-    if (!comparesByGap(mode)) return politenessCounterparts(answer)
-    const parts = splitGapAnswers(answer)
-    const last = parts.pop()
-    if (last === undefined) return []
+    if (!comparesByGap(mode)) return politenessCounterparts(answer);
+    const parts = splitGapAnswers(answer);
+    const last = parts.pop();
+    if (last === undefined) return [];
     return politenessCounterparts(last).map((swapped) =>
       [...parts, swapped].join(GAP_ANSWER_JOIN),
-    )
-  })
+    );
+  });
 }
 
 /** Modes where a typed answer can be added to the card's `alternateAnswers`. */
 export function acceptsAlternateAnswers(mode: ReviewModeId): boolean {
-  return mode === "vocab_type_word_from_clue" || mode === "grammar_type_construction"
+  return (
+    mode === 'vocab_type_word_from_clue' || mode === 'grammar_type_construction'
+  );
 }
 
 /**
@@ -301,19 +310,19 @@ export function acceptsAlternateAnswers(mode: ReviewModeId): boolean {
  */
 function splitAlternates(expected: string): string[] {
   const parts = expected
-    .split("/")
+    .split('/')
     .map((s) => s.trim())
-    .filter(Boolean)
-  return parts.length > 1 ? parts : []
+    .filter(Boolean);
+  return parts.length > 1 ? parts : [];
 }
 
 /** Modes whose answers compare gap by gap (see `normalizeGapAnswers`). */
 function comparesByGap(mode: ReviewModeId): boolean {
   return (
-    mode === "grammar_type_construction" ||
-    mode === "vocab_type_reading" ||
-    mode === "grammar_type_reading"
-  )
+    mode === 'grammar_type_construction' ||
+    mode === 'vocab_type_reading' ||
+    mode === 'grammar_type_reading'
+  );
 }
 
 function candidateMatches(
@@ -322,13 +331,13 @@ function candidateMatches(
   candidate: string,
 ): boolean {
   const fold = (s: string) =>
-    foldKatakanaToHiragana(arabicToKanjiNumerals(stripAffixMarkers(s)))
+    foldKatakanaToHiragana(arabicToKanjiNumerals(stripAffixMarkers(s)));
   if (comparesByGap(mode)) {
     return (
       fold(normalizeGapAnswers(typed)) === fold(normalizeGapAnswers(candidate))
-    )
+    );
   }
-  return fold(typed) === fold(candidate)
+  return fold(typed) === fold(candidate);
 }
 
 /**
@@ -354,8 +363,10 @@ export function answersMatch(
   expected: string,
   alternates: string[] = [],
 ): boolean {
-  const candidates = [expected, ...splitAlternates(expected), ...alternates]
-  return candidates.some((candidate) => candidateMatches(mode, typed, candidate))
+  const candidates = [expected, ...splitAlternates(expected), ...alternates];
+  return candidates.some((candidate) =>
+    candidateMatches(mode, typed, candidate),
+  );
 }
 
 /**
@@ -371,11 +382,11 @@ function matchesAsNumeralVariant(
   const format = (s: string) =>
     foldKatakanaToHiragana(
       stripAffixMarkers(comparesByGap(mode) ? normalizeGapAnswers(s) : s),
-    )
+    );
   return (
     format(typed) !== format(candidate) &&
     candidateMatches(mode, typed, candidate)
-  )
+  );
 }
 
 /**
@@ -406,29 +417,33 @@ export function displayedCorrectAnswer(
   expected: string,
   card?: Card,
 ): string {
-  const alternates = splitAlternates(expected)
+  const alternates = splitAlternates(expected);
   const matched =
     alternates.find((alt) => candidateMatches(mode, typed, alt)) ??
-    (candidateMatches(mode, typed, expected) ? expected : undefined)
+    (candidateMatches(mode, typed, expected) ? expected : undefined);
   if (matched !== undefined) {
-    return matchesAsNumeralVariant(mode, typed, matched) ? typed.trim() : matched
+    return matchesAsNumeralVariant(mode, typed, matched)
+      ? typed.trim()
+      : matched;
   }
-  if (!card || !typed.trim()) return expected
+  if (!card || !typed.trim()) return expected;
   const swapped = politenessAlternates(card, mode, [
     expected,
     ...alternates,
-  ]).find((form) => candidateMatches(mode, typed, form))
+  ]).find((form) => candidateMatches(mode, typed, form));
   if (swapped !== undefined) {
-    return matchesAsNumeralVariant(mode, typed, swapped) ? typed.trim() : swapped
+    return matchesAsNumeralVariant(mode, typed, swapped)
+      ? typed.trim()
+      : swapped;
   }
   const own = acceptsAlternateAnswers(mode)
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
-    : []
-  if (own.some((alt) => candidateMatches(mode, typed, alt))) return expected
+    : [];
+  if (own.some((alt) => candidateMatches(mode, typed, alt))) return expected;
   const viaOwnSwap = politenessAlternates(card, mode, own).some((form) =>
     candidateMatches(mode, typed, form),
-  )
-  return viaOwnSwap ? typed.trim() : expected
+  );
+  return viaOwnSwap ? typed.trim() : expected;
 }
 
 /**
@@ -443,16 +458,18 @@ export function readingForDisplayedAnswer(
   reading: string | undefined,
   displayed: string,
 ): string | undefined {
-  const r = reading?.trim()
-  if (!r) return reading
+  const r = reading?.trim();
+  if (!r) return reading;
   const ending = foldKatakanaToHiragana(
-    displayed.trim().match(/[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u)?.[0] ?? "",
-  )
-  if (!ending || !containsKanji(displayed)) return reading
-  if (foldKatakanaToHiragana(r).endsWith(ending)) return reading
+    displayed
+      .trim()
+      .match(/[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u)?.[0] ?? '',
+  );
+  if (!ending || !containsKanji(displayed)) return reading;
+  if (foldKatakanaToHiragana(r).endsWith(ending)) return reading;
   return (
     politenessCounterparts(r).find((c) =>
       foldKatakanaToHiragana(c).endsWith(ending),
     ) ?? reading
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { SaveStatusBanner } from './SaveStatusBanner';
 import { SaveState } from './localFirst/createLocalFirstContext';

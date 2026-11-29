@@ -7,7 +7,7 @@ const PETALS = [
   { id: 6, x: 78, delay: 6.2, duration: 8.5 },
   { id: 7, x: 92, delay: 0.8, duration: 10.5 },
   { id: 8, x: 45, delay: 7.4, duration: 9 },
-]
+];
 
 export function FallingPetals() {
   return (
@@ -17,11 +17,15 @@ export function FallingPetals() {
           key={petal.id}
           className="falling-petal"
           viewBox="-5 -5 10 10"
-          style={{ left: `${petal.x}%`, animationDelay: `${petal.delay}s`, animationDuration: `${petal.duration}s` }}
+          style={{
+            left: `${petal.x}%`,
+            animationDelay: `${petal.delay}s`,
+            animationDuration: `${petal.duration}s`,
+          }}
         >
           <ellipse rx="3" ry="4.4" />
         </svg>
       ))}
     </div>
-  )
+  );
 }

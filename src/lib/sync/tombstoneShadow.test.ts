@@ -22,10 +22,10 @@
  * its cards never land on device B even though they exist in Firestore.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -37,61 +37,61 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { db } from "../db/schema"
-import { resetDatabase } from "../../test/db"
-import { resetFakeBackend } from "../../test/fakeFirebase"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { applyBulkImport } from "../../services/bulkImport"
-import { deleteDeck } from "../../services/decks"
-import { runFullSync, writeLastSyncedAt } from "./runSync"
-import { emptyFsrs, serializeFsrs } from "../srs/schedule"
-import type { BulkImportPayload } from "../import/types"
+import { db } from '../db/schema';
+import { resetDatabase } from '../../test/db';
+import { resetFakeBackend } from '../../test/fakeFirebase';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { applyBulkImport } from '../../services/bulkImport';
+import { deleteDeck } from '../../services/decks';
+import { runFullSync, writeLastSyncedAt } from './runSync';
+import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import type { BulkImportPayload } from '../import/types';
 
-const FAKE_USER = { uid: "tomb-shadow-uid" } as unknown as import(
-  "firebase/auth"
-).User
+const FAKE_USER = {
+  uid: 'tomb-shadow-uid',
+} as unknown as import('firebase/auth').User;
 
 function tinyDeckPayload(): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
   return {
-    deck: { id: "deck-X", name: "Test deck", updatedAt: now },
+    deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
     cards: [
       {
-        id: "card-X",
-        deckId: "deck-X",
-        kind: "vocabulary",
+        id: 'card-X',
+        deckId: 'deck-X',
+        kind: 'vocabulary',
         updatedAt: now,
         content: {
-          wordJa: "猫",
-          reading: "ねこ",
-          definitionsEn: ["cat"],
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
           images: [],
           exampleSentences: [],
         },
@@ -99,38 +99,38 @@ function tinyDeckPayload(): BulkImportPayload {
     ],
     scheduling: [
       {
-        id: "card-X:vocab_oral_en",
-        cardId: "card-X",
-        modeId: "vocab_oral_en",
+        id: 'card-X:vocab_oral_en',
+        cardId: 'card-X',
+        modeId: 'vocab_oral_en',
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
       },
     ],
     media: [],
-  }
+  };
 }
 
-describe("sync: stale tombstones must not shadow a re-imported deck", () => {
+describe('sync: stale tombstones must not shadow a re-imported deck', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
-  it("device B pulls the deck + cards even when Firestore still has tombstones from a previous delete on device A", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
+  it('device B pulls the deck + cards even when Firestore still has tombstones from a previous delete on device A', async () => {
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
 
     // --- Device A: import, sync, delete, re-import, sync ---
-    await applyBulkImport(tinyDeckPayload(), FAKE_USER)
-    writeLastSyncedAt(Date.now())
+    await applyBulkImport(tinyDeckPayload(), FAKE_USER);
+    writeLastSyncedAt(Date.now());
 
     // Pretend a small amount of time elapsed before deletion / re-import.
-    await new Promise((r) => setTimeout(r, 5))
-    await deleteDeck("deck-X")
+    await new Promise((r) => setTimeout(r, 5));
+    await deleteDeck('deck-X');
 
-    await new Promise((r) => setTimeout(r, 5))
-    await applyBulkImport(tinyDeckPayload(), FAKE_USER)
+    await new Promise((r) => setTimeout(r, 5));
+    await applyBulkImport(tinyDeckPayload(), FAKE_USER);
 
     // Mirror what the live app does after import: a full sync push of
     // local state to Firestore (this is what would happen on the next
@@ -139,23 +139,23 @@ describe("sync: stale tombstones must not shadow a re-imported deck", () => {
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
     // --- Device B: fresh local DB, full sync ---
-    await resetDatabase()
+    await resetDatabase();
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "remote",
-    })
+      onConflict: async () => 'remote',
+    });
 
-    expect(await db.decks.get("deck-X"), "deck on device B").toBeDefined()
-    expect(await db.cards.get("card-X"), "card on device B").toBeDefined()
+    expect(await db.decks.get('deck-X'), 'deck on device B').toBeDefined();
+    expect(await db.cards.get('card-X'), 'card on device B').toBeDefined();
     expect(
-      await db.scheduling.get("card-X:vocab_oral_en"),
-      "scheduling on device B",
-    ).toBeDefined()
-  })
-})
+      await db.scheduling.get('card-X:vocab_oral_en'),
+      'scheduling on device B',
+    ).toBeDefined();
+  });
+});

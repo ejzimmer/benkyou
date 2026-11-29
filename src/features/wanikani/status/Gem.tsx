@@ -33,7 +33,9 @@ export function Gem({ type, cx, cy, r, percent, hasSparkle }: GemProps) {
         <polygon
           points={shape.fill}
           fill={`url(#wanikani-status-gem-${type})`}
-          filter={shape.isFull ? `url(#wanikani-status-glow-${type})` : undefined}
+          filter={
+            shape.isFull ? `url(#wanikani-status-glow-${type})` : undefined
+          }
         />
       )}
       {shape.surface && (

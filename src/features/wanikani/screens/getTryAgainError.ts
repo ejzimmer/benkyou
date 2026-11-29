@@ -1,7 +1,7 @@
-import type { InputError } from '../components/ShakeInput'
-import type { UnmarkableAnswer } from '../quiz/checkAnswer'
-import { findMismatchedKana } from '../quiz/findMismatchedKana'
-import { findNonKana } from '../quiz/findNonKana'
+import type { InputError } from '../components/ShakeInput';
+import type { UnmarkableAnswer } from '../quiz/checkAnswer';
+import { findMismatchedKana } from '../quiz/findMismatchedKana';
+import { findNonKana } from '../quiz/findNonKana';
 
 const TRY_AGAIN_MESSAGES: Record<UnmarkableAnswer, string> = {
   blank: 'Type an answer',
@@ -18,7 +18,7 @@ const TRY_AGAIN_MESSAGES: Record<UnmarkableAnswer, string> = {
   'kanji-reading-wanted': 'Kanji reading wanted',
   'vocabulary-meaning-wanted': 'Vocabulary meaning wanted',
   'vocabulary-reading-wanted': 'Vocabulary reading wanted',
-}
+};
 
 const VISIBLE_MESSAGES: ReadonlySet<UnmarkableAnswer> = new Set([
   'radical-meaning-wanted',
@@ -26,20 +26,30 @@ const VISIBLE_MESSAGES: ReadonlySet<UnmarkableAnswer> = new Set([
   'kanji-reading-wanted',
   'vocabulary-meaning-wanted',
   'vocabulary-reading-wanted',
-])
+]);
 
-export function getTryAgainError(result: UnmarkableAnswer, answer: string, characters: string | null): InputError {
+export function getTryAgainError(
+  result: UnmarkableAnswer,
+  answer: string,
+  characters: string | null,
+): InputError {
   return {
     message: TRY_AGAIN_MESSAGES[result],
     isMessageVisible: VISIBLE_MESSAGES.has(result),
     wrongCharacterIndexes: findWrongCharacters(result, answer, characters),
-  }
+  };
 }
 
-function findWrongCharacters(result: UnmarkableAnswer, answer: string, characters: string | null) {
-  if (result === 'not-kana') return findNonKana(answer)
-  if (result !== 'kana-mismatch' || !characters) return
+function findWrongCharacters(
+  result: UnmarkableAnswer,
+  answer: string,
+  characters: string | null,
+) {
+  if (result === 'not-kana') return findNonKana(answer);
+  if (result !== 'kana-mismatch' || !characters) return;
 
-  const mismatchedIndexes = findMismatchedKana(answer, characters)
-  return mismatchedIndexes.length > 0 ? mismatchedIndexes : [...answer].map((_, index) => index)
+  const mismatchedIndexes = findMismatchedKana(answer, characters);
+  return mismatchedIndexes.length > 0
+    ? mismatchedIndexes
+    : [...answer].map((_, index) => index);
 }

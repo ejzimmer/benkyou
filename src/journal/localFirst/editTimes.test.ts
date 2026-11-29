@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest';
 import { createEditTimeUpdates, separateConflicts } from './editTimes';
 
 function createServer(data: Record<string, unknown>) {

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react"
-import type { DueItem } from "../../services/review"
-import { AnswerComparison } from "../../ui/AnswerComparison"
-import { CardImageRow } from "../../ui/CardImageRow"
-import { furiganaSegments } from "../../domain/readingsMap"
-import { useScrollShadow } from "../../ui/useScrollShadow"
-import { ReviewFooter } from "./ReviewFooter"
+import { useEffect, useRef } from 'react';
+import type { DueItem } from '../../services/review';
+import { AnswerComparison } from '../../ui/AnswerComparison';
+import { CardImageRow } from '../../ui/CardImageRow';
+import { furiganaSegments } from '../../domain/readingsMap';
+import { useScrollShadow } from '../../ui/useScrollShadow';
+import { ReviewFooter } from './ReviewFooter';
 import {
   alternateAnswersFor,
   answersMatch,
@@ -13,22 +13,22 @@ import {
   readingForConstruction,
   readingForDisplayedAnswer,
   requiresTyping,
-} from "./reviewFlowHelpers"
-import { countGaps } from "../../domain/grammarGaps"
+} from './reviewFlowHelpers';
+import { countGaps } from '../../domain/grammarGaps';
 import {
   containsKanji,
   phraseReadingSegments,
   wordJaReading,
-} from "../../domain/vocabularyContent"
-import { constructionReadingSegments } from "../../domain/grammarContent"
+} from '../../domain/vocabularyContent';
+import { constructionReadingSegments } from '../../domain/grammarContent';
 
 export type ReviewSessionAnswerPanelProps = {
-  item: DueItem
-  typed: string
-  expected: string
-  pendingIncorrectDelay: boolean
-  onJudge: (correct: boolean) => void
-  onUndoAnswer: () => void
+  item: DueItem;
+  typed: string;
+  expected: string;
+  pendingIncorrectDelay: boolean;
+  onJudge: (correct: boolean) => void;
+  onUndoAnswer: () => void;
   /**
    * Whether "Show answer" lives on the question side for this mode (oral
    * modes, or a construction gap typed inline in the question sentence —
@@ -36,7 +36,7 @@ export type ReviewSessionAnswerPanelProps = {
    * modes flip the question card over to reveal this panel, so it needs
    * its own way back even when there's no typed answer to retry.
    */
-  showFlipBack?: boolean
+  showFlipBack?: boolean;
   /**
    * Whether the answer is actually revealed right now. The panel stays
    * mounted (opacity-hidden + inert) even while still on the prompt side, so
@@ -46,15 +46,15 @@ export type ReviewSessionAnswerPanelProps = {
    * rendered on its own (as in tests) keeps its original focus-on-mount
    * behaviour.
    */
-  active?: boolean
+  active?: boolean;
   /**
    * Bumped when focus has to come back to the grading controls without
    * anything else changing — closing the duplicate modal, whose focus trap
    * otherwise hands focus back to the badge that opened it (or to nothing,
    * if dismissing the last match unmounted that badge).
    */
-  refocusToken?: number
-}
+  refocusToken?: number;
+};
 
 export function ReviewSessionAnswerPanel({
   item,
@@ -67,45 +67,45 @@ export function ReviewSessionAnswerPanel({
   active = true,
   refocusToken = 0,
 }: ReviewSessionAnswerPanelProps) {
-  const { card, modeId: m } = item
-  const typingMode = requiresTyping(m)
-  const answerContentRef = useScrollShadow<HTMLDivElement>()
-  const correctBtnRef = useRef<HTMLButtonElement>(null)
-  const incorrectBtnRef = useRef<HTMLButtonElement>(null)
+  const { card, modeId: m } = item;
+  const typingMode = requiresTyping(m);
+  const answerContentRef = useScrollShadow<HTMLDivElement>();
+  const correctBtnRef = useRef<HTMLButtonElement>(null);
+  const incorrectBtnRef = useRef<HTMLButtonElement>(null);
   const answeredCorrectly = answersMatch(
     m,
     typed,
     expected,
     alternateAnswersFor(card, m),
-  )
+  );
   // When `expected` lists "/"-separated alternates, show just the one the
   // learner actually matched — the raw "A/B" isn't itself an answer anyone
   // typed, and a reading/furigana meant for one alternate would otherwise be
   // shown stacked over both.
   // An answer accepted as the other politeness level (食べます for 食べる)
   // is shown in the form the learner used, with its reading to match.
-  const displayExpected = displayedCorrectAnswer(m, typed, expected, card)
+  const displayExpected = displayedCorrectAnswer(m, typed, expected, card);
   const wordFromClueReading =
-    m === "vocab_type_word_from_clue" && card.kind === "vocabulary"
+    m === 'vocab_type_word_from_clue' && card.kind === 'vocabulary'
       ? readingForDisplayedAnswer(wordJaReading(card.content), displayExpected)
-      : undefined
+      : undefined;
   // The furigana map alone is enough to annotate the word — a card with no
   // pronunciation field (e.g. 特殊な製法, furigana 特殊/製法) has no
   // whole-word reading at all, and one that only annotates some of its kanji
   // still has furigana worth showing over those.
   const wordFromClueSegments =
-    m === "vocab_type_word_from_clue" &&
-    card.kind === "vocabulary" &&
+    m === 'vocab_type_word_from_clue' &&
+    card.kind === 'vocabulary' &&
     containsKanji(displayExpected)
       ? furiganaSegments(
           displayExpected,
           card.content.readings,
           wordFromClueReading,
         )
-      : undefined
+      : undefined;
   const wordFromClueShowRuby =
     containsKanji(displayExpected) &&
-    (Boolean(wordFromClueReading?.trim()) || Boolean(wordFromClueSegments))
+    (Boolean(wordFromClueReading?.trim()) || Boolean(wordFromClueSegments));
   // When the card structurally has multiple answer parts (a multi-gap
   // construction, or a phrase word/construction reading quizzed segment by
   // segment), the comma between them is meaningful content (a part
@@ -115,30 +115,30 @@ export function ReviewSessionAnswerPanel({
   // single-part answer that happens to contain a literal comma/、 (e.g. a
   // one-gap construction like "はい、そうです") isn't mistaken for multi-part.
   const isMultiPartAnswer =
-    (m === "grammar_type_construction" &&
-      card.kind === "grammar" &&
+    (m === 'grammar_type_construction' &&
+      card.kind === 'grammar' &&
       countGaps(card.content.sentenceWithGap, card.content.gapMarker) > 1) ||
-    (m === "vocab_type_reading" &&
-      card.kind === "vocabulary" &&
+    (m === 'vocab_type_reading' &&
+      card.kind === 'vocabulary' &&
       Boolean(phraseReadingSegments(card.content))) ||
-    (m === "grammar_type_reading" &&
-      card.kind === "grammar" &&
+    (m === 'grammar_type_reading' &&
+      card.kind === 'grammar' &&
       (constructionReadingSegments(card.content)?.filter((s) =>
         s.reading?.trim(),
-      ).length ?? 0) > 1)
+      ).length ?? 0) > 1);
 
   useEffect(() => {
-    if (!active || pendingIncorrectDelay) return
+    if (!active || pendingIncorrectDelay) return;
     // Typed answers default focus to Correct when right (or only punctuation is
     // off); otherwise Incorrect. Oral answers always default to Correct.
     const focusCorrect =
       !typingMode ||
       answeredCorrectly ||
-      (!isMultiPartAnswer && differsOnlyByPunctuation(typed, expected))
+      (!isMultiPartAnswer && differsOnlyByPunctuation(typed, expected));
     if (focusCorrect) {
-      correctBtnRef.current?.focus({ preventScroll: true })
+      correctBtnRef.current?.focus({ preventScroll: true });
     } else {
-      incorrectBtnRef.current?.focus({ preventScroll: true })
+      incorrectBtnRef.current?.focus({ preventScroll: true });
     }
   }, [
     active,
@@ -149,7 +149,7 @@ export function ReviewSessionAnswerPanel({
     typed,
     expected,
     refocusToken,
-  ])
+  ]);
 
   const answerControls = (
     <ReviewFooter>
@@ -185,12 +185,12 @@ export function ReviewSessionAnswerPanel({
         </button>
       )}
     </ReviewFooter>
-  )
+  );
 
   return (
     <div className="answer-block stack">
       <div className="answer-content stack" ref={answerContentRef}>
-        {m === "vocab_oral_en" && card.kind === "vocabulary" && (
+        {m === 'vocab_oral_en' && card.kind === 'vocabulary' && (
           <div className="oral-answer">
             {card.content.definitionsEn
               .filter((s) => s.trim())
@@ -201,7 +201,7 @@ export function ReviewSessionAnswerPanel({
           </div>
         )}
 
-        {m === "vocab_type_reading" && card.kind === "vocabulary" && (
+        {m === 'vocab_type_reading' && card.kind === 'vocabulary' && (
           <AnswerComparison
             typed={typed}
             expected={displayExpected}
@@ -209,7 +209,7 @@ export function ReviewSessionAnswerPanel({
           />
         )}
 
-        {m === "vocab_type_word_from_clue" && card.kind === "vocabulary" && (
+        {m === 'vocab_type_word_from_clue' && card.kind === 'vocabulary' && (
           <div className="word-from-clue-result">
             {answeredCorrectly ? (
               <div
@@ -261,7 +261,7 @@ export function ReviewSessionAnswerPanel({
           </div>
         )}
 
-        {m === "grammar_type_construction" && card.kind === "grammar" && (
+        {m === 'grammar_type_construction' && card.kind === 'grammar' && (
           <AnswerComparison
             typed={typed}
             expected={displayExpected}
@@ -277,7 +277,7 @@ export function ReviewSessionAnswerPanel({
           />
         )}
 
-        {m === "grammar_type_reading" && card.kind === "grammar" && (
+        {m === 'grammar_type_reading' && card.kind === 'grammar' && (
           <AnswerComparison
             typed={typed}
             expected={displayExpected}
@@ -285,7 +285,7 @@ export function ReviewSessionAnswerPanel({
           />
         )}
 
-        {m === "grammar_oral_meaning" && card.kind === "grammar" && (
+        {m === 'grammar_oral_meaning' && card.kind === 'grammar' && (
           <div className="oral-answer">
             {card.content.translationEn.trim() && (
               <p>{card.content.translationEn}</p>
@@ -297,5 +297,5 @@ export function ReviewSessionAnswerPanel({
 
       {answerControls}
     </div>
-  )
+  );
 }

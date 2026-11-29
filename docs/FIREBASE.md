@@ -6,11 +6,11 @@ Cloud sync uses the existing Firebase project:
 
 ## What the app uses
 
-| Product | Purpose |
-|---------|---------|
-| **Authentication** | Google sign-in (same account on every device) |
-| **Cloud Firestore** | Decks, cards, FSRS scheduling (`users/{uid}/…`) |
-| **Cloud Storage** | Card image blobs at `users/{uid}/media/{mediaId}` |
+| Product             | Purpose                                           |
+| ------------------- | ------------------------------------------------- |
+| **Authentication**  | Google sign-in (same account on every device)     |
+| **Cloud Firestore** | Decks, cards, FSRS scheduling (`users/{uid}/…`)   |
+| **Cloud Storage**   | Card image blobs at `users/{uid}/media/{mediaId}` |
 
 **Not supported:** [Firebase Realtime Database](https://firebase.google.com/docs/database). If your project only has Realtime Database, create **Cloud Firestore** in the same project before sync will work.
 
@@ -83,14 +83,14 @@ If your bucket ends in `.appspot.com`, use that name instead. Re-run sync after 
 
 Copy [`.env.example`](../.env.example) to `.env.local` (gitignored) and fill values from the web app config:
 
-| Variable | Typical value for this project |
-|----------|--------------------------------|
-| `VITE_FIREBASE_PROJECT_ID` | `benkyou-c1a8b` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | `benkyou-c1a8b.firebaseapp.com` |
-| `VITE_FIREBASE_STORAGE_BUCKET` | `benkyou-c1a8b.firebasestorage.app` (or `…appspot.com` if shown in console) |
-| `VITE_FIREBASE_API_KEY` | From console (secret — do not commit) |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | From console |
-| `VITE_FIREBASE_APP_ID` | From console |
+| Variable                            | Typical value for this project                                              |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `VITE_FIREBASE_PROJECT_ID`          | `benkyou-c1a8b`                                                             |
+| `VITE_FIREBASE_AUTH_DOMAIN`         | `benkyou-c1a8b.firebaseapp.com`                                             |
+| `VITE_FIREBASE_STORAGE_BUCKET`      | `benkyou-c1a8b.firebasestorage.app` (or `…appspot.com` if shown in console) |
+| `VITE_FIREBASE_API_KEY`             | From console (secret — do not commit)                                       |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | From console                                                                |
+| `VITE_FIREBASE_APP_ID`              | From console                                                                |
 
 Use the **storage bucket** exactly as shown in the web app config (often `benkyou-c1a8b.firebasestorage.app` or `benkyou-c1a8b.appspot.com`).
 

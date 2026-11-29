@@ -1,10 +1,15 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function PlusIcon({ className }: Props) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+    >
       <path
         d="M12 5v14M5 12h14"
         stroke="currentColor"
@@ -12,5 +17,5 @@ export function PlusIcon({ className }: Props) {
         strokeLinecap="round"
       />
     </svg>
-  )
+  );
 }

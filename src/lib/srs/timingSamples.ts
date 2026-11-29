@@ -1,6 +1,6 @@
-import type { ReviewModeId } from "../../domain/types"
-import { db } from "../db/schema"
-import { newId } from "../db/id"
+import type { ReviewModeId } from '../../domain/types';
+import { db } from '../db/schema';
+import { newId } from '../db/id';
 
 /**
  * Logs a raw prompt→reveal timing sample for later threshold calibration
@@ -19,5 +19,5 @@ export async function recordTimingSample(
     modeId,
     responseMs,
     correct,
-  })
+  });
 }

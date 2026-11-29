@@ -1,15 +1,15 @@
-import { useId } from "react"
+import { useId } from 'react';
 
 type Props = {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  disabled?: boolean
-}
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+};
 
 /** A single on/off switch — a checkbox styled as a sliding pill/knob. */
 export function Toggle({ label, checked, onChange, disabled = false }: Props) {
-  const id = useId()
+  const id = useId();
 
   return (
     <label className="toggle-row" htmlFor={id}>
@@ -26,5 +26,5 @@ export function Toggle({ label, checked, onChange, disabled = false }: Props) {
       </span>
       {label}
     </label>
-  )
+  );
 }

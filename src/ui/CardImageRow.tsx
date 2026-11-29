@@ -1,5 +1,5 @@
-import { CardImage } from "./CardImage"
-import { useScrollShadow } from "./useScrollShadow"
+import { CardImage } from './CardImage';
+import { useScrollShadow } from './useScrollShadow';
 
 /**
  * Lays card images out side-by-side. The row scrolls horizontally (rather
@@ -8,17 +8,17 @@ import { useScrollShadow } from "./useScrollShadow"
  * don't fit.
  */
 export function CardImageRow({ images }: { images: string[] }) {
-  const rowRef = useScrollShadow<HTMLDivElement>()
-  const ids = images.filter(Boolean)
-  if (ids.length === 0) return null
+  const rowRef = useScrollShadow<HTMLDivElement>();
+  const ids = images.filter(Boolean);
+  if (ids.length === 0) return null;
   return (
     <div
       ref={rowRef}
-      className={`card-image-row${ids.length > 1 ? " card-image-row-multi" : ""}`}
+      className={`card-image-row${ids.length > 1 ? ' card-image-row-multi' : ''}`}
     >
       {ids.map((id) => (
         <CardImage key={id} mediaId={id} />
       ))}
     </div>
-  )
+  );
 }

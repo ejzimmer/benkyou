@@ -44,7 +44,11 @@ export function LevelGemCluster({
           points={formatPoints(
             getHexVertices(...layout.centres[type], layout.settingRadius),
           )}
-          fill={burned[type] ? 'url(#wanikani-status-gold)' : 'url(#wanikani-status-grey)'}
+          fill={
+            burned[type]
+              ? 'url(#wanikani-status-gold)'
+              : 'url(#wanikani-status-grey)'
+          }
         />
       ))}
       {SUBJECT_TYPES.map((type) => (

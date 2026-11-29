@@ -1,49 +1,49 @@
-import { useEffect, useRef, useState } from "react"
-import { useAuth } from "../lib/auth/AuthContext"
-import { getImageUrl } from "../services/media"
-import { RefreshIcon } from "./RefreshIcon"
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../lib/auth/AuthContext';
+import { getImageUrl } from '../services/media';
+import { RefreshIcon } from './RefreshIcon';
 
 export function CardImage({ mediaId }: { mediaId: string }) {
-  const { user, offlineOnly } = useAuth()
-  const [url, setUrl] = useState<string | null>(null)
-  const [missing, setMissing] = useState(false)
-  const [syncing, setSyncing] = useState(false)
-  const objectUrlRef = useRef<string | null>(null)
+  const { user, offlineOnly } = useAuth();
+  const [url, setUrl] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    let alive = true
-    setMissing(false)
-    setUrl(null)
-    ;(async () => {
-      const u = await getImageUrl(mediaId, offlineOnly ? null : user)
-      if (!alive) return
+    let alive = true;
+    setMissing(false);
+    setUrl(null);
+    (async () => {
+      const u = await getImageUrl(mediaId, offlineOnly ? null : user);
+      if (!alive) return;
       if (!u) {
-        setMissing(true)
-        return
+        setMissing(true);
+        return;
       }
-      objectUrlRef.current = u
-      setUrl(u)
-    })()
+      objectUrlRef.current = u;
+      setUrl(u);
+    })();
     return () => {
-      alive = false
+      alive = false;
       if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-        objectUrlRef.current = null
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
       }
-    }
-  }, [mediaId, user, offlineOnly])
+    };
+  }, [mediaId, user, offlineOnly]);
 
   async function onSyncClick() {
-    setSyncing(true)
+    setSyncing(true);
     try {
-      const u = await getImageUrl(mediaId, user)
+      const u = await getImageUrl(mediaId, user);
       if (u) {
-        setMissing(false)
-        objectUrlRef.current = u
-        setUrl(u)
+        setMissing(false);
+        objectUrlRef.current = u;
+        setUrl(u);
       }
     } finally {
-      setSyncing(false)
+      setSyncing(false);
     }
   }
 
@@ -68,8 +68,8 @@ export function CardImage({ mediaId }: { mediaId: string }) {
           </button>
         )}
       </span>
-    )
+    );
   }
-  if (!url) return <span className="muted">読み込み中…</span>
-  return <img src={url} alt="" className="card-image" />
+  if (!url) return <span className="muted">読み込み中…</span>;
+  return <img src={url} alt="" className="card-image" />;
 }

@@ -1,9 +1,5 @@
 :root {
-  font-family:
-    "Noto Sans JP",
-    "Hiragino Sans",
-    system-ui,
-    sans-serif;
+  font-family: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif;
   line-height: 1.5;
   color: #e8e8f0;
   background: #12121a;
@@ -129,9 +125,7 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
 
 .back-link:hover .back-chevron,
 .back-link:focus-visible .back-chevron {
-  filter:
-    drop-shadow(0 0 4px var(--blue))
-    drop-shadow(0 0 8px var(--blue));
+  filter: drop-shadow(0 0 4px var(--blue)) drop-shadow(0 0 8px var(--blue));
 }
 
 .brand {
@@ -151,7 +145,7 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
 }
 
 .brand-name {
-  font-family: "Monoton", "Noto Sans JP", cursive;
+  font-family: 'Monoton', 'Noto Sans JP', cursive;
   font-weight: 400;
   font-size: 1.9rem;
   letter-spacing: 0.05em;
@@ -475,7 +469,11 @@ fieldset.plain legend {
   bottom: 0;
   width: 50%;
   border-radius: 9px 0 0 9px;
-  background: linear-gradient(180deg, var(--switch-thumb-top), var(--switch-accent) 65%);
+  background: linear-gradient(
+    180deg,
+    var(--switch-thumb-top),
+    var(--switch-accent) 65%
+  );
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   transition:
     left 0.2s ease,
@@ -520,7 +518,9 @@ fieldset.plain legend {
    option: the track clips its children (so the thumb's border-radius
    only ever shows on the correct side), which would otherwise clip an
    option's own hover glow into a lopsided sliver right at the divide. */
-.switch:where(:not(.media *)):has(.switch-option:hover):not(:has(input:disabled)) {
+.switch:where(:not(.media *)):has(.switch-option:hover):not(
+    :has(input:disabled)
+  ) {
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.4),
     0 0 8px var(--switch-accent),
@@ -1862,7 +1862,7 @@ fieldset.plain legend {
 
 .cross-mark::before,
 .cross-mark::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 50%;
   left: 0;
@@ -2095,9 +2095,7 @@ fieldset.plain legend {
 
 .prompt-extras-toggle:hover .prompt-extras-chevron,
 .prompt-extras-toggle:focus-visible .prompt-extras-chevron {
-  filter:
-    drop-shadow(0 0 4px #fff)
-    drop-shadow(0 0 8px #fff);
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
 }
 
 .prompt-extras-chevron.is-open {
@@ -2660,7 +2658,7 @@ button.leech-badge-clear:focus-visible {
 }
 
 .reel-window::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;

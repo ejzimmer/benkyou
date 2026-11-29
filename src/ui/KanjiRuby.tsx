@@ -1,18 +1,18 @@
-import { Fragment, type ReactNode } from "react"
-import { segmentText } from "../domain/readingsMap"
-import { containsKanji } from "../domain/vocabularyContent"
+import { Fragment, type ReactNode } from 'react';
+import { segmentText } from '../domain/readingsMap';
+import { containsKanji } from '../domain/vocabularyContent';
 
 type Props = {
   /** Full phrase ruby (when only one reading string for whole expression) */
-  surface: string
-  reading?: string
-}
+  surface: string;
+  reading?: string;
+};
 
 /** Hover or keyboard focus shows hiragana reading for kanji-containing surface text */
 export function RubyWord({ surface, reading }: Props) {
-  const showRuby = Boolean(reading?.trim()) && containsKanji(surface)
+  const showRuby = Boolean(reading?.trim()) && containsKanji(surface);
 
-  if (!showRuby) return <span>{surface}</span>
+  if (!showRuby) return <span>{surface}</span>;
 
   return (
     <span className="ruby-hover" tabIndex={0}>
@@ -21,24 +21,24 @@ export function RubyWord({ surface, reading }: Props) {
         <rt>{reading}</rt>
       </ruby>
     </span>
-  )
+  );
 }
 
 type MapProps = {
-  sentence: string
-  gapMarker: string
+  sentence: string;
+  gapMarker: string;
   /** longest phrases first for greedy match */
-  readings: Record<string, string>
-  renderGap?: (gapIndex: number, marker: string) => ReactNode
-}
+  readings: Record<string, string>;
+  renderGap?: (gapIndex: number, marker: string) => ReactNode;
+};
 
 /** Renders `segment` with furigana per matched phrase, via `segmentText`. */
 export function RubySegment({
   segment,
   readings,
 }: {
-  segment: string
-  readings: Record<string, string>
+  segment: string;
+  readings: Record<string, string>;
 }) {
   return (
     <>
@@ -50,7 +50,7 @@ export function RubySegment({
         ),
       )}
     </>
-  )
+  );
 }
 
 /** Ruby per substring + gap markers between segments (supports repeated gaps). */
@@ -60,15 +60,15 @@ export function RubySentence({
   readings,
   renderGap,
 }: MapProps) {
-  const marker = gapMarker.trim()
+  const marker = gapMarker.trim();
   if (!marker) {
     return (
       <span className="ruby-sentence">
         <RubySegment segment={sentence} readings={readings} />
       </span>
-    )
+    );
   }
-  const chunks = sentence.split(marker)
+  const chunks = sentence.split(marker);
   return (
     <span className="ruby-sentence">
       {chunks.map((chunk, idx) => (
@@ -83,5 +83,5 @@ export function RubySentence({
         </Fragment>
       ))}
     </span>
-  )
+  );
 }

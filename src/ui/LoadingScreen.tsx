@@ -1,5 +1,5 @@
-import "./LoadingScreen.css"
-import { LoadingMessage } from "./LoadingMessage"
+import './LoadingScreen.css';
+import { LoadingMessage } from './LoadingMessage';
 
 export function LoadingScreen() {
   return (
@@ -7,5 +7,5 @@ export function LoadingScreen() {
       <LoadingMessage />
       <span className="sr-only">読み込み中</span>
     </div>
-  )
+  );
 }

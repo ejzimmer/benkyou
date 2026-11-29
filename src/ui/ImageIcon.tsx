@@ -1,10 +1,15 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function ImageIcon({ className }: Props) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+    >
       <rect
         x="3"
         y="4"
@@ -24,5 +29,5 @@ export function ImageIcon({ className }: Props) {
       />
       <circle cx="15.5" cy="9" r="1.75" fill="currentColor" />
     </svg>
-  )
+  );
 }

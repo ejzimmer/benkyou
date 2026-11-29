@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { WaniKaniClient } from '../api/client'
-import { ApiError } from '../api/errors'
-import { sendPendingLessonStarts } from '../lessons/sendLessonStarts'
-import { sendPendingReviews } from '../review/sendReviews'
-import { sync } from './sync'
+import { useCallback, useEffect, useState } from 'react';
+import type { WaniKaniClient } from '../api/client';
+import { ApiError } from '../api/errors';
+import { sendPendingLessonStarts } from '../lessons/sendLessonStarts';
+import { sendPendingReviews } from '../review/sendReviews';
+import { sync } from './sync';
 
 export function useSync(client: WaniKaniClient, onUnauthorized: () => void) {
-  const [isSyncing, setIsSyncing] = useState(true)
-  const [syncError, setSyncError] = useState<string | null>(null)
-  const [hasFinishedFirstSync, setHasFinishedFirstSync] = useState(false)
+  const [isSyncing, setIsSyncing] = useState(true);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [hasFinishedFirstSync, setHasFinishedFirstSync] = useState(false);
 
   const runSync = useCallback(
     () =>
@@ -18,24 +18,25 @@ export function useSync(client: WaniKaniClient, onUnauthorized: () => void) {
         .then(() => sync(client))
         .then(() => setSyncError(null))
         .catch((error: unknown) => {
-          if (error instanceof ApiError && error.status === 401) onUnauthorized()
-          else setSyncError('Sync failed. Showing what was already saved.')
+          if (error instanceof ApiError && error.status === 401)
+            onUnauthorized();
+          else setSyncError('Sync failed. Showing what was already saved.');
         })
         .finally(() => {
-          setIsSyncing(false)
-          setHasFinishedFirstSync(true)
+          setIsSyncing(false);
+          setHasFinishedFirstSync(true);
         }),
     [client, onUnauthorized],
-  )
+  );
 
   useEffect(() => {
-    void runSync()
-  }, [runSync])
+    void runSync();
+  }, [runSync]);
 
   function syncNow() {
-    setIsSyncing(true)
-    void runSync()
+    setIsSyncing(true);
+    void runSync();
   }
 
-  return { isSyncing, hasFinishedFirstSync, syncError, syncNow }
+  return { isSyncing, hasFinishedFirstSync, syncError, syncNow };
 }

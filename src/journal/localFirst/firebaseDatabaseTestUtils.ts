@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { vi } from 'vitest';
 type Snapshot = { val: () => unknown };
 
 export const mockUpdate = vi.fn().mockResolvedValue(undefined);

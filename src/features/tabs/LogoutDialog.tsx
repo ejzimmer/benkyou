@@ -1,18 +1,23 @@
-import { type Ref, useState } from "react"
-import type { LogOutChoices } from "./useLogOut"
+import { type Ref, useState } from 'react';
+import type { LogOutChoices } from './useLogOut';
 
 type LogoutDialogProps = {
-  ref: Ref<HTMLDialogElement>
-  onLogOut: (choices: LogOutChoices) => void
-  onCancel: () => void
-}
+  ref: Ref<HTMLDialogElement>;
+  onLogOut: (choices: LogOutChoices) => void;
+  onCancel: () => void;
+};
 
 export function LogoutDialog({ ref, onLogOut, onCancel }: LogoutDialogProps) {
-  const [shouldDeleteApiKey, setShouldDeleteApiKey] = useState(true)
-  const [shouldLogOutOfGoogle, setShouldLogOutOfGoogle] = useState(true)
+  const [shouldDeleteApiKey, setShouldDeleteApiKey] = useState(true);
+  const [shouldLogOutOfGoogle, setShouldLogOutOfGoogle] = useState(true);
 
   return (
-    <dialog ref={ref} className="logout-dialog" aria-labelledby="logout-question" closedby="any">
+    <dialog
+      ref={ref}
+      className="logout-dialog"
+      aria-labelledby="logout-question"
+      closedby="any"
+    >
       <form
         method="dialog"
         onSubmit={() => onLogOut({ shouldDeleteApiKey, shouldLogOutOfGoogle })}
@@ -50,5 +55,5 @@ export function LogoutDialog({ ref, onLogOut, onCancel }: LogoutDialogProps) {
         </div>
       </form>
     </dialog>
-  )
+  );
 }

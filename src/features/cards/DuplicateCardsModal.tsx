@@ -1,33 +1,33 @@
-import { useState } from "react"
-import { Link } from "react-router-dom"
-import { CARD_KIND_LABELS, type Card } from "../../domain/types"
-import { japaneseWordForCard } from "../../domain/duplicates"
-import { Switch } from "../../ui/Switch"
-import { useModalPanelRef } from "../../ui/useModalPanelRef"
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CARD_KIND_LABELS, type Card } from '../../domain/types';
+import { japaneseWordForCard } from '../../domain/duplicates';
+import { Switch } from '../../ui/Switch';
+import { useModalPanelRef } from '../../ui/useModalPanelRef';
 
 /** The user's answer for one candidate: the same word (merge it in), or a
  *  different one (stop reporting it). */
-export type DuplicateVerdict = "same" | "different"
+export type DuplicateVerdict = 'same' | 'different';
 
 /** What saving the modal should do, worked out from the switches. */
 export type DuplicateChanges = {
   /** Candidates to merge into the card. */
-  merge: Card[]
+  merge: Card[];
   /** Candidates to mark as not duplicates. */
-  markNotDuplicate: Card[]
-}
+  markNotDuplicate: Card[];
+};
 
 type Props = {
   /** Candidates still treated as possible duplicates. */
-  matches: Card[]
+  matches: Card[];
   /** Candidates the user has already confirmed aren't duplicates. */
-  dismissed?: Card[]
-  saving?: boolean
-  error?: string | null
+  dismissed?: Card[];
+  saving?: boolean;
+  error?: string | null;
   /** Applies the changes; the caller closes the modal once they've landed. */
-  onSave: (changes: DuplicateChanges) => void
-  onClose: () => void
-}
+  onSave: (changes: DuplicateChanges) => void;
+  onClose: () => void;
+};
 
 /**
  * Works out the writes behind a set of switch positions. Unanswered matches
@@ -40,21 +40,22 @@ export function duplicateChanges(
   dismissed: Card[],
   verdicts: Record<string, DuplicateVerdict | undefined>,
 ): DuplicateChanges {
-  const changes: DuplicateChanges = { merge: [], markNotDuplicate: [] }
+  const changes: DuplicateChanges = { merge: [], markNotDuplicate: [] };
   for (const match of matches) {
-    if (verdicts[match.id] === "same") changes.merge.push(match)
-    if (verdicts[match.id] === "different") changes.markNotDuplicate.push(match)
+    if (verdicts[match.id] === 'same') changes.merge.push(match);
+    if (verdicts[match.id] === 'different')
+      changes.markNotDuplicate.push(match);
   }
   for (const match of dismissed) {
-    if (verdicts[match.id] === "same") changes.merge.push(match)
+    if (verdicts[match.id] === 'same') changes.merge.push(match);
   }
-  return changes
+  return changes;
 }
 
 const VERDICT_OPTIONS = [
-  { value: "same", label: "同じ" },
-  { value: "different", label: "違う" },
-] as const
+  { value: 'same', label: '同じ' },
+  { value: 'different', label: '違う' },
+] as const;
 
 export function DuplicateCardsModal({
   matches,
@@ -64,23 +65,25 @@ export function DuplicateCardsModal({
   onSave,
   onClose,
 }: Props) {
-  const panelRef = useModalPanelRef<HTMLDivElement>()
+  const panelRef = useModalPanelRef<HTMLDivElement>();
   // Only the rows the user has touched: a match with no entry is unanswered,
   // a dismissed candidate with no entry keeps its 違う.
-  const [picked, setPicked] = useState<Record<string, DuplicateVerdict>>({})
+  const [picked, setPicked] = useState<Record<string, DuplicateVerdict>>({});
   const verdictFor = (card: Card, isDismissed: boolean) =>
-    picked[card.id] ?? (isDismissed ? "different" : null)
+    picked[card.id] ?? (isDismissed ? 'different' : null);
 
-  const verdicts: Record<string, DuplicateVerdict | undefined> = {}
-  for (const match of matches) verdicts[match.id] = verdictFor(match, false) ?? undefined
-  for (const match of dismissed) verdicts[match.id] = verdictFor(match, true) ?? undefined
-  const changes = duplicateChanges(matches, dismissed, verdicts)
-  const hasChanges = changes.merge.length + changes.markNotDuplicate.length > 0
+  const verdicts: Record<string, DuplicateVerdict | undefined> = {};
+  for (const match of matches)
+    verdicts[match.id] = verdictFor(match, false) ?? undefined;
+  for (const match of dismissed)
+    verdicts[match.id] = verdictFor(match, true) ?? undefined;
+  const changes = duplicateChanges(matches, dismissed, verdicts);
+  const hasChanges = changes.merge.length + changes.markNotDuplicate.length > 0;
 
   const rows = [
     ...matches.map((card) => ({ card, isDismissed: false })),
     ...dismissed.map((card) => ({ card, isDismissed: true })),
-  ]
+  ];
 
   return (
     <div
@@ -102,7 +105,7 @@ export function DuplicateCardsModal({
         ) : (
           <ul className="card-list duplicate-card-list">
             {rows.map(({ card, isDismissed }) => {
-              const word = japaneseWordForCard(card)
+              const word = japaneseWordForCard(card);
               return (
                 <li key={card.id}>
                   <div className="duplicate-card-label">
@@ -113,7 +116,9 @@ export function DuplicateCardsModal({
                     >
                       {word}
                     </Link>
-                    <span className="muted small">{CARD_KIND_LABELS[card.kind]}</span>
+                    <span className="muted small">
+                      {CARD_KIND_LABELS[card.kind]}
+                    </span>
                   </div>
                   <Switch
                     legend={`${word}は同じカードですか？`}
@@ -126,7 +131,7 @@ export function DuplicateCardsModal({
                     options={VERDICT_OPTIONS}
                   />
                 </li>
-              )
+              );
             })}
           </ul>
         )}
@@ -146,17 +151,17 @@ export function DuplicateCardsModal({
               type="button"
               className="btn primary blue"
               onClick={() => {
-                if (saving) return
+                if (saving) return;
                 // Saving with nothing picked has nothing to write.
-                if (hasChanges) onSave(changes)
-                else onClose()
+                if (hasChanges) onSave(changes);
+                else onClose();
               }}
             >
-              {saving ? "保存中…" : "保存"}
+              {saving ? '保存中…' : '保存'}
             </button>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }

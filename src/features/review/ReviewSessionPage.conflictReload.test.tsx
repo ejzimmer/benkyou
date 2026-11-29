@@ -1,169 +1,173 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Route, Routes, useSearchParams } from "react-router-dom"
-import { AuthProvider } from "../../lib/auth/AuthContext"
-import { ReviewSessionPage } from "./ReviewSessionPage"
-import { prepareJudgement, type DueItem, type JudgementSnapshot } from "../../services/review"
-import type { Card } from "../../domain/types"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
+import { AuthProvider } from '../../lib/auth/AuthContext';
+import { ReviewSessionPage } from './ReviewSessionPage';
+import {
+  prepareJudgement,
+  type DueItem,
+  type JudgementSnapshot,
+} from '../../services/review';
+import type { Card } from '../../domain/types';
 
-vi.mock("../../lib/firebase", () => ({
+vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
   getFirestoreDb: () => null,
   isFirebaseConfigured: () => false,
-}))
+}));
 
 const dueItemFor = (word: string): DueItem => ({
   card: {
-    id: "card-1",
-    deckId: "deck-1",
-    kind: "vocabulary",
+    id: 'card-1',
+    deckId: 'deck-1',
+    kind: 'vocabulary',
     content: {
       wordJa: word,
-      reading: "よみ",
-      definitionsEn: ["def"],
+      reading: 'よみ',
+      definitionsEn: ['def'],
       images: [],
       exampleSentences: [],
     },
     updatedAt: Date.now(),
   } satisfies Card,
-  modeId: "vocab_oral_en",
+  modeId: 'vocab_oral_en',
   due: 0,
   isLeech: false,
-})
+});
 
-const getDueQueue = vi.fn()
-vi.mock("../../services/review", () => ({
+const getDueQueue = vi.fn();
+vi.mock('../../services/review', () => ({
   getDueQueue: (...args: unknown[]) => getDueQueue(...args),
   prepareJudgement: vi.fn(),
   commitJudgement: vi.fn().mockResolvedValue({ becameLeech: false }),
   restoreSchedulingSnapshot: vi.fn(),
   undoLastJudgement: vi.fn(),
-}))
+}));
 
 // The version bumps once a mid-session sync resolves a conflict; the review
 // page should re-fetch the due queue rather than keep showing stale data.
-let conflictResolutionVersion = 0
-vi.mock("../../lib/sync/SyncContext", () => ({
+let conflictResolutionVersion = 0;
+vi.mock('../../lib/sync/SyncContext', () => ({
   useSync: () => ({
     conflictResolutionVersion,
     syncEditsNow: () => Promise.resolve(),
   }),
-}))
+}));
 
 function SearchParamsProbe() {
-  const [params] = useSearchParams()
-  return <div data-testid="url-params">{params.toString()}</div>
+  const [params] = useSearchParams();
+  return <div data-testid="url-params">{params.toString()}</div>;
 }
 
-describe("ReviewSessionPage conflict reload", () => {
+describe('ReviewSessionPage conflict reload', () => {
   beforeEach(() => {
-    conflictResolutionVersion = 0
-    getDueQueue.mockReset()
-  })
+    conflictResolutionVersion = 0;
+    getDueQueue.mockReset();
+  });
 
-  it("reloads the due queue when a mid-session conflict resolves", async () => {
-    getDueQueue.mockResolvedValueOnce([dueItemFor("猫")])
+  it('reloads the due queue when a mid-session conflict resolves', async () => {
+    getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
 
     const { rerender } = render(
-      <MemoryRouter initialEntries={["/review"]}>
+      <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
           <Routes>
             <Route path="/review" element={<ReviewSessionPage />} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    await screen.findByText("猫")
-    expect(getDueQueue).toHaveBeenCalledTimes(1)
+    await screen.findByText('猫');
+    expect(getDueQueue).toHaveBeenCalledTimes(1);
 
     // Simulate a conflict resolving mid-session with a merged card version.
-    getDueQueue.mockResolvedValueOnce([dueItemFor("犬")])
-    conflictResolutionVersion = 1
+    getDueQueue.mockResolvedValueOnce([dueItemFor('犬')]);
+    conflictResolutionVersion = 1;
 
     rerender(
-      <MemoryRouter initialEntries={["/review"]}>
+      <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
           <Routes>
             <Route path="/review" element={<ReviewSessionPage />} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText("犬")).toBeInTheDocument()
-  })
+    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('犬')).toBeInTheDocument();
+  });
 
-  it("defers the reload while the answer is on screen, applying it once judged", async () => {
-    getDueQueue.mockResolvedValueOnce([dueItemFor("猫")])
-    const user = userEvent.setup()
+  it('defers the reload while the answer is on screen, applying it once judged', async () => {
+    getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
+    const user = userEvent.setup();
 
     const { rerender } = render(
-      <MemoryRouter initialEntries={["/review"]}>
+      <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
           <Routes>
             <Route path="/review" element={<ReviewSessionPage />} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    await screen.findByText("猫")
-    expect(getDueQueue).toHaveBeenCalledTimes(1)
+    await screen.findByText('猫');
+    expect(getDueQueue).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: /答えを見る/ }))
+    await user.click(screen.getByRole('button', { name: /答えを見る/ }));
     expect(
-      await screen.findByRole("button", { name: /^正解$/ }),
-    ).toBeInTheDocument()
+      await screen.findByRole('button', { name: /^正解$/ }),
+    ).toBeInTheDocument();
 
     // A conflict resolves in the background while the answer is on screen —
     // must not yank it away from the user mid-judgement.
-    getDueQueue.mockResolvedValueOnce([dueItemFor("犬")])
-    conflictResolutionVersion = 1
+    getDueQueue.mockResolvedValueOnce([dueItemFor('犬')]);
+    conflictResolutionVersion = 1;
     rerender(
-      <MemoryRouter initialEntries={["/review"]}>
+      <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
           <Routes>
             <Route path="/review" element={<ReviewSessionPage />} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    expect(getDueQueue).toHaveBeenCalledTimes(1)
-    expect(screen.getByText("猫")).toBeInTheDocument()
+    expect(getDueQueue).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('猫')).toBeInTheDocument();
 
     // Judging the card returns to the prompt phase, which flushes the
     // deferred reload.
-    await user.click(screen.getByRole("button", { name: /^正解$/ }))
+    await user.click(screen.getByRole('button', { name: /^正解$/ }));
 
-    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText("犬")).toBeInTheDocument()
-  })
+    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('犬')).toBeInTheDocument();
+  });
 
-  it("only replays a resume-to-answer URL state once, not on a later conflict reload", async () => {
+  it('only replays a resume-to-answer URL state once, not on a later conflict reload', async () => {
     const snapshot: JudgementSnapshot = {
       schedulingRow: {
-        id: "s1",
-        cardId: "card-1",
-        modeId: "vocab_oral_en",
-        fsrs: {} as unknown as JudgementSnapshot["schedulingRow"]["fsrs"],
+        id: 's1',
+        cardId: 'card-1',
+        modeId: 'vocab_oral_en',
+        fsrs: {} as unknown as JudgementSnapshot['schedulingRow']['fsrs'],
         due: 0,
         isLeech: false,
         updatedAt: 0,
       },
-    }
-    vi.mocked(prepareJudgement).mockResolvedValue(snapshot)
-    const user = userEvent.setup()
+    };
+    vi.mocked(prepareJudgement).mockResolvedValue(snapshot);
+    const user = userEvent.setup();
 
-    getDueQueue.mockResolvedValueOnce([dueItemFor("猫")])
+    getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
 
     const { rerender } = render(
       <MemoryRouter
         initialEntries={[
-          "/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo",
+          '/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo',
         ]}
       >
         <AuthProvider>
@@ -172,26 +176,26 @@ describe("ReviewSessionPage conflict reload", () => {
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
     // Resumes straight into the answer phase, as intended.
     expect(
-      await screen.findByRole("button", { name: /^正解$/ }),
-    ).toBeInTheDocument()
+      await screen.findByRole('button', { name: /^正解$/ }),
+    ).toBeInTheDocument();
 
     // Grade it: queue empties and phase returns to "prompt".
-    await user.click(screen.getByRole("button", { name: /^正解$/ }))
-    await screen.findByText("全カードやり終わった!")
+    await user.click(screen.getByRole('button', { name: /^正解$/ }));
+    await screen.findByText('全カードやり終わった!');
 
     // A later mid-session conflict reload happens to find the same card+mode
     // due again (e.g. requeued elsewhere) — the stale resumePhase=answer /
     // resumeTyped=foo from the URL must not be replayed a second time.
-    getDueQueue.mockResolvedValueOnce([dueItemFor("猫")])
-    conflictResolutionVersion = 1
+    getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
+    conflictResolutionVersion = 1;
     rerender(
       <MemoryRouter
         initialEntries={[
-          "/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo",
+          '/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo',
         ]}
       >
         <AuthProvider>
@@ -200,16 +204,16 @@ describe("ReviewSessionPage conflict reload", () => {
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(getDueQueue).toHaveBeenCalledTimes(2));
     expect(
-      screen.getByRole("button", { name: /答えを見る/ }),
-    ).toBeInTheDocument()
+      screen.getByRole('button', { name: /答えを見る/ }),
+    ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^正解$/ }),
-    ).not.toBeInTheDocument()
-  })
+      screen.queryByRole('button', { name: /^正解$/ }),
+    ).not.toBeInTheDocument();
+  });
 
   it("strips resume params from the URL once consumed, so a later page refresh can't replay them", async () => {
     // Reproduces the reported bug: after returning from card edit, the
@@ -220,22 +224,22 @@ describe("ReviewSessionPage conflict reload", () => {
     // happened to be due at that point.
     const snapshot: JudgementSnapshot = {
       schedulingRow: {
-        id: "s1",
-        cardId: "card-1",
-        modeId: "vocab_oral_en",
-        fsrs: {} as unknown as JudgementSnapshot["schedulingRow"]["fsrs"],
+        id: 's1',
+        cardId: 'card-1',
+        modeId: 'vocab_oral_en',
+        fsrs: {} as unknown as JudgementSnapshot['schedulingRow']['fsrs'],
         due: 0,
         isLeech: false,
         updatedAt: 0,
       },
-    }
-    vi.mocked(prepareJudgement).mockResolvedValue(snapshot)
-    getDueQueue.mockResolvedValueOnce([dueItemFor("猫")])
+    };
+    vi.mocked(prepareJudgement).mockResolvedValue(snapshot);
+    getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
 
     render(
       <MemoryRouter
         initialEntries={[
-          "/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo",
+          '/review?resumeCardId=card-1&resumeModeId=vocab_oral_en&resumePhase=answer&resumeTyped=foo',
         ]}
       >
         <AuthProvider>
@@ -252,17 +256,17 @@ describe("ReviewSessionPage conflict reload", () => {
           </Routes>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
     // Resumes straight into the answer phase, as intended.
     expect(
-      await screen.findByRole("button", { name: /^正解$/ }),
-    ).toBeInTheDocument()
+      await screen.findByRole('button', { name: /^正解$/ }),
+    ).toBeInTheDocument();
 
     // Once applied, the resume params must be gone from the URL — otherwise
     // a browser refresh (a fresh mount) would read them again.
     await waitFor(() => {
-      expect(screen.getByTestId("url-params").textContent).toBe("")
-    })
-  })
-})
+      expect(screen.getByTestId('url-params').textContent).toBe('');
+    });
+  });
+});

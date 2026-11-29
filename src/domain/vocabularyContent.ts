@@ -1,11 +1,11 @@
-import type { VocabularyCardContent } from "./types"
+import type { VocabularyCardContent } from './types';
 import {
   joinSegmentReadings,
   segmentText,
   type ReadingSegment,
-} from "./readingsMap"
+} from './readingsMap';
 
-export const PLACEHOLDER_DEFINITION = "[translation pending]"
+export const PLACEHOLDER_DEFINITION = '[translation pending]';
 
 /**
  * Whether one code point is a kanji, over every block the app might see.
@@ -21,64 +21,63 @@ export const PLACEHOLDER_DEFINITION = "[translation pending]"
  * here, so callers that slice by UTF-16 unit stay as accurate as they were.
  */
 export function isKanjiCodePoint(ch: string): boolean {
-  const cp = ch.codePointAt(0)
-  if (cp === undefined) return false
+  const cp = ch.codePointAt(0);
+  if (cp === undefined) return false;
   return (
     (cp >= 0x4e00 && cp <= 0x9fff) || // CJK Unified Ideographs
     (cp >= 0x3400 && cp <= 0x4dbf) || // Extension A
     (cp >= 0xf900 && cp <= 0xfaff) || // Compatibility Ideographs
     (cp >= 0x20000 && cp <= 0x3ffff) // Extension B and beyond
-  )
+  );
 }
 
 export function containsKanji(s: string): boolean {
   for (const ch of s) {
-    if (isKanjiCodePoint(ch)) return true
+    if (isKanjiCodePoint(ch)) return true;
   }
-  return false
+  return false;
 }
 
 /** Unique kanji characters across `texts`, in order of first appearance. */
 export function extractKanji(texts: string[]): string[] {
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const ch of texts.join("")) {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const ch of texts.join('')) {
     if (isKanjiCodePoint(ch) && !seen.has(ch)) {
-      seen.add(ch)
-      result.push(ch)
+      seen.add(ch);
+      result.push(ch);
     }
   }
-  return result
+  return result;
 }
 
 /** True when the surface form uses only hiragana/katakana (no kanji). */
 export function isKanaOnly(text: string): boolean {
-  const s = text.trim()
-  if (!s) return false
+  const s = text.trim();
+  if (!s) return false;
   for (const ch of s) {
-    if (ch.trim() === "") continue
-    const cp = ch.codePointAt(0)!
+    if (ch.trim() === '') continue;
+    const cp = ch.codePointAt(0)!;
     const isKana =
       (cp >= 0x3040 && cp <= 0x309f) ||
       (cp >= 0x30a0 && cp <= 0x30ff) ||
-      ch === "ー" ||
-      ch === "・"
-    if (!isKana) return false
+      ch === 'ー' ||
+      ch === '・';
+    if (!isKana) return false;
   }
-  return true
+  return true;
 }
 
 export function hasVocabularyEnglishDefinition(
   content: VocabularyCardContent,
 ): boolean {
   return content.definitionsEn.some(
-    (s) =>
-      s.trim().length > 0 && s.trim() !== PLACEHOLDER_DEFINITION,
-  )
+    (s) => s.trim().length > 0 && s.trim() !== PLACEHOLDER_DEFINITION,
+  );
 }
 
 export function hasVocabularyImage(content: VocabularyCardContent): boolean {
-  return content.images.length > 0
+  return content.images.length > 0;
 }
 
 /**
@@ -97,12 +96,13 @@ export function hasVocabularyImage(content: VocabularyCardContent): boolean {
 export function phraseReadingSegments(
   content: VocabularyCardContent,
 ): ReadingSegment[] | undefined {
-  if (content.reading?.trim()) return undefined
+  if (content.reading?.trim()) return undefined;
   const entries = Object.entries(content.readingParts ?? {}).filter(
     ([label, reading]) => label.trim() && reading.trim(),
-  )
-  if (entries.length > 1) return entries.map(([text, reading]) => ({ text, reading }))
-  return undefined
+  );
+  if (entries.length > 1)
+    return entries.map(([text, reading]) => ({ text, reading }));
+  return undefined;
 }
 
 /** Kanji word with a hiragana reading (pronunciation), whole-word or per-segment. */
@@ -110,9 +110,9 @@ export function hasVocabularyPronunciation(
   content: VocabularyCardContent,
 ): boolean {
   if (containsKanji(content.wordJa) && Boolean(content.reading?.trim())) {
-    return true
+    return true;
   }
-  return Boolean(phraseReadingSegments(content))
+  return Boolean(phraseReadingSegments(content));
 }
 
 /**
@@ -130,11 +130,11 @@ export function hasVocabularyPronunciation(
 export function wordJaReading(
   content: VocabularyCardContent,
 ): string | undefined {
-  if (content.reading?.trim()) return content.reading
-  const segments = phraseReadingSegments(content)
-  if (!segments) return undefined
+  if (content.reading?.trim()) return content.reading;
+  const segments = phraseReadingSegments(content);
+  if (!segments) return undefined;
   const byLabel = Object.fromEntries(
-    segments.map((s) => [s.text, s.reading ?? ""]),
-  )
-  return joinSegmentReadings(segmentText(content.wordJa, byLabel))
+    segments.map((s) => [s.text, s.reading ?? '']),
+  );
+  return joinSegmentReadings(segmentText(content.wordJa, byLabel));
 }

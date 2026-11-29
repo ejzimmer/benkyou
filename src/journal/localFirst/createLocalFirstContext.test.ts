@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { renderHook, waitFor } from '@testing-library/react';
 import { createLocalFirstContext } from './createLocalFirstContext';
@@ -16,7 +16,11 @@ import {
 vi.mock(
   'firebase/database',
   async () =>
-    (await vi.importActual<typeof import('./firebaseDatabaseTestUtils')>('./firebaseDatabaseTestUtils')).firebaseDatabaseMock,
+    (
+      await vi.importActual<typeof import('./firebaseDatabaseTestUtils')>(
+        './firebaseDatabaseTestUtils',
+      )
+    ).firebaseDatabaseMock,
 );
 
 async function setUpContextWithStatus() {

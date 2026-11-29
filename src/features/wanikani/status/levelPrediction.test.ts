@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { predictDaysToFinish, removeOutliers } from './levelPrediction';
 import { LevelProgression } from './types';
 

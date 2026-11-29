@@ -7,8 +7,8 @@
   --ink: hsl(0 0% 20%);
   --ink-soft: hsl(215 25% 30%);
   --red: #e0245e;
-  --green: #36A152;
-  --down: #D6472A;
+  --green: #36a152;
+  --down: #d6472a;
   --radical-light: #9ee3ff;
   --radical: #00aaff;
   --radical-dark: #0068b8;
@@ -21,8 +21,10 @@
   --night: #1a2a52;
   --indigo: var(--radical-dark);
   --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
-  --sans: 'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
-  --system: system-ui, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', sans-serif;
+  --sans:
+    'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  --system:
+    system-ui, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', sans-serif;
   --display: var(--system);
   --display-weight: 500;
 

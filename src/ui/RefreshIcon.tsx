@@ -1,6 +1,6 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function RefreshIcon({ className }: Props) {
   return (
@@ -25,5 +25,5 @@ export function RefreshIcon({ className }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }

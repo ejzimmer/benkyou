@@ -1,18 +1,18 @@
-import { useId } from "react"
+import { useId } from 'react';
 
 type Option<T extends string> = {
-  value: T
-  label: string
-}
+  value: T;
+  label: string;
+};
 
 type Props<T extends string> = {
-  legend: string
-  name: string
-  value: T
-  onChange: (value: T) => void
-  options: readonly [Option<T>, Option<T>]
-  disabled?: boolean
-}
+  legend: string;
+  name: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly [Option<T>, Option<T>];
+  disabled?: boolean;
+};
 
 /**
  * A toggle between exactly two options, shown as a sliding on/off knob with
@@ -28,16 +28,16 @@ export function LabeledToggle<T extends string>({
   options,
   disabled = false,
 }: Props<T>) {
-  const id = useId()
-  const checked = value === options[1].value
+  const id = useId();
+  const checked = value === options[1].value;
 
   return (
     <label className="toggle-row labeled-toggle-row" htmlFor={id}>
       <span
         className={
           checked
-            ? "labeled-toggle-option"
-            : "labeled-toggle-option labeled-toggle-option-selected"
+            ? 'labeled-toggle-option'
+            : 'labeled-toggle-option labeled-toggle-option-selected'
         }
       >
         {options[0].label}
@@ -60,12 +60,12 @@ export function LabeledToggle<T extends string>({
       <span
         className={
           checked
-            ? "labeled-toggle-option labeled-toggle-option-selected"
-            : "labeled-toggle-option"
+            ? 'labeled-toggle-option labeled-toggle-option-selected'
+            : 'labeled-toggle-option'
         }
       >
         {options[1].label}
       </span>
     </label>
-  )
+  );
 }

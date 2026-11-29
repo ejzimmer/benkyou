@@ -41,12 +41,12 @@ const renderForm = (series: PrintSeries = yotsuba) => {
 
 describe('ProgressUpdateForm', () => {
   beforeEach(() => {
-    vi
-      .spyOn(Temporal.Now, 'instant')
-      .mockReturnValue(Temporal.Instant.from(NOW));
-    vi
-      .spyOn(crypto, 'randomUUID')
-      .mockReturnValue('new' as ReturnType<typeof crypto.randomUUID>);
+    vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
+      Temporal.Instant.from(NOW),
+    );
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue(
+      'new' as ReturnType<typeof crypto.randomUUID>,
+    );
   });
 
   afterEach(() => {

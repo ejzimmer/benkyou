@@ -1,8 +1,8 @@
-import './MarkedUpText.css'
-import { splitMarkup } from '../data/splitMarkup'
+import './MarkedUpText.css';
+import { splitMarkup } from '../data/splitMarkup';
 
 interface Props {
-  text: string
+  text: string;
 }
 
 export function MarkedUpText({ text }: Props) {
@@ -10,7 +10,11 @@ export function MarkedUpText({ text }: Props) {
     <p className="marked-up">
       {splitMarkup(text).map((part) =>
         part.tag ? (
-          <mark key={part.start} className={part.tag} lang={part.tag === 'ja' ? 'ja' : undefined}>
+          <mark
+            key={part.start}
+            className={part.tag}
+            lang={part.tag === 'ja' ? 'ja' : undefined}
+          >
             {part.text}
           </mark>
         ) : (
@@ -18,5 +22,5 @@ export function MarkedUpText({ text }: Props) {
         ),
       )}
     </p>
-  )
+  );
 }

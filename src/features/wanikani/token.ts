@@ -1,32 +1,32 @@
-const KEY = 'yomu.token'
+const KEY = 'yomu.token';
 
-const listeners = new Set<() => void>()
+const listeners = new Set<() => void>();
 
 function notifyListeners() {
-  listeners.forEach((onChange) => onChange())
+  listeners.forEach((onChange) => onChange());
 }
 
 export function subscribeToToken(onChange: () => void) {
-  listeners.add(onChange)
+  listeners.add(onChange);
   return () => {
-    listeners.delete(onChange)
-  }
+    listeners.delete(onChange);
+  };
 }
 
 export function getToken(): string | null {
   try {
-    return localStorage.getItem(KEY)
+    return localStorage.getItem(KEY);
   } catch {
-    return null
+    return null;
   }
 }
 
 export function saveToken(token: string) {
-  localStorage.setItem(KEY, token)
-  notifyListeners()
+  localStorage.setItem(KEY, token);
+  notifyListeners();
 }
 
 export function clearToken() {
-  localStorage.removeItem(KEY)
-  notifyListeners()
+  localStorage.removeItem(KEY);
+  notifyListeners();
 }

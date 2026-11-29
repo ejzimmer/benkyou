@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect } from 'react';
 
 /**
  * Tracks elapsed wall-clock time (paused while the tab is hidden) and a count
@@ -11,30 +11,30 @@ import { useEffect } from "react"
  * remount always finds it and resumes rather than starting over.
  */
 type TimerState = {
-  accumulatedMs: number
+  accumulatedMs: number;
   /** `Date.now()` the current running segment began, or null while paused. */
-  runningSince: number | null
-  reviewedCount: number
-}
+  runningSince: number | null;
+  reviewedCount: number;
+};
 
-const STORAGE_PREFIX = "benkyou:reviewSessionTimer:"
+const STORAGE_PREFIX = 'benkyou:reviewSessionTimer:';
 
 function storageKey(scopeKey: string): string {
-  return `${STORAGE_PREFIX}${scopeKey}`
+  return `${STORAGE_PREFIX}${scopeKey}`;
 }
 
 function readState(scopeKey: string): TimerState | null {
   try {
-    const raw = sessionStorage.getItem(storageKey(scopeKey))
-    return raw ? (JSON.parse(raw) as TimerState) : null
+    const raw = sessionStorage.getItem(storageKey(scopeKey));
+    return raw ? (JSON.parse(raw) as TimerState) : null;
   } catch {
-    return null
+    return null;
   }
 }
 
 function writeState(scopeKey: string, state: TimerState) {
   try {
-    sessionStorage.setItem(storageKey(scopeKey), JSON.stringify(state))
+    sessionStorage.setItem(storageKey(scopeKey), JSON.stringify(state));
   } catch {
     // Storage unavailable (private browsing, quota) — the session just
     // won't have a duration/count to show at the end.
@@ -42,7 +42,9 @@ function writeState(scopeKey: string, state: TimerState) {
 }
 
 function isHidden(): boolean {
-  return typeof document !== "undefined" && document.visibilityState === "hidden"
+  return (
+    typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  );
 }
 
 /** Starts a fresh timer for this scope, replacing any prior state. */
@@ -51,7 +53,7 @@ export function startReviewSessionTimer(scopeKey: string) {
     accumulatedMs: 0,
     reviewedCount: 0,
     runningSince: isHidden() ? null : Date.now(),
-  })
+  });
 }
 
 /**
@@ -60,60 +62,61 @@ export function startReviewSessionTimer(scopeKey: string) {
  * nothing stored to resume, so the caller can start a fresh one instead.
  */
 export function resumeReviewSessionTimerIfPresent(scopeKey: string): boolean {
-  const state = readState(scopeKey)
-  if (!state) return false
+  const state = readState(scopeKey);
+  if (!state) return false;
   if (state.runningSince == null && !isHidden()) {
-    writeState(scopeKey, { ...state, runningSince: Date.now() })
+    writeState(scopeKey, { ...state, runningSince: Date.now() });
   }
-  return true
+  return true;
 }
 
 export function pauseReviewSessionTimer(scopeKey: string) {
-  const state = readState(scopeKey)
-  if (!state || state.runningSince == null) return
+  const state = readState(scopeKey);
+  if (!state || state.runningSince == null) return;
   writeState(scopeKey, {
     ...state,
     accumulatedMs: state.accumulatedMs + (Date.now() - state.runningSince),
     runningSince: null,
-  })
+  });
 }
 
 export function unpauseReviewSessionTimer(scopeKey: string) {
-  const state = readState(scopeKey)
-  if (!state || state.runningSince != null) return
-  writeState(scopeKey, { ...state, runningSince: Date.now() })
+  const state = readState(scopeKey);
+  if (!state || state.runningSince != null) return;
+  writeState(scopeKey, { ...state, runningSince: Date.now() });
 }
 
 export function incrementReviewedCount(scopeKey: string) {
-  const state = readState(scopeKey)
-  if (!state) return
-  writeState(scopeKey, { ...state, reviewedCount: state.reviewedCount + 1 })
+  const state = readState(scopeKey);
+  if (!state) return;
+  writeState(scopeKey, { ...state, reviewedCount: state.reviewedCount + 1 });
 }
 
 export function decrementReviewedCount(scopeKey: string) {
-  const state = readState(scopeKey)
-  if (!state) return
+  const state = readState(scopeKey);
+  if (!state) return;
   writeState(scopeKey, {
     ...state,
     reviewedCount: Math.max(0, state.reviewedCount - 1),
-  })
+  });
 }
 
 export function getReviewSessionElapsedMs(scopeKey: string): number {
-  const state = readState(scopeKey)
-  if (!state) return 0
-  const running = state.runningSince != null ? Date.now() - state.runningSince : 0
-  return state.accumulatedMs + running
+  const state = readState(scopeKey);
+  if (!state) return 0;
+  const running =
+    state.runningSince != null ? Date.now() - state.runningSince : 0;
+  return state.accumulatedMs + running;
 }
 
 export function getReviewedCount(scopeKey: string): number {
-  return readState(scopeKey)?.reviewedCount ?? 0
+  return readState(scopeKey)?.reviewedCount ?? 0;
 }
 
 /** Ends this scope's session — the next mount will start a fresh timer instead of resuming this one. */
 export function clearReviewSessionTimer(scopeKey: string) {
   try {
-    sessionStorage.removeItem(storageKey(scopeKey))
+    sessionStorage.removeItem(storageKey(scopeKey));
   } catch {
     // ignore
   }
@@ -123,13 +126,13 @@ export function clearReviewSessionTimer(scopeKey: string) {
 export function useReviewSessionTimerVisibility(scopeKey: string) {
   useEffect(() => {
     function onVisibility() {
-      if (document.visibilityState === "hidden") {
-        pauseReviewSessionTimer(scopeKey)
+      if (document.visibilityState === 'hidden') {
+        pauseReviewSessionTimer(scopeKey);
       } else {
-        unpauseReviewSessionTimer(scopeKey)
+        unpauseReviewSessionTimer(scopeKey);
       }
     }
-    document.addEventListener("visibilitychange", onVisibility)
-    return () => document.removeEventListener("visibilitychange", onVisibility)
-  }, [scopeKey])
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [scopeKey]);
 }

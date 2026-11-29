@@ -1,18 +1,18 @@
-import './StartSession.css'
-import { HexagonGem } from '../components/HexagonGem'
-import { useKeyboardShortcut } from '../components/useKeyboardShortcut'
+import './StartSession.css';
+import { HexagonGem } from '../components/HexagonGem';
+import { useKeyboardShortcut } from '../components/useKeyboardShortcut';
 
 interface Props {
-  count: number | undefined
-  noun: 'reviews' | 'lessons'
-  shortcutKey: string
-  onStart: () => void
+  count: number | undefined;
+  noun: 'reviews' | 'lessons';
+  shortcutKey: string;
+  onStart: () => void;
 }
 
-const GEM_TYPES = { lessons: 'kanji', reviews: 'radical' } as const
+const GEM_TYPES = { lessons: 'kanji', reviews: 'radical' } as const;
 
 export function StartSession({ count, noun, shortcutKey, onStart }: Props) {
-  useKeyboardShortcut(shortcutKey, onStart, count !== undefined && count > 0)
+  useKeyboardShortcut(shortcutKey, onStart, count !== undefined && count > 0);
 
   if (count === undefined) {
     return (
@@ -23,7 +23,7 @@ export function StartSession({ count, noun, shortcutKey, onStart }: Props) {
           {noun}
         </span>
       </div>
-    )
+    );
   }
 
   if (count === 0) {
@@ -35,16 +35,21 @@ export function StartSession({ count, noun, shortcutKey, onStart }: Props) {
           {noun}
         </span>
       </div>
-    )
+    );
   }
 
   return (
-    <button type="button" className="start-session" onClick={onStart} aria-keyshortcuts={shortcutKey}>
+    <button
+      type="button"
+      className="start-session"
+      onClick={onStart}
+      aria-keyshortcuts={shortcutKey}
+    >
       <HexagonGem gemType={GEM_TYPES[noun]} label={count} />
       <span className="label">
         <span className="visually-hidden">Start {count} </span>
         {noun}
       </span>
     </button>
-  )
+  );
 }
