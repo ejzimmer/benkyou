@@ -32,323 +32,381 @@ const vocabCard = (): Extract<Card, { kind: 'vocabulary' }> => ({
 });
 
 describe('reviewFlowHelpers', () => {
-  it('requiresTyping matches typed modes only', () => {
-    expect(requiresTyping('vocab_oral_en')).toBe(false);
-    expect(requiresTyping('vocab_type_reading')).toBe(true);
-  });
+  describe('requiresTyping', () => {
+    it('is true for the typed modes only', () => {
+      expect(requiresTyping('vocab_oral_en')).toBe(false);
+      expect(requiresTyping('vocab_type_reading')).toBe(true);
+    });
 
-  it('appliesConfusedWordCheck matches only word/construction typing modes', () => {
-    expect(appliesConfusedWordCheck('vocab_type_word_from_clue')).toBe(true);
-    expect(appliesConfusedWordCheck('grammar_type_construction')).toBe(true);
-    expect(appliesConfusedWordCheck('vocab_type_reading')).toBe(false);
-    expect(appliesConfusedWordCheck('vocab_oral_en')).toBe(false);
-    expect(appliesConfusedWordCheck('grammar_type_reading')).toBe(false);
-    expect(appliesConfusedWordCheck('grammar_oral_meaning')).toBe(false);
-  });
-
-  it('expectedAnswer returns primary strings', () => {
-    const c = vocabCard();
-    expect(expectedAnswer(c, 'vocab_type_reading')).toBe('ねこ');
-    expect(expectedAnswer(c, 'vocab_type_word_from_clue')).toBe('猫');
-  });
-
-  it('vocabExampleReadings includes the per-phrase map plus the whole-word reading', () => {
-    const c = vocabCard().content;
-    expect(
-      vocabExampleReadings({ ...c, readings: { 大好き: 'だいすき' } }),
-    ).toEqual({ 大好き: 'だいすき', 猫: 'ねこ' });
-  });
-
-  it('vocabExampleReadings does not override an explicit map entry for the word', () => {
-    const c = vocabCard().content;
-    expect(vocabExampleReadings({ ...c, readings: { 猫: 'みょう' } })).toEqual({
-      猫: 'みょう',
+    it('covers the gap reading mode, which isReadingTypingMode also counts', () => {
+      expect(requiresTyping('grammar_type_reading')).toBe(true);
+      expect(isReadingTypingMode('grammar_type_reading')).toBe(true);
+      expect(isReadingTypingMode('vocab_type_reading')).toBe(true);
+      expect(isReadingTypingMode('grammar_type_construction')).toBe(false);
     });
   });
 
-  it('vocabExampleReadings omits the word reading for kana-only words', () => {
-    expect(
-      vocabExampleReadings({
-        wordJa: 'ねこ',
-        reading: 'ねこ',
-        definitionsEn: [],
-        images: [],
-        exampleSentences: [],
-      }),
-    ).toEqual({});
+  describe('appliesConfusedWordCheck', () => {
+    it('is true for the type-the-word and gap modes only', () => {
+      expect(appliesConfusedWordCheck('vocab_type_word_from_clue')).toBe(true);
+      expect(appliesConfusedWordCheck('grammar_type_construction')).toBe(true);
+      expect(appliesConfusedWordCheck('vocab_type_reading')).toBe(false);
+      expect(appliesConfusedWordCheck('vocab_oral_en')).toBe(false);
+      expect(appliesConfusedWordCheck('grammar_type_reading')).toBe(false);
+      expect(appliesConfusedWordCheck('grammar_oral_meaning')).toBe(false);
+    });
   });
 
-  it("expectedAnswer joins a phrase word's per-segment readings for vocab_type_reading", () => {
-    const c: Card = {
-      id: '1',
-      deckId: 'd',
-      kind: 'vocabulary',
-      updatedAt: 1,
-      content: {
-        wordJa: '結論に至る',
-        readingParts: { 結論: 'けつろん', 至る: 'いたる' },
-        definitionsEn: [],
-        images: [],
-        exampleSentences: [],
-      },
-    };
-    expect(expectedAnswer(c, 'vocab_type_reading')).toBe('けつろん, いたる');
-  });
+  describe('expectedAnswer', () => {
+    it("gives the card's main answer for each mode", () => {
+      const c = vocabCard();
+      expect(expectedAnswer(c, 'vocab_type_reading')).toBe('ねこ');
+      expect(expectedAnswer(c, 'vocab_type_word_from_clue')).toBe('猫');
+    });
 
-  it("expectedAnswer joins a construction's per-segment readings for grammar_type_reading", () => {
-    const c: Card = {
-      id: '1',
-      deckId: 'd',
-      kind: 'grammar',
-      updatedAt: 1,
-      content: {
-        sentenceWithGap: '___',
-        gapMarker: '___',
-        construction: '結論に至る',
-        translationEn: '',
-        constructionReadingParts: { 結論: 'けつろん', 至る: 'いたる' },
-        readings: {},
-        images: [],
-      },
-    };
-    expect(expectedAnswer(c, 'grammar_type_reading')).toBe('けつろん, いたる');
-  });
+    it("joins a phrase word's segment readings in the reading mode", () => {
+      const c: Card = {
+        id: '1',
+        deckId: 'd',
+        kind: 'vocabulary',
+        updatedAt: 1,
+        content: {
+          wordJa: '結論に至る',
+          readingParts: { 結論: 'けつろん', 至る: 'いたる' },
+          definitionsEn: [],
+          images: [],
+          exampleSentences: [],
+        },
+      };
+      expect(expectedAnswer(c, 'vocab_type_reading')).toBe('けつろん, いたる');
+    });
 
-  it('expectedAnswer uses constructionReading directly for grammar_type_reading when set', () => {
-    const c: Card = {
-      id: '1',
-      deckId: 'd',
-      kind: 'grammar',
-      updatedAt: 1,
-      content: {
-        sentenceWithGap: '___',
-        gapMarker: '___',
-        construction: '芳しく',
-        constructionReading: 'かんばしい',
-        translationEn: '',
-        readings: {},
-        images: [],
-      },
-    };
-    expect(expectedAnswer(c, 'grammar_type_reading')).toBe('かんばしい');
-  });
-
-  it('answersMatch is lenient about the separator between phrase-reading segments', () => {
-    expect(
-      answersMatch(
-        'vocab_type_reading',
-        'けつろん、いたる',
+    it("joins a gap answer's segment readings in the gap reading mode", () => {
+      const c: Card = {
+        id: '1',
+        deckId: 'd',
+        kind: 'grammar',
+        updatedAt: 1,
+        content: {
+          sentenceWithGap: '___',
+          gapMarker: '___',
+          construction: '結論に至る',
+          translationEn: '',
+          constructionReadingParts: { 結論: 'けつろん', 至る: 'いたる' },
+          readings: {},
+          images: [],
+        },
+      };
+      expect(expectedAnswer(c, 'grammar_type_reading')).toBe(
         'けつろん, いたる',
-      ),
-    ).toBe(true);
-    expect(answersMatch('vocab_type_reading', 'けつろん', 'けつろんに')).toBe(
-      false,
-    );
+      );
+    });
+
+    it("uses the gap answer's own reading in the gap reading mode when it has one", () => {
+      const c: Card = {
+        id: '1',
+        deckId: 'd',
+        kind: 'grammar',
+        updatedAt: 1,
+        content: {
+          sentenceWithGap: '___',
+          gapMarker: '___',
+          construction: '芳しく',
+          constructionReading: 'かんばしい',
+          translationEn: '',
+          readings: {},
+          images: [],
+        },
+      };
+      expect(expectedAnswer(c, 'grammar_type_reading')).toBe('かんばしい');
+    });
   });
 
-  it('answersMatch ignores the 〜 affix marker and tilde variants', () => {
-    expect(answersMatch('vocab_type_word_from_clue', '旧', '旧〜')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '旧~', '旧〜')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '旧～', '旧〜')).toBe(
-      true,
-    );
-    expect(answersMatch('vocab_type_word_from_clue', '的', '〜的')).toBe(true);
-    expect(answersMatch('vocab_type_reading', 'きゅう', 'きゅう〜')).toBe(true);
-    expect(
-      answersMatch('grammar_type_construction', 'たり、たり', '〜たり、〜たり'),
-    ).toBe(true);
-    // Only the marker is forgiven — a different word is still wrong.
-    expect(answersMatch('vocab_type_word_from_clue', '新', '旧〜')).toBe(false);
+  describe('vocabExampleReadings', () => {
+    it('combines the furigana map with the whole-word reading', () => {
+      const c = vocabCard().content;
+      expect(
+        vocabExampleReadings({ ...c, readings: { 大好き: 'だいすき' } }),
+      ).toEqual({ 大好き: 'だいすき', 猫: 'ねこ' });
+    });
+
+    it("keeps the map's own entry for the word", () => {
+      const c = vocabCard().content;
+      expect(
+        vocabExampleReadings({ ...c, readings: { 猫: 'みょう' } }),
+      ).toEqual({
+        猫: 'みょう',
+      });
+    });
+
+    it('leaves out the word reading for a kana-only word', () => {
+      expect(
+        vocabExampleReadings({
+          wordJa: 'ねこ',
+          reading: 'ねこ',
+          definitionsEn: [],
+          images: [],
+          exampleSentences: [],
+        }),
+      ).toEqual({});
+    });
   });
 
-  it("displayedCorrectAnswer keeps the card's 〜 when only the marker was left off", () => {
-    expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', '旧', '旧〜'),
-    ).toBe('旧〜');
+  describe('answersMatch', () => {
+    it('accepts any separator between segment readings', () => {
+      expect(
+        answersMatch(
+          'vocab_type_reading',
+          'けつろん、いたる',
+          'けつろん, いたる',
+        ),
+      ).toBe(true);
+      expect(answersMatch('vocab_type_reading', 'けつろん', 'けつろんに')).toBe(
+        false,
+      );
+    });
+
+    it('ignores the 〜 affix marker and tilde variants', () => {
+      expect(answersMatch('vocab_type_word_from_clue', '旧', '旧〜')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '旧~', '旧〜')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '旧～', '旧〜')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '的', '〜的')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_reading', 'きゅう', 'きゅう〜')).toBe(
+        true,
+      );
+      expect(
+        answersMatch(
+          'grammar_type_construction',
+          'たり、たり',
+          '〜たり、〜たり',
+        ),
+      ).toBe(true);
+      // Only the marker is forgiven — a different word is still wrong.
+      expect(answersMatch('vocab_type_word_from_clue', '新', '旧〜')).toBe(
+        false,
+      );
+    });
+
+    it('treats hiragana and katakana as the same', () => {
+      expect(answersMatch('vocab_type_reading', 'こーひー', 'コーヒー')).toBe(
+        true,
+      );
+      expect(
+        answersMatch('vocab_type_word_from_clue', 'コーヒー', 'こーひー'),
+      ).toBe(true);
+      expect(
+        answersMatch('vocab_type_word_from_clue', 'ラーメン', 'ラーメン'),
+      ).toBe(true);
+      expect(
+        answersMatch('grammar_type_construction', 'サッカー', 'さっかー'),
+      ).toBe(true);
+      // Only the script is forgiven — a different word is still wrong.
+      expect(
+        answersMatch('vocab_type_word_from_clue', 'コーラ', 'コーヒー'),
+      ).toBe(false);
+    });
+
+    it('treats Arabic numerals as the kanji for the whole number', () => {
+      expect(answersMatch('vocab_type_word_from_clue', '一時', '1時')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '1時', '一時')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '十一', '11')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '11', '十一')).toBe(
+        true,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '一一', '11')).toBe(
+        false,
+      );
+      expect(answersMatch('vocab_type_word_from_clue', '11', '一一')).toBe(
+        false,
+      );
+      expect(
+        answersMatch('grammar_type_construction', '三時、五分', '3時, 5分'),
+      ).toBe(true);
+    });
+
+    it('treats the kana scripts as the same in multi-part answers and / alternates', () => {
+      expect(
+        answersMatch(
+          'vocab_type_reading',
+          'けつろん、コーヒー',
+          'けつろん, こーひー',
+        ),
+      ).toBe(true);
+      expect(
+        answersMatch('vocab_type_word_from_clue', 'こーひー', 'お茶/コーヒー'),
+      ).toBe(true);
+    });
   });
 
-  it('answersMatch treats hiragana and katakana as the same script', () => {
-    expect(answersMatch('vocab_type_reading', 'こーひー', 'コーヒー')).toBe(
-      true,
-    );
-    expect(
-      answersMatch('vocab_type_word_from_clue', 'コーヒー', 'こーひー'),
-    ).toBe(true);
-    expect(
-      answersMatch('vocab_type_word_from_clue', 'ラーメン', 'ラーメン'),
-    ).toBe(true);
-    expect(
-      answersMatch('grammar_type_construction', 'サッカー', 'さっかー'),
-    ).toBe(true);
-    // Only the script is forgiven — a different word is still wrong.
-    expect(
-      answersMatch('vocab_type_word_from_clue', 'コーラ', 'コーヒー'),
-    ).toBe(false);
+  describe('displayedCorrectAnswer', () => {
+    it("keeps the card's 〜 when only the marker was left off", () => {
+      expect(
+        displayedCorrectAnswer('vocab_type_word_from_clue', '旧', '旧〜'),
+      ).toBe('旧〜');
+    });
+
+    it('shows a typed numeral variant', () => {
+      expect(
+        displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一回'),
+      ).toBe('1回');
+      expect(
+        displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一度/一回'),
+      ).toBe('1回');
+      // Exact, kana-script-only and wrong answers keep the card's spelling.
+      expect(
+        displayedCorrectAnswer('vocab_type_word_from_clue', '一回', '一回'),
+      ).toBe('一回');
+      expect(
+        displayedCorrectAnswer('vocab_type_reading', 'こーひー', 'コーヒー'),
+      ).toBe('コーヒー');
+      expect(
+        displayedCorrectAnswer('vocab_type_word_from_clue', '2回', '一回'),
+      ).toBe('一回');
+      expect(
+        displayedCorrectAnswer('grammar_type_construction', 'は、が', 'は, が'),
+      ).toBe('は, が');
+    });
   });
 
-  it('answersMatch treats Arabic numerals as the kanji for the whole number', () => {
-    expect(answersMatch('vocab_type_word_from_clue', '一時', '1時')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '1時', '一時')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '十一', '11')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '11', '十一')).toBe(true);
-    expect(answersMatch('vocab_type_word_from_clue', '一一', '11')).toBe(false);
-    expect(answersMatch('vocab_type_word_from_clue', '11', '一一')).toBe(false);
-    expect(
-      answersMatch('grammar_type_construction', '三時、五分', '3時, 5分'),
-    ).toBe(true);
+  describe('hasNonHiraganaReadingAnswer', () => {
+    it('allows the separator between hiragana segments', () => {
+      expect(hasNonHiraganaReadingAnswer('けつろん, いたる')).toBe(false);
+      expect(hasNonHiraganaReadingAnswer('けつろん、いたる')).toBe(false);
+      expect(hasNonHiraganaReadingAnswer('けつろん')).toBe(false);
+    });
+
+    it('catches kanji or katakana within a segment', () => {
+      expect(hasNonHiraganaReadingAnswer('結論, いたる')).toBe(true);
+      expect(hasNonHiraganaReadingAnswer('ケツロン')).toBe(true);
+    });
   });
 
-  it('answersMatch folds kana within a multi-part answer and across /-alternates', () => {
-    expect(
-      answersMatch(
-        'vocab_type_reading',
-        'けつろん、コーヒー',
-        'けつろん, こーひー',
-      ),
-    ).toBe(true);
-    expect(
-      answersMatch('vocab_type_word_from_clue', 'こーひー', 'お茶/コーヒー'),
-    ).toBe(true);
+  describe('warnsNonHiraganaReading', () => {
+    it('flags kanji or katakana, except when that is the answer', () => {
+      const c = vocabCard();
+      expect(warnsNonHiraganaReading(c, 'vocab_type_reading', '猫')).toBe(true);
+      expect(warnsNonHiraganaReading(c, 'vocab_type_reading', 'ネコ')).toBe(
+        false,
+      );
+      expect(warnsNonHiraganaReading(c, 'vocab_type_reading', 'ねこ')).toBe(
+        false,
+      );
+      expect(warnsNonHiraganaReading(c, 'vocab_type_reading', '')).toBe(false);
+      // Only reading modes have a hiragana-only expectation to warn about.
+      expect(
+        warnsNonHiraganaReading(c, 'vocab_type_word_from_clue', '猫'),
+      ).toBe(false);
+
+      const katakanaReading = vocabCard();
+      katakanaReading.content.reading = 'コーヒー';
+      expect(
+        warnsNonHiraganaReading(
+          katakanaReading,
+          'vocab_type_reading',
+          'コーヒー',
+        ),
+      ).toBe(false);
+      expect(
+        warnsNonHiraganaReading(
+          katakanaReading,
+          'vocab_type_reading',
+          'コーラ',
+        ),
+      ).toBe(true);
+    });
   });
 
-  it('hasNonHiraganaReadingAnswer tolerates the segment separator between valid hiragana parts', () => {
-    expect(hasNonHiraganaReadingAnswer('けつろん, いたる')).toBe(false);
-    expect(hasNonHiraganaReadingAnswer('けつろん、いたる')).toBe(false);
-    expect(hasNonHiraganaReadingAnswer('けつろん')).toBe(false);
+  describe('answerMissingKanji', () => {
+    it('flags a kana-only answer when the word has kanji', () => {
+      expect(answerMissingKanji('ねこ', '猫')).toBe(true);
+      expect(answerMissingKanji('猫', '猫')).toBe(false);
+    });
+
+    it('leaves a kana-only word alone', () => {
+      expect(answerMissingKanji('ねこ', 'ねこ')).toBe(false);
+    });
+
+    it('flags a multi-gap answer with a kana-only gap', () => {
+      expect(answerMissingKanji('そのけつろん、至る', 'その結論、至る')).toBe(
+        true,
+      );
+      expect(answerMissingKanji('その結論、至る', 'その結論、至る')).toBe(
+        false,
+      );
+    });
+
+    it('leaves an answer with the wrong number of gaps alone', () => {
+      expect(answerMissingKanji('けつろん', '結論、至る')).toBe(false);
+    });
   });
 
-  it('warnsNonHiraganaReading flags kanji/katakana, except when it is the answer', () => {
-    const c = vocabCard();
-    expect(warnsNonHiraganaReading(c, 'vocab_type_reading', '猫')).toBe(true);
-    expect(warnsNonHiraganaReading(c, 'vocab_type_reading', 'ネコ')).toBe(
-      false,
-    );
-    expect(warnsNonHiraganaReading(c, 'vocab_type_reading', 'ねこ')).toBe(
-      false,
-    );
-    expect(warnsNonHiraganaReading(c, 'vocab_type_reading', '')).toBe(false);
-    // Only reading modes have a hiragana-only expectation to warn about.
-    expect(warnsNonHiraganaReading(c, 'vocab_type_word_from_clue', '猫')).toBe(
-      false,
-    );
+  describe('hasMissingDoubledN', () => {
+    it('flags a reading missing a doubled n', () => {
+      expect(hasMissingDoubledN('うねいしゃ', 'うんえいしゃ')).toBe(true);
+    });
 
-    const katakanaReading = vocabCard();
-    katakanaReading.content.reading = 'コーヒー';
-    expect(
-      warnsNonHiraganaReading(
-        katakanaReading,
-        'vocab_type_reading',
-        'コーヒー',
-      ),
-    ).toBe(false);
-    expect(
-      warnsNonHiraganaReading(katakanaReading, 'vocab_type_reading', 'コーラ'),
-    ).toBe(true);
+    it('flags just the affected segment of a multi-gap answer', () => {
+      expect(hasMissingDoubledN('けつろん, さない', 'けつろん, さんあい')).toBe(
+        true,
+      );
+    });
+
+    it('leaves a correct answer alone', () => {
+      expect(hasMissingDoubledN('うんえいしゃ', 'うんえいしゃ')).toBe(false);
+    });
+
+    it('leaves a wrong answer with a different mistake alone', () => {
+      expect(hasMissingDoubledN('ねこ', 'いぬ')).toBe(false);
+    });
+
+    it('leaves an answer with the wrong number of segments alone', () => {
+      expect(hasMissingDoubledN('さない', 'けつろん, さんあい')).toBe(false);
+    });
+
+    it('needs every differing segment to come from the n slip', () => {
+      // First segment has an unrelated typo, second is the n slip — not a pure case.
+      expect(hasMissingDoubledN('ねほん, さない', 'にほん, さんあい')).toBe(
+        false,
+      );
+    });
   });
 
-  it('hasNonHiraganaReadingAnswer still catches kanji/katakana within a segment', () => {
-    expect(hasNonHiraganaReadingAnswer('結論, いたる')).toBe(true);
-    expect(hasNonHiraganaReadingAnswer('ケツロン')).toBe(true);
-  });
+  describe('readingForConstruction', () => {
+    it('joins the furigana map when it covers every kanji', () => {
+      expect(
+        readingForConstruction('結論に至る', {
+          結論: 'けつろん',
+          至る: 'いたる',
+        }),
+      ).toBe('けつろんにいたる');
+    });
 
-  it('answerMissingKanji flags a kana-only answer when the expected word has kanji', () => {
-    expect(answerMissingKanji('ねこ', '猫')).toBe(true);
-    expect(answerMissingKanji('猫', '猫')).toBe(false);
-  });
-
-  it('answerMissingKanji does not flag kana-only words', () => {
-    expect(answerMissingKanji('ねこ', 'ねこ')).toBe(false);
-  });
-
-  it('answerMissingKanji flags a multi-gap construction answer with a kana-only gap', () => {
-    expect(answerMissingKanji('そのけつろん、至る', 'その結論、至る')).toBe(
-      true,
-    );
-    expect(answerMissingKanji('その結論、至る', 'その結論、至る')).toBe(false);
-  });
-
-  it('answerMissingKanji does not flag when gap counts differ', () => {
-    expect(answerMissingKanji('けつろん', '結論、至る')).toBe(false);
-  });
-
-  it('hasMissingDoubledN flags a single-segment reading missing a doubled n', () => {
-    expect(hasMissingDoubledN('うねいしゃ', 'うんえいしゃ')).toBe(true);
-  });
-
-  it('hasMissingDoubledN flags just the affected segment in a multi-gap answer', () => {
-    expect(hasMissingDoubledN('けつろん, さない', 'けつろん, さんあい')).toBe(
-      true,
-    );
-  });
-
-  it('hasMissingDoubledN does not flag an already-correct answer', () => {
-    expect(hasMissingDoubledN('うんえいしゃ', 'うんえいしゃ')).toBe(false);
-  });
-
-  it('hasMissingDoubledN does not flag a wrong answer with an unrelated mistake', () => {
-    expect(hasMissingDoubledN('ねこ', 'いぬ')).toBe(false);
-  });
-
-  it('hasMissingDoubledN does not flag when segment counts differ', () => {
-    expect(hasMissingDoubledN('さない', 'けつろん, さんあい')).toBe(false);
-  });
-
-  it('hasMissingDoubledN requires every differing segment to be explained by the n slip', () => {
-    // First segment has an unrelated typo, second is the n slip — not a pure case.
-    expect(hasMissingDoubledN('ねほん, さない', 'にほん, さんあい')).toBe(
-      false,
-    );
-  });
-
-  it('readingForConstruction joins the map when it covers every kanji', () => {
-    expect(
-      readingForConstruction('結論に至る', {
-        結論: 'けつろん',
-        至る: 'いたる',
-      }),
-    ).toBe('けつろんにいたる');
-  });
-
-  it('readingForConstruction gives no whole-phrase reading from a partial map', () => {
-    // "けつろん" is not the reading of 結論に至る — the phrase is annotated
-    // cluster by cluster instead.
-    expect(
-      readingForConstruction('結論に至る', { 結論: 'けつろん' }),
-    ).toBeUndefined();
-    expect(readingForConstruction('結論に至る', {})).toBeUndefined();
-  });
-
-  it('requiresTyping and isReadingTypingMode cover grammar_type_reading', () => {
-    expect(requiresTyping('grammar_type_reading')).toBe(true);
-    expect(isReadingTypingMode('grammar_type_reading')).toBe(true);
-    expect(isReadingTypingMode('vocab_type_reading')).toBe(true);
-    expect(isReadingTypingMode('grammar_type_construction')).toBe(false);
-  });
-
-  it('displayedCorrectAnswer shows the typed answer for a numeral variant', () => {
-    expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一回'),
-    ).toBe('1回');
-    expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一度/一回'),
-    ).toBe('1回');
-    // Exact, kana-script-only and wrong answers keep the card's spelling.
-    expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', '一回', '一回'),
-    ).toBe('一回');
-    expect(
-      displayedCorrectAnswer('vocab_type_reading', 'こーひー', 'コーヒー'),
-    ).toBe('コーヒー');
-    expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', '2回', '一回'),
-    ).toBe('一回');
-    expect(
-      displayedCorrectAnswer('grammar_type_construction', 'は、が', 'は, が'),
-    ).toBe('は, が');
+    it('gives no reading from a map that misses some kanji', () => {
+      // "けつろん" is not the reading of 結論に至る — the phrase is annotated
+      // cluster by cluster instead.
+      expect(
+        readingForConstruction('結論に至る', { 結論: 'けつろん' }),
+      ).toBeUndefined();
+      expect(readingForConstruction('結論に至る', {})).toBeUndefined();
+    });
   });
 });
 
-describe('alternate accepted answers', () => {
+describe('reviewFlowHelpers with alternate accepted answers', () => {
   it("accepts any of the card's alternate answers in the word modes only", () => {
     const card = vocabCard();
     card.content.alternateAnswers = ['ねこ', ' '];
@@ -369,7 +427,7 @@ describe('alternate accepted answers', () => {
   });
 });
 
-describe('plain and polite forms', () => {
+describe('reviewFlowHelpers with plain and polite forms', () => {
   const grammarCard = (
     sentenceWithGap: string,
     construction: string,

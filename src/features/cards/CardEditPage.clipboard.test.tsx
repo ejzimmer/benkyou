@@ -42,53 +42,55 @@ function renderNewCardPage() {
   );
 }
 
-describe('CardEditPage clipboard images', () => {
+describe('CardEditPage adding images from the clipboard', () => {
   beforeEach(async () => {
     await resetDatabase();
   });
 
-  it('adds a pasted clipboard image to a new vocabulary card', async () => {
-    const user = userEvent.setup();
-    renderNewCardPage();
+  describe('pasting into the form', () => {
+    it('adds the image to the card', async () => {
+      const user = userEvent.setup();
+      renderNewCardPage();
 
-    const form = screen.getByRole('form', { name: /カード編集フォーム/ });
-    const image = new File(['image-bytes'], 'clipboard.png', {
-      type: 'image/png',
-    });
+      const form = screen.getByRole('form', { name: /カード編集フォーム/ });
+      const image = new File(['image-bytes'], 'clipboard.png', {
+        type: 'image/png',
+      });
 
-    fireEvent.paste(form, {
-      clipboardData: {
-        items: [
-          {
-            kind: 'file',
-            type: 'image/png',
-            getAsFile: () => image,
-          },
-        ],
-        files: [],
-      },
-    });
+      fireEvent.paste(form, {
+        clipboardData: {
+          items: [
+            {
+              kind: 'file',
+              type: 'image/png',
+              getAsFile: () => image,
+            },
+          ],
+          files: [],
+        },
+      });
 
-    const mediaId = await waitFor(async () => {
-      const media = await db.media.toArray();
-      expect(media).toHaveLength(1);
-      expect(media[0]?.mimeType).toBe('image/png');
-      return media[0]!.id;
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId('card-image')).toHaveAttribute(
-        'data-mediaid',
-        mediaId,
-      );
-    });
+      const mediaId = await waitFor(async () => {
+        const media = await db.media.toArray();
+        expect(media).toHaveLength(1);
+        expect(media[0]?.mimeType).toBe('image/png');
+        return media[0]!.id;
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('card-image')).toHaveAttribute(
+          'data-mediaid',
+          mediaId,
+        );
+      });
 
-    await user.type(screen.getByLabelText('日本語で'), '猫');
-    await user.click(screen.getByRole('button', { name: '保存' }));
+      await user.type(screen.getByLabelText('日本語で'), '猫');
+      await user.click(screen.getByRole('button', { name: '保存' }));
 
-    await waitFor(async () => {
-      const cards = await db.cards.toArray();
-      expect(cards).toHaveLength(1);
-      expect(cards[0]?.content.images).toEqual([mediaId]);
+      await waitFor(async () => {
+        const cards = await db.cards.toArray();
+        expect(cards).toHaveLength(1);
+        expect(cards[0]?.content.images).toEqual([mediaId]);
+      });
     });
   });
 

@@ -46,46 +46,50 @@ function wrapGrammar() {
   );
 }
 
-describe('CardEditPage Fill in kanji', () => {
-  it('adds every kanji from the vocab word and example sentences as blank furigana lines', async () => {
-    const user = userEvent.setup();
-    render(wrapVocab());
+describe('CardEditPage filling in kanji', () => {
+  describe('on a word card', () => {
+    it('adds every kanji from the word and example sentences as blank furigana lines', async () => {
+      const user = userEvent.setup();
+      render(wrapVocab());
 
-    await user.type(screen.getByLabelText('日本語で'), '結論に至る');
-    await user.type(screen.getByLabelText('例文'), '彼は結論に至った');
-    await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
+      await user.type(screen.getByLabelText('日本語で'), '結論に至る');
+      await user.type(screen.getByLabelText('例文'), '彼は結論に至った');
+      await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
 
-    expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
-      '結=\n論=\n至=\n彼=',
-    );
+      expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
+        '結=\n論=\n至=\n彼=',
+      );
+    });
+
+    it('skips a kanji already covered by a furigana entry', async () => {
+      const user = userEvent.setup();
+      render(wrapVocab());
+
+      await user.type(screen.getByLabelText('日本語で'), '結論に至る');
+      await user.type(
+        screen.getByRole('textbox', { name: /^ふりがな$/ }),
+        '結論=けつろん',
+      );
+      await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
+
+      expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
+        '結論=けつろん\n至=',
+      );
+    });
   });
 
-  it('does not duplicate a kanji already covered by an existing furigana entry', async () => {
-    const user = userEvent.setup();
-    render(wrapVocab());
+  describe('on a gap card', () => {
+    it('adds every kanji from the answer and sentence as blank furigana lines', async () => {
+      const user = userEvent.setup();
+      render(wrapGrammar());
 
-    await user.type(screen.getByLabelText('日本語で'), '結論に至る');
-    await user.type(
-      screen.getByRole('textbox', { name: /^ふりがな$/ }),
-      '結論=けつろん',
-    );
-    await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
+      await user.type(screen.getByLabelText('問題文'), '彼は___に至った');
+      await user.type(screen.getByLabelText('答え'), '結論');
+      await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
 
-    expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
-      '結論=けつろん\n至=',
-    );
-  });
-
-  it('adds every kanji from the grammar construction and sentence as blank furigana lines', async () => {
-    const user = userEvent.setup();
-    render(wrapGrammar());
-
-    await user.type(screen.getByLabelText('問題文'), '彼は___に至った');
-    await user.type(screen.getByLabelText('答え'), '結論');
-    await user.click(screen.getByRole('button', { name: /漢字入れる/ }));
-
-    expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
-      '結=\n論=\n彼=\n至=',
-    );
+      expect(screen.getByRole('textbox', { name: /^ふりがな$/ })).toHaveValue(
+        '結=\n論=\n彼=\n至=',
+      );
+    });
   });
 });
