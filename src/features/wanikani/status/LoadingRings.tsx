@@ -1,3 +1,4 @@
+import './LoadingRings.css';
 import { GEM_COLOURS } from './gemColours';
 import {
   calculateRingDash,

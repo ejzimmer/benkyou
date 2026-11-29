@@ -1,3 +1,4 @@
+import './SrsVialSkeleton.css';
 import { CSSProperties } from 'react';
 import { SUBJECT_TYPE_LABELS } from './subjectTypeLabels';
 import { SubjectType } from './types';

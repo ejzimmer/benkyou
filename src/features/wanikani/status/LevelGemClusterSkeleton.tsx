@@ -1,3 +1,4 @@
+import './LevelGemClusterSkeleton.css';
 import { CSSProperties } from 'react';
 import { Gem } from './Gem';
 import {

@@ -1,0 +1,21 @@
+.level-rings.loading {
+  .loading-ring {
+    transform-origin: center;
+    animation: wanikani-ring-spin 1.6s linear infinite;
+
+    &.radical {
+      animation-duration: 2.4s;
+    }
+  }
+
+  .loading-arc {
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+}
+
+@keyframes wanikani-ring-spin {
+  to {
+    rotate: 1turn;
+  }
+}
