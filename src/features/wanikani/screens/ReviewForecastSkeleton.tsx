@@ -15,7 +15,9 @@ export function ReviewForecastSkeleton() {
       aria-busy="true"
     >
       <div className="next-day">
-        <span className="count" />
+        <span className="count" aria-hidden="true">
+          +0
+        </span>
         <span className="label">next 24 hours</span>
       </div>
       <ol className="days">
