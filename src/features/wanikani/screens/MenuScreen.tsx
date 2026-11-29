@@ -6,7 +6,6 @@ import { StudyMenu } from './StudyMenu'
 import { WaniKaniProgress } from '../status/WaniKaniProgress'
 
 interface Props {
-  /** The user's level once the first sync has finished; undefined while it's still running. */
   syncedLevel: number | undefined
   token: string
   onUnauthorized: () => void

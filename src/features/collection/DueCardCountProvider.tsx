@@ -8,8 +8,6 @@ const DueCardCountContext = createContext<number | undefined>(undefined)
 
 type DueCardCountProviderProps = { children: ReactNode }
 
-/** Counts due cards once for the whole app, so the tab bar and the review
- *  button always agree. */
 export function DueCardCountProvider({ children }: DueCardCountProviderProps) {
   const now = useMinuteClock()
   const dueCount = useDebouncedQuery(
@@ -20,7 +18,6 @@ export function DueCardCountProvider({ children }: DueCardCountProviderProps) {
   return <DueCardCountContext value={dueCount}>{children}</DueCardCountContext>
 }
 
-/** The number of cards due for review, or `undefined` until it's been counted. */
 export function useDueCardCount() {
   return use(DueCardCountContext)
 }

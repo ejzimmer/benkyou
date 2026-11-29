@@ -3,7 +3,6 @@ import { HexagonGem } from '../components/HexagonGem'
 import { useKeyboardShortcut } from '../components/useKeyboardShortcut'
 
 interface Props {
-  /** Undefined while the count is still loading. */
   count: number | undefined
   noun: 'reviews' | 'lessons'
   shortcutKey: string
