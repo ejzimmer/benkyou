@@ -1,8 +1,8 @@
-import { toHiragana } from "wanakana"
+import { toHiragana } from 'wanakana';
 
 /** NFKC + trim + collapse whitespace for loose matching */
 export function normalizeJapanese(s: string): string {
-  return s.normalize("NFKC").trim().replace(/\s+/g, " ")
+  return s.normalize('NFKC').trim().replace(/\s+/g, ' ');
 }
 
 /**
@@ -19,30 +19,30 @@ export function normalizeJapanese(s: string): string {
  * dangling "n" can be left at the end of an earlier segment, not just the last.
  */
 export function finalizeReadingAnswer(s: string): string {
-  return toHiragana(s.normalize("NFKC"))
-    .replace(/[nN](?=[,、])/g, "ん")
-    .replace(/[nN]$/, "ん")
+  return toHiragana(s.normalize('NFKC'))
+    .replace(/[nN](?=[,、])/g, 'ん')
+    .replace(/[nN]$/, 'ん');
 }
 
 export function hasKanjiOrKatakana(s: string): boolean {
   for (const ch of s) {
-    const cp = ch.codePointAt(0)!
-    if (cp >= 0x4e00 && cp <= 0x9fff) return true
-    if (cp >= 0x30a0 && cp <= 0x30ff) return true
+    const cp = ch.codePointAt(0)!;
+    if (cp >= 0x4e00 && cp <= 0x9fff) return true;
+    if (cp >= 0x30a0 && cp <= 0x30ff) return true;
   }
-  return false
+  return false;
 }
 
 /** Reading-type answers should be hiragana only (plan: warn on kanji/katakana). */
 export function hasNonHiraganaKana(s: string): boolean {
   for (const ch of s) {
-    const cp = ch.codePointAt(0)!
-    if (cp >= 0x3040 && cp <= 0x309f) continue
-    if (cp === 0x3000 || cp === 0x30fb) continue
-    if (/\s/.test(ch)) continue
-    return true
+    const cp = ch.codePointAt(0)!;
+    if (cp >= 0x3040 && cp <= 0x309f) continue;
+    if (cp === 0x3000 || cp === 0x30fb) continue;
+    if (/\s/.test(ch)) continue;
+    return true;
   }
-  return false
+  return false;
 }
 
 /**
@@ -52,7 +52,7 @@ export function hasNonHiraganaKana(s: string): boolean {
  * it should block the reveal rather than get graded.
  */
 export function hasLatinScript(s: string): boolean {
-  return /\p{Script=Latin}/u.test(s)
+  return /\p{Script=Latin}/u.test(s);
 }
 
 /**
@@ -63,35 +63,36 @@ export function hasLatinScript(s: string): boolean {
  * maps: the mora ん would have merged into if the second "n" was dropped.
  */
 const N_MERGE_TARGETS: Record<string, string> = {
-  あ: "な",
-  い: "に",
-  う: "ぬ",
-  え: "ね",
-  お: "の",
-  や: "にゃ",
-  ゆ: "にゅ",
-  よ: "にょ",
-}
+  あ: 'な',
+  い: 'に',
+  う: 'ぬ',
+  え: 'ね',
+  お: 'の',
+  や: 'にゃ',
+  ゆ: 'にゅ',
+  よ: 'にょ',
+};
 
 /** Indices of ん in `s` that would be swallowed into the next mora unless a
  * doubled "nn" is typed before it. */
 function mergeableNIndices(s: string): number[] {
-  const indices: number[] = []
+  const indices: number[] = [];
   for (let i = 0; i < s.length - 1; i++) {
-    if (s[i] === "ん" && N_MERGE_TARGETS[s[i + 1]]) indices.push(i)
+    if (s[i] === 'ん' && N_MERGE_TARGETS[s[i + 1]]) indices.push(i);
   }
-  return indices
+  return indices;
 }
 
 /** Merge ん + vowel/や行 into the swallowed mora at the given indices (into
  * `s`), left of any index that hasn't been merged staying valid throughout
  * since merges are applied right-to-left. */
 function mergeNAt(s: string, indices: number[]): string {
-  let result = s
+  let result = s;
   for (const i of [...indices].sort((a, b) => b - a)) {
-    result = result.slice(0, i) + N_MERGE_TARGETS[result[i + 1]] + result.slice(i + 2)
+    result =
+      result.slice(0, i) + N_MERGE_TARGETS[result[i + 1]] + result.slice(i + 2);
   }
-  return result
+  return result;
 }
 
 /**
@@ -103,14 +104,14 @@ function mergeNAt(s: string, indices: number[]): string {
  * specific slip rather than fuzzy-matching wrong answers in general.
  */
 export function isMissingDoubledN(typed: string, expected: string): boolean {
-  if (!typed || typed === expected) return false
-  const indices = mergeableNIndices(expected)
-  if (indices.length === 0) return false
+  if (!typed || typed === expected) return false;
+  const indices = mergeableNIndices(expected);
+  if (indices.length === 0) return false;
   for (let mask = 1; mask < 1 << indices.length; mask++) {
-    const subset = indices.filter((_, bit) => mask & (1 << bit))
-    if (mergeNAt(expected, subset) === typed) return true
+    const subset = indices.filter((_, bit) => mask & (1 << bit));
+    if (mergeNAt(expected, subset) === typed) return true;
   }
-  return false
+  return false;
 }
 
 /**
@@ -126,11 +127,11 @@ export function isMissingDoubledN(typed: string, expected: string): boolean {
 export function foldKatakanaToHiragana(s: string): string {
   return s.replace(/[ァ-ヶ]/g, (ch) =>
     String.fromCharCode(ch.charCodeAt(0) - 0x60),
-  )
+  );
 }
 
 /** Wave dash 〜, full-width tilde ～, ASCII ~ and wavy dash 〰. */
-const AFFIX_MARKERS = /[〜～~〰]/g
+const AFFIX_MARKERS = /[〜～~〰]/g;
 
 /**
  * Drop the 〜 that marks where a prefix/suffix/construction attaches (旧〜,
@@ -139,6 +140,6 @@ const AFFIX_MARKERS = /[〜～~〰]/g
  * markers, so a field that is literally "〜" still has something to match.
  */
 export function stripAffixMarkers(s: string): string {
-  const stripped = s.replace(AFFIX_MARKERS, "")
-  return stripped.trim() ? stripped : s
+  const stripped = s.replace(AFFIX_MARKERS, '');
+  return stripped.trim() ? stripped : s;
 }

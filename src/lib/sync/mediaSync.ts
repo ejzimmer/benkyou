@@ -5,39 +5,39 @@ import {
   ref,
   uploadBytes,
   type FirebaseStorage,
-} from "firebase/storage"
-import type { Card } from "../../domain/types"
-import type { MediaRow } from "../db/schema"
-import { db } from "../db/schema"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { upsertMediaMetaRemote } from "./firestoreSync"
-import { syncLog } from "./syncLog"
-import { withStorageTimeout } from "./storageTimeout"
-import { mediaBlobDigest } from "./syncCompare"
-import { runWithConcurrency } from "./runWithConcurrency"
-import type { RemoteMediaMeta, StepProgressListener } from "./syncTypes"
+} from 'firebase/storage';
+import type { Card } from '../../domain/types';
+import type { MediaRow } from '../db/schema';
+import { db } from '../db/schema';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { upsertMediaMetaRemote } from './firestoreSync';
+import { syncLog } from './syncLog';
+import { withStorageTimeout } from './storageTimeout';
+import { mediaBlobDigest } from './syncCompare';
+import { runWithConcurrency } from './runWithConcurrency';
+import type { RemoteMediaMeta, StepProgressListener } from './syncTypes';
 
 /** Backfills and caches `row.digest` (SHA-256 of the blob) when missing. */
 export async function ensureMediaDigest(row: MediaRow): Promise<MediaRow> {
-  if (row.digest) return row
-  const digest = await mediaBlobDigest(row.blob)
-  const withDigest = { ...row, digest }
-  await db.media.put(withDigest)
-  return withDigest
+  if (row.digest) return row;
+  const digest = await mediaBlobDigest(row.blob);
+  const withDigest = { ...row, digest };
+  await db.media.put(withDigest);
+  return withDigest;
 }
 
 function isLikelyStorageCorsError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false
-  const msg = error.message.toLowerCase()
+  if (!(error instanceof Error)) return false;
+  const msg = error.message.toLowerCase();
   return (
-    msg.includes("cors") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("networkerror")
-  )
+    msg.includes('cors') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('networkerror')
+  );
 }
 
 export function mediaStoragePath(uid: string, mediaId: string): string {
-  return `users/${uid}/media/${mediaId}`
+  return `users/${uid}/media/${mediaId}`;
 }
 
 export async function uploadMediaBlob(
@@ -45,12 +45,12 @@ export async function uploadMediaBlob(
   uid: string,
   row: MediaRow,
 ): Promise<void> {
-  const path = mediaStoragePath(uid, row.id)
+  const path = mediaStoragePath(uid, row.id);
   await withStorageTimeout(`upload ${row.id}`, () =>
     uploadBytes(ref(storage, path), row.blob, {
       contentType: row.mimeType,
     }),
-  )
+  );
 }
 
 export async function downloadMediaBlob(
@@ -58,45 +58,42 @@ export async function downloadMediaBlob(
   uid: string,
   meta: RemoteMediaMeta,
 ): Promise<MediaRow> {
-  const path = mediaStoragePath(uid, meta.id)
+  const path = mediaStoragePath(uid, meta.id);
   const blob = await withStorageTimeout(`download ${meta.id}`, () =>
     getBlob(ref(storage, path)),
-  )
+  );
   return {
     id: meta.id,
     blob,
     mimeType: meta.mimeType,
     updatedAt: meta.updatedAt,
-  }
+  };
 }
 
 export function isStorageObjectNotFound(error: unknown): boolean {
-  if (typeof error === "object" && error !== null) {
+  if (typeof error === 'object' && error !== null) {
     const code =
-      "code" in error ? String((error as { code: string }).code) : ""
-    if (
-      code === "storage/object-not-found" ||
-      code === "storage/not-found"
-    ) {
-      return true
+      'code' in error ? String((error as { code: string }).code) : '';
+    if (code === 'storage/object-not-found' || code === 'storage/not-found') {
+      return true;
     }
-    if ("status_" in error && (error as { status_: number }).status_ === 404) {
-      return true
+    if ('status_' in error && (error as { status_: number }).status_ === 404) {
+      return true;
     }
     if (
-      "serverResponse" in error &&
+      'serverResponse' in error &&
       typeof (error as { serverResponse: unknown }).serverResponse ===
-        "object" &&
+        'object' &&
       (error as { serverResponse: { status?: number } }).serverResponse
         ?.status === 404
     ) {
-      return true
+      return true;
     }
   }
   if (error instanceof Error) {
-    return /object-not-found|not-found|404/i.test(error.message)
+    return /object-not-found|not-found|404/i.test(error.message);
   }
-  return false
+  return false;
 }
 
 /** Deletes the Storage blob; missing objects are treated as success. */
@@ -106,24 +103,24 @@ export async function deleteMediaBlob(
   mediaId: string,
 ): Promise<void> {
   try {
-    await deleteObject(ref(storage, mediaStoragePath(uid, mediaId)))
+    await deleteObject(ref(storage, mediaStoragePath(uid, mediaId)));
   } catch (e) {
-    if (isStorageObjectNotFound(e)) return
-    throw e
+    if (isStorageObjectNotFound(e)) return;
+    throw e;
   }
 }
 
 export function mediaPreviewUrl(row: MediaRow): string {
-  return URL.createObjectURL(row.blob)
+  return URL.createObjectURL(row.blob);
 }
 
 /** Used by Anki / bulk import after local save */
 export function collectMediaIdsFromCards(cards: Card[]): string[] {
-  const ids = new Set<string>()
+  const ids = new Set<string>();
   for (const card of cards) {
-    for (const id of card.content.images) ids.add(id)
+    for (const id of card.content.images) ids.add(id);
   }
-  return [...ids]
+  return [...ids];
 }
 
 export async function uploadMediaToRemote(
@@ -131,36 +128,36 @@ export async function uploadMediaToRemote(
   mediaId: string,
   blob: Blob,
 ): Promise<void> {
-  const storage = getFirebaseStorage()
-  if (!storage) return
+  const storage = getFirebaseStorage();
+  if (!storage) return;
   await withStorageTimeout(`upload ${mediaId}`, () =>
     uploadBytes(ref(storage, mediaStoragePath(uid, mediaId)), blob, {
-      contentType: blob.type || "application/octet-stream",
+      contentType: blob.type || 'application/octet-stream',
     }),
-  )
+  );
 }
 
 export async function downloadMediaFromRemote(
   uid: string,
   mediaId: string,
 ): Promise<Blob | null> {
-  const storage = getFirebaseStorage()
-  if (!storage) return null
+  const storage = getFirebaseStorage();
+  if (!storage) return null;
   try {
     const bytes = await withStorageTimeout(`download ${mediaId}`, () =>
       getBytes(ref(storage, mediaStoragePath(uid, mediaId))),
-    )
-    const row = await db.media.get(mediaId)
-    const mimeType = row?.mimeType ?? "application/octet-stream"
-    return new Blob([bytes], { type: mimeType })
+    );
+    const row = await db.media.get(mediaId);
+    const mimeType = row?.mimeType ?? 'application/octet-stream';
+    return new Blob([bytes], { type: mimeType });
   } catch (e) {
     if (isLikelyStorageCorsError(e)) {
       syncLog(
-        "Storage download blocked by CORS — apply storage.cors.json to your bucket (see docs/FIREBASE.md)",
+        'Storage download blocked by CORS — apply storage.cors.json to your bucket (see docs/FIREBASE.md)',
         { mediaId },
-      )
+      );
     }
-    return null
+    return null;
   }
 }
 
@@ -169,24 +166,24 @@ export async function pushLocalMediaToRemote(
   cards: Card[],
   onProgress?: (current: number, total: number) => void,
 ): Promise<void> {
-  const storage = getFirebaseStorage()
-  if (!storage) return
-  const fs = getFirestoreDb()
-  const ids = collectMediaIdsFromCards(cards)
-  onProgress?.(0, ids.length)
-  let current = 0
+  const storage = getFirebaseStorage();
+  if (!storage) return;
+  const fs = getFirestoreDb();
+  const ids = collectMediaIdsFromCards(cards);
+  onProgress?.(0, ids.length);
+  let current = 0;
   for (const mediaId of ids) {
-    const row = await db.media.get(mediaId)
+    const row = await db.media.get(mediaId);
     if (!row) {
-      current += 1
-      onProgress?.(current, ids.length)
-      continue
+      current += 1;
+      onProgress?.(current, ids.length);
+      continue;
     }
-    const withDigest = await ensureMediaDigest(row)
-    await uploadMediaBlob(storage, uid, withDigest)
-    if (fs) await upsertMediaMetaRemote(fs, uid, withDigest)
-    current += 1
-    onProgress?.(current, ids.length)
+    const withDigest = await ensureMediaDigest(row);
+    await uploadMediaBlob(storage, uid, withDigest);
+    if (fs) await upsertMediaMetaRemote(fs, uid, withDigest);
+    current += 1;
+    onProgress?.(current, ids.length);
   }
 }
 
@@ -204,70 +201,73 @@ export async function pushLocalMediaToRemote(
 export async function hydrateReferencedMedia(
   uid: string,
   onProgress?: StepProgressListener,
-): Promise<{ total: number; pulled: number; alreadyLocal: number; failed: number }> {
-  const cards = await db.cards.toArray()
-  const ids = new Set<string>()
+): Promise<{
+  total: number;
+  pulled: number;
+  alreadyLocal: number;
+  failed: number;
+}> {
+  const cards = await db.cards.toArray();
+  const ids = new Set<string>();
   for (const card of cards) {
-    for (const id of card.content.images) ids.add(id)
+    for (const id of card.content.images) ids.add(id);
   }
 
-  const localById = new Map(
-    (await db.media.toArray()).map((m) => [m.id, m]),
-  )
+  const localById = new Map((await db.media.toArray()).map((m) => [m.id, m]));
 
-  const total = ids.size
+  const total = ids.size;
   const missing = [...ids].filter((id) => {
-    const local = localById.get(id)
-    return !local?.blob || local.blob.size === 0
-  })
-  const alreadyLocal = total - missing.length
+    const local = localById.get(id);
+    return !local?.blob || local.blob.size === 0;
+  });
+  const alreadyLocal = total - missing.length;
 
-  let pulled = 0
-  let failed = 0
+  let pulled = 0;
+  let failed = 0;
 
-  if (missing.length > 0) onProgress?.(0, missing.length)
+  if (missing.length > 0) onProgress?.(0, missing.length);
   await runWithConcurrency(missing, 4, async (id) => {
     try {
-      const local = localById.get(id)
-      const blob = await downloadMediaFromRemote(uid, id)
+      const local = localById.get(id);
+      const blob = await downloadMediaFromRemote(uid, id);
       if (!blob || blob.size === 0) {
-        failed++
+        failed++;
       } else {
         await db.media.put({
           id,
           blob,
-          mimeType: local?.mimeType ?? blob.type ?? "image/jpeg",
+          mimeType: local?.mimeType ?? blob.type ?? 'image/jpeg',
           updatedAt: Date.now(),
-        })
-        pulled++
+        });
+        pulled++;
       }
     } catch {
-      failed++
+      failed++;
     }
-    onProgress?.(pulled + failed, missing.length)
-  })
+    onProgress?.(pulled + failed, missing.length);
+  });
 
-  return { total, pulled, alreadyLocal, failed }
+  return { total, pulled, alreadyLocal, failed };
 }
 
 export async function pullRemoteMediaToLocal(
   uid: string,
   cards: Card[],
 ): Promise<void> {
-  const storage = getFirebaseStorage()
-  if (!storage) return
-  const ids = collectMediaIdsFromCards(cards)
-  const now = Date.now()
+  const storage = getFirebaseStorage();
+  if (!storage) return;
+  const ids = collectMediaIdsFromCards(cards);
+  const now = Date.now();
   for (const mediaId of ids) {
-    const local = await db.media.get(mediaId)
-    if (local) continue
-    const blob = await downloadMediaFromRemote(uid, mediaId)
-    if (!blob) continue
+    const local = await db.media.get(mediaId);
+    if (local) continue;
+    const blob = await downloadMediaFromRemote(uid, mediaId);
+    if (!blob) continue;
     await db.media.put({
       id: mediaId,
       blob,
-      mimeType: blob.type || "application/octet-stream",
+      mimeType: blob.type || 'application/octet-stream',
       updatedAt: now,
-    })
+    });
   }
 }

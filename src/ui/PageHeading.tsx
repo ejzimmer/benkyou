@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom"
-import { ChevronLeftIcon } from "./ChevronLeftIcon"
+import { Link } from 'react-router-dom';
+import { ChevronLeftIcon } from './ChevronLeftIcon';
 
 type Props = {
-  backTo: string
-  backLabel: string
-  children: React.ReactNode
-}
+  backTo: string;
+  backLabel: string;
+  children: React.ReactNode;
+};
 
 export function PageHeading({ backTo, backLabel, children }: Props) {
   return (
@@ -15,5 +15,5 @@ export function PageHeading({ backTo, backLabel, children }: Props) {
       </Link>
       <h1>{children}</h1>
     </div>
-  )
+  );
 }

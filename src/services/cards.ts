@@ -2,100 +2,106 @@ import type {
   Card,
   GrammarCardContent,
   VocabularyCardContent,
-} from "../domain/types"
+} from '../domain/types';
 import {
   hasVocabularyEnglishDefinition,
   hasVocabularyImage,
   hasVocabularyPronunciation,
   isKanaOnly,
   phraseReadingSegments,
-} from "../domain/vocabularyContent"
-import { constructionReadingSegments, isSingleSided } from "../domain/grammarContent"
-import { containsKanji, reviewModesForCard } from "../domain/types"
+} from '../domain/vocabularyContent';
+import {
+  constructionReadingSegments,
+  isSingleSided,
+} from '../domain/grammarContent';
+import { containsKanji, reviewModesForCard } from '../domain/types';
 import {
   countGaps,
   detectGapMarker,
   normalizeGapAnswers,
   splitGapAnswers,
-} from "../domain/grammarGaps"
-import { db, type SchedulingRow } from "../lib/db/schema"
-import { newId } from "../lib/db/id"
+} from '../domain/grammarGaps';
+import { db, type SchedulingRow } from '../lib/db/schema';
+import { newId } from '../lib/db/id';
 import {
   deserializeFsrs,
   emptyFsrs,
   isSuspendedDue,
   serializeFsrs,
-} from "../lib/srs/schedule"
-import { recordTombstone } from "../lib/sync/tombstones"
-import { markCardEdited, removeSessionEditedCardIds } from "../lib/sync/sessionEdits"
+} from '../lib/srs/schedule';
+import { recordTombstone } from '../lib/sync/tombstones';
+import {
+  markCardEdited,
+  removeSessionEditedCardIds,
+} from '../lib/sync/sessionEdits';
 
-export type VocabularyValidationField = "wordJa" | "reading" | "definitionsEn"
-export type GrammarValidationField = "sentenceWithGap" | "construction"
+export type VocabularyValidationField = 'wordJa' | 'reading' | 'definitionsEn';
+export type GrammarValidationField = 'sentenceWithGap' | 'construction';
 
 export interface FieldValidationError<Field extends string> {
-  field: Field
-  message: string
+  field: Field;
+  message: string;
 }
 
 export function validateVocabulary(
   content: VocabularyCardContent,
 ): FieldValidationError<VocabularyValidationField> | null {
   if (!content.wordJa.trim()) {
-    return { field: "wordJa", message: "日本語の単語を入力してください。" }
+    return { field: 'wordJa', message: '日本語の単語を入力してください。' };
   }
   if (isKanaOnly(content.wordJa) && content.reading?.trim()) {
     return {
-      field: "reading",
-      message: "読み方は、漢字を含む単語のみに適用されます。",
-    }
+      field: 'reading',
+      message: '読み方は、漢字を含む単語のみに適用されます。',
+    };
   }
   if (content.reading?.trim() && !containsKanji(content.wordJa)) {
     return {
-      field: "reading",
-      message: "読み方は、漢字を含む単語のみに適用されます。",
-    }
+      field: 'reading',
+      message: '読み方は、漢字を含む単語のみに適用されます。',
+    };
   }
-  const hasPronunciation = hasVocabularyPronunciation(content)
-  const hasEnglish = hasVocabularyEnglishDefinition(content)
-  const hasImg = hasVocabularyImage(content)
+  const hasPronunciation = hasVocabularyPronunciation(content);
+  const hasEnglish = hasVocabularyEnglishDefinition(content);
+  const hasImg = hasVocabularyImage(content);
   if (!hasPronunciation && !hasEnglish && !hasImg) {
     return {
-      field: "definitionsEn",
-      message: "少なくとも、読み方、意味、または画像を入力してください。",
-    }
+      field: 'definitionsEn',
+      message: '少なくとも、読み方、意味、または画像を入力してください。',
+    };
   }
-  return null
+  return null;
 }
 
 export function validateGrammar(
   content: GrammarCardContent,
 ): FieldValidationError<GrammarValidationField> | null {
   if (!content.sentenceWithGap.trim()) {
-    return { field: "sentenceWithGap", message: "文を入力してください。" }
+    return { field: 'sentenceWithGap', message: '文を入力してください。' };
   }
   if (!content.construction.trim()) {
-    return { field: "construction", message: "解答を入力してください。" }
+    return { field: 'construction', message: '解答を入力してください。' };
   }
   // A translation/image isn't required — a sentence + construction is
   // already a complete fill-in-the-gap drill; not every card needs English.
-  const gap = content.gapMarker.trim() || "___"
+  const gap = content.gapMarker.trim() || '___';
   if (!content.sentenceWithGap.includes(gap)) {
     return {
-      field: "sentenceWithGap",
+      field: 'sentenceWithGap',
       message: `文には、ギャップマーカー（${gap}）が含まれている必要があります。`,
-    }
+    };
   }
-  const gapCount = countGaps(content.sentenceWithGap, gap)
+  const gapCount = countGaps(content.sentenceWithGap, gap);
   if (gapCount > 1) {
-    const answerCount = splitGapAnswers(content.construction).length
+    const answerCount = splitGapAnswers(content.construction).length;
     if (answerCount !== gapCount) {
       return {
-        field: "construction",
+        field: 'construction',
         message: `この文には ${gapCount} 個のギャップがあります。${gapCount} 個の解答を、カンマ (、) で区切って入力してください。`,
-      }
+      };
     }
   }
-  return null
+  return null;
 }
 
 /**
@@ -109,36 +115,39 @@ export function validateGrammar(
 export function normalizeGrammarContent(
   content: GrammarCardContent,
 ): GrammarCardContent {
-  const gap = content.gapMarker.trim() || "___"
-  if (countGaps(content.sentenceWithGap, gap) <= 1) return content
-  return { ...content, construction: normalizeGapAnswers(content.construction) }
+  const gap = content.gapMarker.trim() || '___';
+  if (countGaps(content.sentenceWithGap, gap) <= 1) return content;
+  return {
+    ...content,
+    construction: normalizeGapAnswers(content.construction),
+  };
 }
 
 function schedulingId(cardId: string, modeId: string) {
-  return `${cardId}:${modeId}`
+  return `${cardId}:${modeId}`;
 }
 
 export async function ensureSchedulingForCard(card: Card): Promise<void> {
-  const modes = new Set(reviewModesForCard(card))
-  const now = Date.now()
+  const modes = new Set(reviewModesForCard(card));
+  const now = Date.now();
   const existingRows = await db.scheduling
-    .where("cardId")
+    .where('cardId')
     .equals(card.id)
-    .toArray()
+    .toArray();
   for (const r of existingRows) {
     if (!modes.has(r.modeId)) {
-      await db.scheduling.delete(r.id)
+      await db.scheduling.delete(r.id);
     } else if (r.isLeech) {
       // Editing the card is the user's intervention on a leech — clear the
       // flag so it doesn't keep showing the badge indefinitely.
-      await db.scheduling.put(clearedLeechRow(r, now))
+      await db.scheduling.put(clearedLeechRow(r, now));
     }
   }
   for (const modeId of modes) {
-    const id = schedulingId(card.id, modeId)
-    const existing = await db.scheduling.get(id)
+    const id = schedulingId(card.id, modeId);
+    const existing = await db.scheduling.get(id);
     if (!existing) {
-      const fsrsCard = emptyFsrs()
+      const fsrsCard = emptyFsrs();
       const row: SchedulingRow = {
         id,
         cardId: card.id,
@@ -146,16 +155,16 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
-      }
-      await db.scheduling.put(row)
+      };
+      await db.scheduling.put(row);
     }
   }
 }
 
 export async function saveCard(card: Card): Promise<void> {
-  await db.cards.put(card)
-  await ensureSchedulingForCard(card)
-  markCardEdited(card.id)
+  await db.cards.put(card);
+  await ensureSchedulingForCard(card);
+  markCardEdited(card.id);
 }
 
 /**
@@ -173,39 +182,39 @@ async function setNotDuplicatePair(
   cardIdB: string,
   linked: boolean,
 ): Promise<void> {
-  if (cardIdA === cardIdB) return
-  const now = Date.now()
-  const written: string[] = []
-  await db.transaction("rw", db.cards, async () => {
+  if (cardIdA === cardIdB) return;
+  const now = Date.now();
+  const written: string[] = [];
+  await db.transaction('rw', db.cards, async () => {
     // Both sides are rewritten or neither is, so the pair can't end up
     // half-marked; `written` is reset on each attempt because a retried
     // transaction replays this whole body.
-    written.length = 0
+    written.length = 0;
     for (const [id, otherId] of [
       [cardIdA, cardIdB],
       [cardIdB, cardIdA],
     ]) {
-      const card = await db.cards.get(id)
-      if (!card) continue
-      const current = card.notDuplicateOf ?? []
+      const card = await db.cards.get(id);
+      if (!card) continue;
+      const current = card.notDuplicateOf ?? [];
       const next = linked
         ? [...new Set([...current, otherId])]
-        : current.filter((entry) => entry !== otherId)
+        : current.filter((entry) => entry !== otherId);
       // Already in the wanted state — don't churn `updatedAt` (and with it
       // the sync comparison) for a no-op.
-      if (next.length === current.length) continue
+      if (next.length === current.length) continue;
       await db.cards.put({
         ...card,
         notDuplicateOf: next.length > 0 ? next : undefined,
         updatedAt: now,
-      })
-      written.push(id)
+      });
+      written.push(id);
     }
-  })
+  });
   // Only once the transaction has actually committed: this flag lives in
   // localStorage, which doesn't roll back with Dexie, so marking inside
   // would leave a card queued for push after an aborted write.
-  for (const id of written) markCardEdited(id)
+  for (const id of written) markCardEdited(id);
 }
 
 /** Stop reporting `cardIdB` as a possible duplicate of `cardIdA`, and vice versa. */
@@ -213,7 +222,7 @@ export async function markCardsNotDuplicates(
   cardIdA: string,
   cardIdB: string,
 ): Promise<void> {
-  await setNotDuplicatePair(cardIdA, cardIdB, true)
+  await setNotDuplicatePair(cardIdA, cardIdB, true);
 }
 
 /** Undo `markCardsNotDuplicates`, putting the pair back in the duplicate list. */
@@ -221,40 +230,40 @@ export async function unmarkCardsNotDuplicates(
   cardIdA: string,
   cardIdB: string,
 ): Promise<void> {
-  await setNotDuplicatePair(cardIdA, cardIdB, false)
+  await setNotDuplicatePair(cardIdA, cardIdB, false);
 }
 
 function concatText(a: string, b: string): string {
-  const at = a.trim()
-  const bt = b.trim()
-  if (!at) return bt
-  if (!bt) return at
-  if (at === bt) return at
-  return `${at}; ${bt}`
+  const at = a.trim();
+  const bt = b.trim();
+  if (!at) return bt;
+  if (!bt) return at;
+  if (at === bt) return at;
+  return `${at}; ${bt}`;
 }
 
 function mergeImages(a: string[], b: string[]): string[] {
-  return [...new Set([...a, ...b])]
+  return [...new Set([...a, ...b])];
 }
 
 function mergeReadings(
   target: Record<string, string>,
   source: Record<string, string>,
 ): Record<string, string> {
-  const readings = { ...target }
+  const readings = { ...target };
   for (const [phrase, reading] of Object.entries(source)) {
     readings[phrase] = readings[phrase]
       ? concatText(readings[phrase], reading)
-      : reading
+      : reading;
   }
-  return readings
+  return readings;
 }
 
 function mergeVocabularyContent(
   target: VocabularyCardContent,
   source: VocabularyCardContent,
 ): VocabularyCardContent {
-  const reading = concatText(target.reading ?? "", source.reading ?? "")
+  const reading = concatText(target.reading ?? '', source.reading ?? '');
   return {
     wordJa: concatText(target.wordJa, source.wordJa),
     reading: reading || undefined,
@@ -271,7 +280,7 @@ function mergeVocabularyContent(
       target.alternateAnswers,
       source.alternateAnswers,
     ),
-  }
+  };
 }
 
 function mergeGrammarContent(
@@ -279,9 +288,9 @@ function mergeGrammarContent(
   source: GrammarCardContent,
 ): GrammarCardContent {
   const constructionReading = concatText(
-    target.constructionReading ?? "",
-    source.constructionReading ?? "",
-  )
+    target.constructionReading ?? '',
+    source.constructionReading ?? '',
+  );
   return {
     sentenceWithGap: concatText(target.sentenceWithGap, source.sentenceWithGap),
     gapMarker: target.gapMarker,
@@ -300,7 +309,7 @@ function mergeGrammarContent(
       target.alternateAnswers,
       source.alternateAnswers,
     ),
-  }
+  };
 }
 
 /** Union of both cards' word lists (confusable words, alternate answers), deduped. */
@@ -308,7 +317,7 @@ function mergeWordLists(
   target: string[] | undefined,
   source: string[] | undefined,
 ): string[] {
-  return [...new Set([...(target ?? []), ...(source ?? [])])]
+  return [...new Set([...(target ?? []), ...(source ?? [])])];
 }
 
 /**
@@ -317,27 +326,27 @@ function mergeWordLists(
  * `source` is converted to `target`'s kind first if the two cards differ.
  */
 export function mergeCardContent(target: Card, source: Card): Card {
-  const notDuplicateOf = mergeNotDuplicateOf(target, source)
-  if (target.kind === "vocabulary") {
+  const notDuplicateOf = mergeNotDuplicateOf(target, source);
+  if (target.kind === 'vocabulary') {
     const sourceVocab =
-      source.kind === "vocabulary"
+      source.kind === 'vocabulary'
         ? source.content
-        : vocabularyFromGrammarContent(source.content)
+        : vocabularyFromGrammarContent(source.content);
     return {
       ...target,
       notDuplicateOf,
       content: mergeVocabularyContent(target.content, sourceVocab),
-    }
+    };
   }
   const sourceGrammar =
-    source.kind === "grammar"
+    source.kind === 'grammar'
       ? source.content
-      : grammarFromVocabularyContent(source.content)
+      : grammarFromVocabularyContent(source.content);
   return {
     ...target,
     notDuplicateOf,
     content: mergeGrammarContent(target.content, sourceGrammar),
-  }
+  };
 }
 
 /**
@@ -347,9 +356,12 @@ export function mergeCardContent(target: Card, source: Card): Card {
  */
 function mergeNotDuplicateOf(target: Card, source: Card): string[] | undefined {
   const merged = [
-    ...new Set([...(target.notDuplicateOf ?? []), ...(source.notDuplicateOf ?? [])]),
-  ].filter((id) => id !== target.id && id !== source.id)
-  return merged.length > 0 ? merged : undefined
+    ...new Set([
+      ...(target.notDuplicateOf ?? []),
+      ...(source.notDuplicateOf ?? []),
+    ]),
+  ].filter((id) => id !== target.id && id !== source.id);
+  return merged.length > 0 ? merged : undefined;
 }
 
 /**
@@ -358,10 +370,13 @@ function mergeNotDuplicateOf(target: Card, source: Card): string[] | undefined {
  * media blobs must not be deleted along with it.
  */
 export async function mergeCards(target: Card, source: Card): Promise<Card> {
-  const merged: Card = { ...mergeCardContent(target, source), updatedAt: Date.now() }
-  await saveCard(merged)
-  await deleteCard(source.id, { keepMedia: true })
-  return merged
+  const merged: Card = {
+    ...mergeCardContent(target, source),
+    updatedAt: Date.now(),
+  };
+  await saveCard(merged);
+  await deleteCard(source.id, { keepMedia: true });
+  return merged;
 }
 
 /**
@@ -376,12 +391,12 @@ export async function applyDuplicateVerdicts(
   target: Card,
   { merge, markNotDuplicate }: { merge: Card[]; markNotDuplicate: Card[] },
 ): Promise<Card> {
-  let result = target
-  for (const source of merge) result = await mergeCards(result, source)
+  let result = target;
+  for (const source of merge) result = await mergeCards(result, source);
   for (const other of markNotDuplicate) {
-    await markCardsNotDuplicates(target.id, other.id)
+    await markCardsNotDuplicates(target.id, other.id);
   }
-  return result
+  return result;
 }
 
 /** True if a card other than `excludeCardId` still references this media id (e.g. bulk import dedups identical images across notes that land on separate cards). */
@@ -389,92 +404,93 @@ export async function isMediaReferencedByOtherCards(
   mediaId: string,
   excludeCardId: string,
 ): Promise<boolean> {
-  const cards = await db.cards.toArray()
+  const cards = await db.cards.toArray();
   return cards.some(
-    (card) => card.id !== excludeCardId && card.content.images.includes(mediaId),
-  )
+    (card) =>
+      card.id !== excludeCardId && card.content.images.includes(mediaId),
+  );
 }
 
 export async function deleteCard(
   cardId: string,
   options?: { keepMedia?: boolean },
 ): Promise<void> {
-  const keepMedia = options?.keepMedia ?? false
-  const card = await db.cards.get(cardId)
-  const now = Date.now()
+  const keepMedia = options?.keepMedia ?? false;
+  const card = await db.cards.get(cardId);
+  const now = Date.now();
   if (card && !keepMedia) {
     for (const imgId of card.content.images) {
-      await recordTombstone("media", imgId, now)
+      await recordTombstone('media', imgId, now);
     }
   }
-  const sched = await db.scheduling.where("cardId").equals(cardId).toArray()
+  const sched = await db.scheduling.where('cardId').equals(cardId).toArray();
   for (const row of sched) {
-    await recordTombstone("scheduling", row.id, now)
+    await recordTombstone('scheduling', row.id, now);
   }
-  await recordTombstone("card", cardId, now)
+  await recordTombstone('card', cardId, now);
 
-  await db.transaction("rw", db.cards, db.scheduling, db.media, async () => {
+  await db.transaction('rw', db.cards, db.scheduling, db.media, async () => {
     if (card && !keepMedia) {
       for (const imgId of card.content.images) {
-        await db.media.delete(imgId)
+        await db.media.delete(imgId);
       }
     }
-    await db.cards.delete(cardId)
-    await db.scheduling.where("cardId").equals(cardId).delete()
-  })
+    await db.cards.delete(cardId);
+    await db.scheduling.where('cardId').equals(cardId).delete();
+  });
 
   // A deleted card can't be pushed by "Sync edits" any more — drop it so the
   // button doesn't keep counting it, or silently no-op a push for it later.
-  removeSessionEditedCardIds([cardId])
+  removeSessionEditedCardIds([cardId]);
 }
 
 export function defaultVocabulary(): VocabularyCardContent {
   return {
-    wordJa: "",
-    reading: "",
+    wordJa: '',
+    reading: '',
     readingParts: {},
     readings: {},
-    definitionsEn: [""],
+    definitionsEn: [''],
     images: [],
     exampleSentences: [],
     confusedWith: [],
     alternateAnswers: [],
-  }
+  };
 }
 
 export function defaultGrammar(): GrammarCardContent {
   return {
-    sentenceWithGap: "",
-    gapMarker: "___",
-    construction: "",
-    constructionReading: "",
+    sentenceWithGap: '',
+    gapMarker: '___',
+    construction: '',
+    constructionReading: '',
     constructionReadingParts: {},
-    translationEn: "",
+    translationEn: '',
     readings: {},
     images: [],
     singleSided: false,
     confusedWith: [],
     alternateAnswers: [],
-  }
+  };
 }
 
 /** {结论: けつろん, 至る: いたる} segments -> a readingParts-shaped map. */
 function segmentsToReadingParts(
   segments: ReturnType<typeof constructionReadingSegments>,
 ): Record<string, string> {
-  if (!segments) return {}
-  return Object.fromEntries(segments.map((s) => [s.text, s.reading ?? ""]))
+  if (!segments) return {};
+  return Object.fromEntries(segments.map((s) => [s.text, s.reading ?? '']));
 }
 
 export function vocabularyFromGrammarContent(
   content: GrammarCardContent,
 ): VocabularyCardContent {
-  const segments = constructionReadingSegments(content)
+  const segments = constructionReadingSegments(content);
   // A reading only makes sense for a construction with kanji — matches
   // validateVocabulary's rule for the resulting card's `reading` field.
   const reading = containsKanji(content.construction)
     ? content.constructionReading
-    : undefined
+    : undefined;
   return {
     wordJa: content.construction,
     reading,
@@ -487,20 +503,20 @@ export function vocabularyFromGrammarContent(
     exampleSentences: [content.sentenceWithGap],
     confusedWith: [...(content.confusedWith ?? [])],
     alternateAnswers: [...(content.alternateAnswers ?? [])],
-  }
+  };
 }
 
 export function grammarFromVocabularyContent(
   content: VocabularyCardContent,
 ): GrammarCardContent {
-  const gapMarker = "___"
-  const exampleSentence = content.exampleSentences[0] ?? ""
+  const gapMarker = '___';
+  const exampleSentence = content.exampleSentences[0] ?? '';
   const sentenceWithGap =
     content.wordJa && exampleSentence.includes(content.wordJa)
       ? exampleSentence.replace(content.wordJa, gapMarker)
-      : exampleSentence
+      : exampleSentence;
 
-  const segments = phraseReadingSegments(content)
+  const segments = phraseReadingSegments(content);
 
   return {
     sentenceWithGap,
@@ -510,12 +526,12 @@ export function grammarFromVocabularyContent(
     constructionReadingParts: segments
       ? segmentsToReadingParts(segments)
       : { ...(content.readingParts ?? {}) },
-    translationEn: content.definitionsEn.filter((s) => s.trim()).join("; "),
+    translationEn: content.definitionsEn.filter((s) => s.trim()).join('; '),
     readings: { ...(content.readings ?? {}) },
     images: [...content.images],
     confusedWith: [...(content.confusedWith ?? [])],
     alternateAnswers: [...(content.alternateAnswers ?? [])],
-  }
+  };
 }
 
 /**
@@ -536,13 +552,13 @@ export function switchFormToVocabulary(
     wordJa: from.sentenceWithGap,
     // Same split as the word card's 意味 input, so a round trip through the
     // gap form gives back the definitions it started with.
-    definitionsEn: from.translationEn ? from.translationEn.split("; ") : [],
+    definitionsEn: from.translationEn ? from.translationEn.split('; ') : [],
     reading: from.constructionReading || undefined,
     readingParts: { ...(from.constructionReadingParts ?? {}) },
     readings: { ...from.readings },
     confusedWith: [...(from.confusedWith ?? [])],
     images: [...from.images],
-  }
+  };
 }
 
 /** The other direction of {@link switchFormToVocabulary}. */
@@ -554,61 +570,61 @@ export function switchFormToGrammar(
     ...draft,
     sentenceWithGap: from.wordJa,
     gapMarker: detectGapMarker(from.wordJa),
-    translationEn: from.definitionsEn.join("; "),
+    translationEn: from.definitionsEn.join('; '),
     constructionReading: from.reading,
     constructionReadingParts: { ...(from.readingParts ?? {}) },
     readings: { ...(from.readings ?? {}) },
     confusedWith: [...(from.confusedWith ?? [])],
     images: [...from.images],
-  }
+  };
 }
 
 export async function createVocabularyCard(
   deckId: string,
   content: VocabularyCardContent,
 ): Promise<Card> {
-  const err = validateVocabulary(content)
-  if (err) throw new Error(err.message)
-  const now = Date.now()
+  const err = validateVocabulary(content);
+  if (err) throw new Error(err.message);
+  const now = Date.now();
   const card: Card = {
     id: newId(),
     deckId,
-    kind: "vocabulary",
+    kind: 'vocabulary',
     content,
     updatedAt: now,
-  }
-  await saveCard(card)
-  return card
+  };
+  await saveCard(card);
+  return card;
 }
 
 export async function createGrammarCard(
   deckId: string,
   content: GrammarCardContent,
 ): Promise<Card> {
-  const normalized = normalizeGrammarContent(content)
-  const err = validateGrammar(normalized)
-  if (err) throw new Error(err.message)
-  const now = Date.now()
+  const normalized = normalizeGrammarContent(content);
+  const err = validateGrammar(normalized);
+  if (err) throw new Error(err.message);
+  const now = Date.now();
   const card: Card = {
     id: newId(),
     deckId,
-    kind: "grammar",
+    kind: 'grammar',
     content: normalized,
     updatedAt: now,
-  }
-  await saveCard(card)
-  return card
+  };
+  await saveCard(card);
+  return card;
 }
 
 export async function loadSchedulingRow(
   cardId: string,
   modeId: string,
 ): Promise<SchedulingRow | undefined> {
-  return db.scheduling.get(schedulingId(cardId, modeId))
+  return db.scheduling.get(schedulingId(cardId, modeId));
 }
 
 export async function updateSchedulingRow(row: SchedulingRow): Promise<void> {
-  await db.scheduling.put(row)
+  await db.scheduling.put(row);
 }
 
 /** Bring a suspended/leech card (see ankiSrs.ts) back into review by
@@ -616,16 +632,16 @@ export async function updateSchedulingRow(row: SchedulingRow): Promise<void> {
  * "unsuspend" action, which likewise just clears the exclusion without
  * touching the card's study history. */
 export async function unsuspendCard(cardId: string): Promise<void> {
-  const now = Date.now()
-  const rows = await db.scheduling.where("cardId").equals(cardId).toArray()
+  const now = Date.now();
+  const rows = await db.scheduling.where('cardId').equals(cardId).toArray();
   for (const row of rows) {
-    if (!isSuspendedDue(row.due, now)) continue
+    if (!isSuspendedDue(row.due, now)) continue;
     await updateSchedulingRow({
       ...row,
       due: now,
       fsrs: { ...row.fsrs, due: now },
       updatedAt: now,
-    })
+    });
   }
 }
 
@@ -633,10 +649,10 @@ export async function unsuspendCard(cardId: string): Promise<void> {
  * keeps it in normal review rotation, just remembers to badge it going
  * forward. Unlike `unsuspendCard`, this doesn't touch `due`/`fsrs`. */
 export async function markLeech(cardId: string, modeId: string): Promise<void> {
-  const row = await loadSchedulingRow(cardId, modeId)
-  if (!row) return
-  await updateSchedulingRow({ ...row, isLeech: true, updatedAt: Date.now() })
-  markCardEdited(cardId)
+  const row = await loadSchedulingRow(cardId, modeId);
+  if (!row) return;
+  await updateSchedulingRow({ ...row, isLeech: true, updatedAt: Date.now() });
+  markCardEdited(cardId);
 }
 
 /** A leeched row with its flag cleared by hand. Lapses start over too, like
@@ -649,30 +665,33 @@ function clearedLeechRow(row: SchedulingRow, now: number): SchedulingRow {
     leechCorrectStreak: undefined,
     fsrs: { ...row.fsrs, lapses: 0 },
     updatedAt: now,
-  }
+  };
 }
 
 /** Clear a leech flag directly (clicking the badge), without requiring a
  *  full card edit. Clears one row when `modeId` is given; otherwise every
  *  leeched row for the card, since a badge shown outside review (e.g.
  *  the home page's) represents "any mode", not a specific one. */
-export async function clearLeech(cardId: string, modeId?: string): Promise<void> {
+export async function clearLeech(
+  cardId: string,
+  modeId?: string,
+): Promise<void> {
   const rows = modeId
     ? [await loadSchedulingRow(cardId, modeId)].filter(
         (r): r is SchedulingRow => r !== undefined,
       )
-    : await db.scheduling.where("cardId").equals(cardId).toArray()
-  const now = Date.now()
-  let cleared = false
+    : await db.scheduling.where('cardId').equals(cardId).toArray();
+  const now = Date.now();
+  let cleared = false;
   for (const row of rows) {
-    if (!row.isLeech) continue
-    await updateSchedulingRow(clearedLeechRow(row, now))
-    cleared = true
+    if (!row.isLeech) continue;
+    await updateSchedulingRow(clearedLeechRow(row, now));
+    cleared = true;
   }
-  if (cleared) markCardEdited(cardId)
+  if (cleared) markCardEdited(cardId);
 }
 
 /** Deserialize FSRS card from scheduling row */
 export function fsrsFromRow(row: SchedulingRow) {
-  return deserializeFsrs(row.fsrs)
+  return deserializeFsrs(row.fsrs);
 }

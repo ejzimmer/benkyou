@@ -1,15 +1,15 @@
-import "./TabBar.css"
-import { useLocation } from "react-router-dom"
-import { SyncButton } from "../../ui/SyncButton"
-import { LogoutButton } from "./LogoutButton"
-import { TabLink } from "./TabLink"
-import { findTabAtPath, TABS } from "./tabs"
-import { useReviewCounts } from "./useReviewCounts"
+import './TabBar.css';
+import { useLocation } from 'react-router-dom';
+import { SyncButton } from '../../ui/SyncButton';
+import { LogoutButton } from './LogoutButton';
+import { TabLink } from './TabLink';
+import { findTabAtPath, TABS } from './tabs';
+import { useReviewCounts } from './useReviewCounts';
 
 export function TabBar() {
-  const { pathname } = useLocation()
-  const currentTab = findTabAtPath(pathname)
-  const reviewCounts = useReviewCounts()
+  const { pathname } = useLocation();
+  const currentTab = findTabAtPath(pathname);
+  const reviewCounts = useReviewCounts();
 
   return (
     <header className="tab-bar" data-tab={currentTab.id}>
@@ -29,5 +29,5 @@ export function TabBar() {
         <LogoutButton />
       </div>
     </header>
-  )
+  );
 }

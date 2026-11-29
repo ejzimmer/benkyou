@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest';
 import { createSubtreeDataShape, PLAIN_DATA_SHAPE } from './dataShape';
 
 describe('createSubtreeDataShape', () => {

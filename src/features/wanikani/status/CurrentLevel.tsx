@@ -1,6 +1,9 @@
 import { StopWatchIcon } from '../../../journal/icons/StopWatch';
 import { Tooltip } from '../../../journal/controls/Tooltip';
-import { formatDayMonthAndYear, getDateDaysAhead } from '../../../journal/dates';
+import {
+  formatDayMonthAndYear,
+  getDateDaysAhead,
+} from '../../../journal/dates';
 import { LevelBadge } from './LevelBadge';
 import { LevelRings } from './LevelRings';
 import { predictDaysToFinish } from './levelPrediction';

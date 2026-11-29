@@ -1,25 +1,25 @@
-import { describe, expect, it, vi, beforeEach } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Route, Routes } from "react-router-dom"
-import { AuthProvider } from "../../lib/auth/AuthContext"
-import { SyncProvider } from "../../lib/sync/SyncContext"
-import { CollectionPage } from "./CollectionPage"
-import { NewCardRedirect } from "./NewCardRedirect"
-import { DueCardCountProvider } from "./DueCardCountProvider"
-import { resetDatabase } from "../../test/db"
-import { createDeck, DEFAULT_DECK_NAME } from "../../services/decks"
-import { createVocabularyCard, markLeech } from "../../services/cards"
-import { db } from "../../lib/db/schema"
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '../../lib/auth/AuthContext';
+import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CollectionPage } from './CollectionPage';
+import { NewCardRedirect } from './NewCardRedirect';
+import { DueCardCountProvider } from './DueCardCountProvider';
+import { resetDatabase } from '../../test/db';
+import { createDeck, DEFAULT_DECK_NAME } from '../../services/decks';
+import { createVocabularyCard, markLeech } from '../../services/cards';
+import { db } from '../../lib/db/schema';
 
-vi.mock("../../lib/firebase", () => ({
+vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
   getFirestoreDb: () => null,
   isFirebaseConfigured: () => false,
-}))
+}));
 
 function vocab(wordJa: string) {
-  return { wordJa, definitionsEn: ["x"], images: [], exampleSentences: [] }
+  return { wordJa, definitionsEn: ['x'], images: [], exampleSentences: [] };
 }
 
 function renderAt(path: string) {
@@ -31,67 +31,84 @@ function renderAt(path: string) {
             <Routes>
               <Route path="/" element={<CollectionPage />} />
               <Route path="/cards/new" element={<NewCardRedirect />} />
-              <Route path="/decks/:deckId/cards/new" element={<p>Add form</p>} />
+              <Route
+                path="/decks/:deckId/cards/new"
+                element={<p>Add form</p>}
+              />
             </Routes>
           </DueCardCountProvider>
         </SyncProvider>
       </AuthProvider>
     </MemoryRouter>,
-  )
+  );
 }
 
-describe("CollectionPage", () => {
+describe('CollectionPage', () => {
   beforeEach(async () => {
-    await resetDatabase()
-  })
+    await resetDatabase();
+  });
 
-  it("lists cards from every deck in one list, filtered by the search box", async () => {
-    const a = await createDeck("A")
-    const b = await createDeck("B")
-    await createVocabularyCard(a.id, vocab("猫"))
-    await createVocabularyCard(b.id, vocab("犬"))
-    renderAt("/")
+  it('lists cards from every deck in one list, filtered by the search box', async () => {
+    const a = await createDeck('A');
+    const b = await createDeck('B');
+    await createVocabularyCard(a.id, vocab('猫'));
+    await createVocabularyCard(b.id, vocab('犬'));
+    renderAt('/');
 
-    await waitFor(() => expect(screen.getByText("猫")).toBeInTheDocument())
-    expect(screen.getByText("犬")).toBeInTheDocument()
-    expect(await screen.findByRole("link", { name: /^\d+枚を復習する$/ })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('猫')).toBeInTheDocument());
+    expect(screen.getByText('犬')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
+    ).toBeInTheDocument();
 
-    await userEvent.type(screen.getByRole("searchbox", { name: "カードを探す" }), "猫")
-    await waitFor(() => expect(screen.queryByText("犬")).toBeNull())
-    expect(screen.getByText("猫")).toBeInTheDocument()
-  })
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'カードを探す' }),
+      '猫',
+    );
+    await waitFor(() => expect(screen.queryByText('犬')).toBeNull());
+    expect(screen.getByText('猫')).toBeInTheDocument();
+  });
 
-  it("shows a busy review button until the due cards have been counted", async () => {
-    const deck = await createDeck("A")
-    await createVocabularyCard(deck.id, vocab("猫"))
-    renderAt("/")
+  it('shows a busy review button until the due cards have been counted', async () => {
+    const deck = await createDeck('A');
+    await createVocabularyCard(deck.id, vocab('猫'));
+    renderAt('/');
 
-    const countingButton = screen.getByRole("button", { name: "復習する" })
-    expect(countingButton).toHaveAttribute("aria-busy", "true")
-    expect(await screen.findByRole("link", { name: /^\d+枚を復習する$/ })).toBeInTheDocument()
-    expect(countingButton).not.toBeInTheDocument()
-  })
+    const countingButton = screen.getByRole('button', { name: '復習する' });
+    expect(countingButton).toHaveAttribute('aria-busy', 'true');
+    expect(
+      await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
+    ).toBeInTheDocument();
+    expect(countingButton).not.toBeInTheDocument();
+  });
 
-  it("adds cards to a single default deck, creating it only once when there are none", async () => {
-    renderAt("/cards/new")
+  it('adds cards to a single default deck, creating it only once when there are none', async () => {
+    renderAt('/cards/new');
 
-    await waitFor(() => expect(screen.getByText("Add form")).toBeInTheDocument())
-    const decks = await db.decks.toArray()
-    expect(decks.map((d) => d.name)).toEqual([DEFAULT_DECK_NAME])
-  })
+    await waitFor(() =>
+      expect(screen.getByText('Add form')).toBeInTheDocument(),
+    );
+    const decks = await db.decks.toArray();
+    expect(decks.map((d) => d.name)).toEqual([DEFAULT_DECK_NAME]);
+  });
 
-  it("clears every leeched mode of a card when its leech badge is clicked", async () => {
-    const deck = await createDeck("A")
-    const card = await createVocabularyCard(deck.id, vocab("猫"))
-    const rows = await db.scheduling.where("cardId").equals(card.id).toArray()
-    for (const r of rows) await markLeech(card.id, r.modeId)
-    renderAt("/")
+  it('clears every leeched mode of a card when its leech badge is clicked', async () => {
+    const deck = await createDeck('A');
+    const card = await createVocabularyCard(deck.id, vocab('猫'));
+    const rows = await db.scheduling.where('cardId').equals(card.id).toArray();
+    for (const r of rows) await markLeech(card.id, r.modeId);
+    renderAt('/');
 
-    await userEvent.click(await screen.findByRole("button", { name: "リーチを解除" }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'リーチを解除' }),
+    );
 
     await waitFor(async () => {
-      const after = await db.scheduling.where("cardId").equals(card.id).toArray()
-      expect(after.some((r) => r.isLeech)).toBe(false)
-    })
-  })
-})
+      const after = await db.scheduling
+        .where('cardId')
+        .equals(card.id)
+        .toArray();
+      expect(after.some((r) => r.isLeech)).toBe(false);
+    });
+  });
+});

@@ -12,7 +12,13 @@ export function LevelBadge() {
   return (
     <svg className="level-badge" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <linearGradient id="wanikani-status-badge-core" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient
+          id="wanikani-status-badge-core"
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="1"
+        >
           <stop offset="0" stopColor="#2d4386" />
           <stop offset="1" stopColor="#0f1838" />
         </linearGradient>
@@ -24,7 +30,10 @@ export function LevelBadge() {
         points={formatPoints(getHexVertices(CENTRE, CENTRE, 50))}
         fill="url(#wanikani-status-gold)"
       />
-      <polygon points={formatPoints(core)} fill="url(#wanikani-status-badge-core)" />
+      <polygon
+        points={formatPoints(core)}
+        fill="url(#wanikani-status-badge-core)"
+      />
       <path d={facets} stroke="white" strokeOpacity={0.15} fill="none" />
       <g clipPath="url(#wanikani-status-badge-clip)">
         <rect

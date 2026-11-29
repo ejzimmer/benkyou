@@ -52,7 +52,9 @@ export function AuthGate({ auth, logIn, children }: AuthGateProps) {
     return (
       <div className="not-logged-in">
         <button onClick={startLogIn}>Log In</button>
-        {hasLogInFailed && <p role="alert">Couldn't log in. Please try again.</p>}
+        {hasLogInFailed && (
+          <p role="alert">Couldn't log in. Please try again.</p>
+        )}
       </div>
     );
   }

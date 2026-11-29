@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { vi } from 'vitest';
 import { act, fireEvent } from '@testing-library/react';
 import { UserEvent } from '@testing-library/user-event';
 import { LONG_PRESS_MS } from './useTouchLongPress';

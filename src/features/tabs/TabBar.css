@@ -2,7 +2,7 @@
   --tab-bar-height: 48px;
 }
 
-:root:has(.tab-bar:is([data-tab="media"], [data-tab="wanikani"])) {
+:root:has(.tab-bar:is([data-tab='media'], [data-tab='wanikani'])) {
   --tab-bar-height: 0px;
   --tab-bar-overlay-height: 48px;
 }
@@ -30,26 +30,27 @@
   justify-content: space-between;
   gap: 8px;
   height: 48px;
-  padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+  padding-inline: max(8px, env(safe-area-inset-left, 0px))
+    max(8px, env(safe-area-inset-right, 0px));
   color: var(--tab-ink);
   font-family: system-ui, sans-serif;
 
-  &:is([data-tab="media"], [data-tab="wanikani"]) {
+  &:is([data-tab='media'], [data-tab='wanikani']) {
     position: fixed;
     inset: 0 0 auto;
   }
 
-  &[data-tab="media"] {
+  &[data-tab='media'] {
     background: hsl(0 0% 100% / 0.35);
     backdrop-filter: blur(6px);
   }
 
-  &[data-tab="wanikani"] {
+  &[data-tab='wanikani'] {
     --tab-ink: #1a2a52;
     --tab-ink-soft: hsl(222 25% 40%);
   }
 
-  &[data-tab="cards"] {
+  &[data-tab='cards'] {
     --tab-ink: #e8e8f0;
     --tab-ink-soft: #8a8aa6;
 
@@ -94,11 +95,11 @@
     text-align: center;
   }
 
-  a[href="/wanikani"] .review-count {
+  a[href='/wanikani'] .review-count {
     background: linear-gradient(#33bbff, #0088dd);
   }
 
-  a[href="/cards"] .review-count {
+  a[href='/cards'] .review-count {
     background: color-mix(in srgb, var(--green) 18%, var(--on-fluoro));
     color: var(--green);
   }
@@ -175,7 +176,7 @@
     font-size: 16px;
   }
 
-  input[role="switch"] {
+  input[role='switch'] {
     appearance: none;
     position: relative;
     flex-shrink: 0;
@@ -188,7 +189,7 @@
     transition: background 0.15s;
 
     &::after {
-      content: "";
+      content: '';
       position: absolute;
       top: 3px;
       left: 3px;

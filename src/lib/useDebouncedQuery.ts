@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import Dexie, { type Table } from "dexie"
+import { useEffect, useRef, useState } from 'react';
+import Dexie, { type Table } from 'dexie';
 
 /**
  * Like dexie-react-hooks' `useLiveQuery`, but recomputes at most once every
@@ -21,65 +21,65 @@ export function useDebouncedQuery<T>(
   tables: readonly Table[],
   waitMs = 300,
 ): T | undefined {
-  const [value, setValue] = useState<T>()
-  const queryRef = useRef(queryFn)
-  queryRef.current = queryFn
+  const [value, setValue] = useState<T>();
+  const queryRef = useRef(queryFn);
+  queryRef.current = queryFn;
 
   useEffect(() => {
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let running = false
-    let rerunRequested = false
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let running = false;
+    let rerunRequested = false;
 
     async function recompute() {
       if (running) {
-        rerunRequested = true
-        return
+        rerunRequested = true;
+        return;
       }
-      running = true
+      running = true;
       try {
-        const result = await queryRef.current()
-        if (!cancelled) setValue(result)
+        const result = await queryRef.current();
+        if (!cancelled) setValue(result);
       } catch (e) {
-        console.error(e)
+        console.error(e);
       } finally {
-        running = false
+        running = false;
       }
-      if (cancelled) return
+      if (cancelled) return;
       if (rerunRequested) {
-        rerunRequested = false
-        schedule()
+        rerunRequested = false;
+        schedule();
       }
     }
 
     function schedule() {
-      if (timer) return
+      if (timer) return;
       timer = setTimeout(() => {
-        timer = null
-        void recompute()
-      }, waitMs)
+        timer = null;
+        void recompute();
+      }, waitMs);
     }
 
     // Dexie keys each change as "idb://<database>/<table>/<index>".
     const watchedPrefixes = tables.map(
       (table) => `idb://${table.db.name}/${table.name}/`,
-    )
+    );
     function onStorageMutated(parts: Record<string, unknown>) {
       const touchesWatchedTable = Object.keys(parts).some((key) =>
         watchedPrefixes.some((prefix) => key.startsWith(prefix)),
-      )
-      if (touchesWatchedTable) schedule()
+      );
+      if (touchesWatchedTable) schedule();
     }
 
-    void recompute()
-    Dexie.on("storagemutated", onStorageMutated)
+    void recompute();
+    Dexie.on('storagemutated', onStorageMutated);
     return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-      Dexie.on.storagemutated.unsubscribe(onStorageMutated)
-    }
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      Dexie.on.storagemutated.unsubscribe(onStorageMutated);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  }, deps);
 
-  return value
+  return value;
 }

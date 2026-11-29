@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest';
 import { countSubjectsBySrsGroup, getSrsGroup } from './srsGroups';
 import { assignments, subjects } from './testFixtures';
 

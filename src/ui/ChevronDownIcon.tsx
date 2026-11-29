@@ -1,6 +1,6 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function ChevronDownIcon({ className }: Props) {
   return (
@@ -18,5 +18,5 @@ export function ChevronDownIcon({ className }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }

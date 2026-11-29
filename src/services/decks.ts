@@ -1,25 +1,28 @@
-import type { Card, Deck } from "../domain/types"
-import { db } from "../lib/db/schema"
-import { newId } from "../lib/db/id"
-import { upsertCardRemote, upsertSchedulingRemote } from "../lib/sync/firestoreSync"
-import { getFirestoreDb } from "../lib/firebase"
-import { pushLocalMediaToRemote } from "../lib/sync/mediaSync"
-import { recordTombstone } from "../lib/sync/tombstones"
+import type { Card, Deck } from '../domain/types';
+import { db } from '../lib/db/schema';
+import { newId } from '../lib/db/id';
+import {
+  upsertCardRemote,
+  upsertSchedulingRemote,
+} from '../lib/sync/firestoreSync';
+import { getFirestoreDb } from '../lib/firebase';
+import { pushLocalMediaToRemote } from '../lib/sync/mediaSync';
+import { recordTombstone } from '../lib/sync/tombstones';
 import {
   getSessionEditedCardIds,
   removeSessionEditedCardIds,
-} from "../lib/sync/sessionEdits"
-import type { User } from "firebase/auth"
+} from '../lib/sync/sessionEdits';
+import type { User } from 'firebase/auth';
 
 export async function createDeck(name: string): Promise<Deck> {
-  const now = Date.now()
-  const deck: Deck = { id: newId(), name, updatedAt: now }
-  await db.decks.put(deck)
-  return deck
+  const now = Date.now();
+  const deck: Deck = { id: newId(), name, updatedAt: now };
+  await db.decks.put(deck);
+  return deck;
 }
 
 /** Name given to the deck that's created when a card is added to an empty collection. */
-export const DEFAULT_DECK_NAME = "カード"
+export const DEFAULT_DECK_NAME = 'カード';
 
 /**
  * The deck new cards go into now that the UI shows a single collection.
@@ -32,69 +35,69 @@ export function getOrCreateDefaultDeck(): Promise<Deck> {
   // Shared in-flight promise: StrictMode's double-mounted effect (or a fast
   // double click) would otherwise create two default decks on an empty DB.
   defaultDeckInFlight ??= db.decks
-    .orderBy("id")
+    .orderBy('id')
     .first()
     .then((latest) => latest ?? createDeck(DEFAULT_DECK_NAME))
     .finally(() => {
-      defaultDeckInFlight = null
-    })
-  return defaultDeckInFlight
+      defaultDeckInFlight = null;
+    });
+  return defaultDeckInFlight;
 }
 
-let defaultDeckInFlight: Promise<Deck> | null = null
+let defaultDeckInFlight: Promise<Deck> | null = null;
 
 export async function deleteDeck(deckId: string): Promise<void> {
-  const now = Date.now()
-  const cards = await db.cards.where("deckId").equals(deckId).toArray()
+  const now = Date.now();
+  const cards = await db.cards.where('deckId').equals(deckId).toArray();
   for (const c of cards) {
     for (const imgId of c.content.images) {
-      await recordTombstone("media", imgId, now)
+      await recordTombstone('media', imgId, now);
     }
-    const sched = await db.scheduling.where("cardId").equals(c.id).toArray()
+    const sched = await db.scheduling.where('cardId').equals(c.id).toArray();
     for (const row of sched) {
-      await recordTombstone("scheduling", row.id, now)
+      await recordTombstone('scheduling', row.id, now);
     }
-    await recordTombstone("card", c.id, now)
+    await recordTombstone('card', c.id, now);
   }
-  await recordTombstone("deck", deckId, now)
+  await recordTombstone('deck', deckId, now);
 
   await db.transaction(
-    "rw",
+    'rw',
     [db.decks, db.cards, db.scheduling, db.reviewEvents, db.media],
     async () => {
-      await db.decks.delete(deckId)
+      await db.decks.delete(deckId);
       for (const c of cards) {
-        await db.cards.delete(c.id)
-        await db.scheduling.where("cardId").equals(c.id).delete()
+        await db.cards.delete(c.id);
+        await db.scheduling.where('cardId').equals(c.id).delete();
         for (const imgId of c.content.images) {
-          await db.media.delete(imgId)
+          await db.media.delete(imgId);
         }
       }
     },
-  )
+  );
 }
 
 export async function pushCardRemote(user: User | null, cardId: string) {
-  const fs = getFirestoreDb()
-  if (!fs || !user) return
-  const card = await db.cards.get(cardId)
-  if (card) await upsertCardRemote(fs, user.uid, card)
+  const fs = getFirestoreDb();
+  if (!fs || !user) return;
+  const card = await db.cards.get(cardId);
+  if (card) await upsertCardRemote(fs, user.uid, card);
 }
 
 export async function pushSchedulingRemote(user: User | null, rowId: string) {
-  const fs = getFirestoreDb()
-  if (!fs || !user) return
-  const row = await db.scheduling.get(rowId)
-  if (row) await upsertSchedulingRemote(fs, user.uid, row)
+  const fs = getFirestoreDb();
+  if (!fs || !user) return;
+  const row = await db.scheduling.get(rowId);
+  if (row) await upsertSchedulingRemote(fs, user.uid, row);
 }
 
 export async function pushAllSchedulingForCard(
   user: User | null,
   cardId: string,
 ): Promise<void> {
-  const rows = await db.scheduling.where("cardId").equals(cardId).toArray()
+  const rows = await db.scheduling.where('cardId').equals(cardId).toArray();
   for (const row of rows) {
-    await pushSchedulingRemote(user, row.id)
+    await pushSchedulingRemote(user, row.id);
   }
 }
 
@@ -109,11 +112,11 @@ export async function pushAllSchedulingForCard(
 export async function pushSessionEditsNow(user: User | null): Promise<void> {
   // Nothing was actually pushed without a signed-in user — leave the
   // session-edit set alone rather than clearing it as if it had been.
-  if (!user) return
-  const cardIds = getSessionEditedCardIds()
+  if (!user) return;
+  const cardIds = getSessionEditedCardIds();
   const cards = (await db.cards.bulkGet(cardIds)).filter(
     (c): c is Card => c != null,
-  )
+  );
   await Promise.all(
     cards.map((card) =>
       Promise.all([
@@ -121,7 +124,7 @@ export async function pushSessionEditsNow(user: User | null): Promise<void> {
         pushAllSchedulingForCard(user, card.id),
       ]),
     ),
-  )
-  await pushLocalMediaToRemote(user.uid, cards)
-  removeSessionEditedCardIds(cardIds)
+  );
+  await pushLocalMediaToRemote(user.uid, cards);
+  removeSessionEditedCardIds(cardIds);
 }

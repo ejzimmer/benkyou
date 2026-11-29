@@ -1,15 +1,15 @@
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { BrowserRouter } from "react-router-dom"
-import { App } from "./App"
-import { AuthProvider } from "./lib/auth/AuthContext"
-import { warmFirebaseClients } from "./lib/firebase"
-import { SyncProvider } from "./lib/sync/SyncContext"
-import "./index.css"
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { App } from './App';
+import { AuthProvider } from './lib/auth/AuthContext';
+import { warmFirebaseClients } from './lib/firebase';
+import { SyncProvider } from './lib/sync/SyncContext';
+import './index.css';
 
-warmFirebaseClients()
+warmFirebaseClients();
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
@@ -19,4 +19,4 @@ createRoot(document.getElementById("root")!).render(
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
-)
+);

@@ -1,20 +1,20 @@
-import { Component, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react';
 
-type GardenErrorBoundaryProps = { children: ReactNode }
-type GardenErrorBoundaryState = { hasFailed: boolean }
+type GardenErrorBoundaryProps = { children: ReactNode };
+type GardenErrorBoundaryState = { hasFailed: boolean };
 
 export class GardenErrorBoundary extends Component<
   GardenErrorBoundaryProps,
   GardenErrorBoundaryState
 > {
-  state: GardenErrorBoundaryState = { hasFailed: false }
+  state: GardenErrorBoundaryState = { hasFailed: false };
 
   static getDerivedStateFromError(): GardenErrorBoundaryState {
-    return { hasFailed: true }
+    return { hasFailed: true };
   }
 
   render() {
-    if (!this.state.hasFailed) return this.props.children
+    if (!this.state.hasFailed) return this.props.children;
 
     return (
       <div className="garden-failed" role="alert">
@@ -23,6 +23,6 @@ export class GardenErrorBoundary extends Component<
           Try again
         </button>
       </div>
-    )
+    );
   }
 }

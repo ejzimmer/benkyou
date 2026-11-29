@@ -1,38 +1,38 @@
-import { ClipboardIcon } from "../../ui/ClipboardIcon"
-import "./PasteImageButton.css"
+import { ClipboardIcon } from '../../ui/ClipboardIcon';
+import './PasteImageButton.css';
 
 type Props = {
-  onPasteImages: (files: File[]) => void
-  onPasteFailed: (message: string) => void
-}
+  onPasteImages: (files: File[]) => void;
+  onPasteFailed: (message: string) => void;
+};
 
 async function readImageFilesFromClipboard(): Promise<File[]> {
-  const files: File[] = []
+  const files: File[] = [];
   for (const item of await navigator.clipboard.read()) {
-    const imageType = item.types.find((type) => type.startsWith("image/"))
-    if (!imageType) continue
-    const blob = await item.getType(imageType)
-    files.push(new File([blob], "clipboard-image", { type: imageType }))
+    const imageType = item.types.find((type) => type.startsWith('image/'));
+    if (!imageType) continue;
+    const blob = await item.getType(imageType);
+    files.push(new File([blob], 'clipboard-image', { type: imageType }));
   }
-  return files
+  return files;
 }
 
 export function PasteImageButton({ onPasteImages, onPasteFailed }: Props) {
-  if (typeof navigator.clipboard?.read !== "function") return null
+  if (typeof navigator.clipboard?.read !== 'function') return null;
 
   async function pasteImagesFromClipboard() {
-    let files: File[]
+    let files: File[];
     try {
-      files = await readImageFilesFromClipboard()
+      files = await readImageFilesFromClipboard();
     } catch {
-      onPasteFailed("クリップボードを読み取れませんでした。")
-      return
+      onPasteFailed('クリップボードを読み取れませんでした。');
+      return;
     }
     if (files.length === 0) {
-      onPasteFailed("クリップボードに画像がありません。")
-      return
+      onPasteFailed('クリップボードに画像がありません。');
+      return;
     }
-    onPasteImages(files)
+    onPasteImages(files);
   }
 
   return (
@@ -50,5 +50,5 @@ export function PasteImageButton({ onPasteImages, onPasteFailed }: Props) {
         <ClipboardIcon />
       </span>
     </button>
-  )
+  );
 }

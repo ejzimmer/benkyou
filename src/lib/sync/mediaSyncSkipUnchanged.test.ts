@@ -11,10 +11,10 @@
  * back) rather than being downloaded on every sync forever.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -26,70 +26,70 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { db } from "../db/schema"
-import { resetDatabase } from "../../test/db"
-import { getFakeBackend, resetFakeBackend } from "../../test/fakeFirebase"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { applyBulkImport } from "../../services/bulkImport"
-import { runFullSync } from "./runSync"
-import { emptyFsrs, serializeFsrs } from "../srs/schedule"
-import type { BulkImportPayload } from "../import/types"
+import { db } from '../db/schema';
+import { resetDatabase } from '../../test/db';
+import { getFakeBackend, resetFakeBackend } from '../../test/fakeFirebase';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { applyBulkImport } from '../../services/bulkImport';
+import { runFullSync } from './runSync';
+import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import type { BulkImportPayload } from '../import/types';
 
-const FAKE_USER = { uid: "media-skip-uid" } as unknown as import(
-  "firebase/auth"
-).User
+const FAKE_USER = {
+  uid: 'media-skip-uid',
+} as unknown as import('firebase/auth').User;
 
 function deckWithImagePayload(): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
   return {
-    deck: { id: "deck-M", name: "Media deck", updatedAt: now },
+    deck: { id: 'deck-M', name: 'Media deck', updatedAt: now },
     cards: [
       {
-        id: "card-M",
-        deckId: "deck-M",
-        kind: "vocabulary",
+        id: 'card-M',
+        deckId: 'deck-M',
+        kind: 'vocabulary',
         updatedAt: now,
         content: {
-          wordJa: "猫",
-          reading: "ねこ",
-          definitionsEn: ["cat"],
-          images: ["media-M"],
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
+          images: ['media-M'],
           exampleSentences: [],
         },
       },
     ],
     scheduling: [
       {
-        id: "card-M:vocab_oral_en",
-        cardId: "card-M",
-        modeId: "vocab_oral_en",
+        id: 'card-M:vocab_oral_en',
+        cardId: 'card-M',
+        modeId: 'vocab_oral_en',
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
@@ -97,101 +97,97 @@ function deckWithImagePayload(): BulkImportPayload {
     ],
     media: [
       {
-        id: "media-M",
-        mimeType: "image/png",
+        id: 'media-M',
+        mimeType: 'image/png',
         bytes: new Uint8Array([1, 2, 3, 4, 5]),
       },
     ],
-  }
+  };
 }
 
-describe("media sync skips unchanged content", () => {
+describe('media sync skips unchanged content', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
-  it("moves zero bytes for an image on a second sync once digests match", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
-    const backend = getFakeBackend()
+  it('moves zero bytes for an image on a second sync once digests match', async () => {
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
+    const backend = getFakeBackend();
 
-    await applyBulkImport(deckWithImagePayload(), FAKE_USER)
+    await applyBulkImport(deckWithImagePayload(), FAKE_USER);
 
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
     // The remote metadata doc now carries a content digest.
-    const metaColl = backend.firestore.docs.get(
-      `users/${FAKE_USER.uid}/media`,
-    )
-    const meta = metaColl?.get("media-M") as { digest?: string } | undefined
-    expect(meta?.digest).toBeTruthy()
+    const metaColl = backend.firestore.docs.get(`users/${FAKE_USER.uid}/media`);
+    const meta = metaColl?.get('media-M') as { digest?: string } | undefined;
+    expect(meta?.digest).toBeTruthy();
 
-    backend.storage.uploads.length = 0
-    backend.storage.downloads.length = 0
+    backend.storage.uploads.length = 0;
+    backend.storage.downloads.length = 0;
 
     // Nothing changed locally or remotely — sync again.
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    expect(backend.storage.downloads).toEqual([])
-    expect(backend.storage.uploads).toEqual([])
-  })
+    expect(backend.storage.downloads).toEqual([]);
+    expect(backend.storage.uploads).toEqual([]);
+  });
 
-  it("backfills a digest for remote media metadata written before hash tracking, then skips it next time", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
-    const backend = getFakeBackend()
+  it('backfills a digest for remote media metadata written before hash tracking, then skips it next time', async () => {
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
+    const backend = getFakeBackend();
 
-    await applyBulkImport(deckWithImagePayload(), FAKE_USER)
+    await applyBulkImport(deckWithImagePayload(), FAKE_USER);
 
     // Simulate a pre-existing remote metadata doc with no digest field, as
     // if it were written before this feature shipped.
-    const metaColl = backend.firestore.docs.get(
-      `users/${FAKE_USER.uid}/media`,
-    )
-    expect(metaColl).toBeDefined()
-    const existing = metaColl!.get("media-M") as Record<string, unknown>
-    metaColl!.set("media-M", {
+    const metaColl = backend.firestore.docs.get(`users/${FAKE_USER.uid}/media`);
+    expect(metaColl).toBeDefined();
+    const existing = metaColl!.get('media-M') as Record<string, unknown>;
+    metaColl!.set('media-M', {
       id: existing.id,
       mimeType: existing.mimeType,
       updatedAt: existing.updatedAt,
-    })
+    });
     // Force the local row to look unhashed too, and pretend this is a
     // second device that only knows about the metadata, not the blob.
-    await db.media.update("media-M", { digest: undefined })
+    await db.media.update('media-M', { digest: undefined });
 
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    expect(backend.storage.downloads.length).toBeGreaterThan(0)
-    const backfilled = metaColl!.get("media-M") as { digest?: string }
-    expect(backfilled.digest).toBeTruthy()
+    expect(backend.storage.downloads.length).toBeGreaterThan(0);
+    const backfilled = metaColl!.get('media-M') as { digest?: string };
+    expect(backfilled.digest).toBeTruthy();
 
-    backend.storage.uploads.length = 0
-    backend.storage.downloads.length = 0
+    backend.storage.uploads.length = 0;
+    backend.storage.downloads.length = 0;
 
     await runFullSync({
       fs,
       storage,
       uid: FAKE_USER.uid,
-      onConflict: async () => "local",
-    })
+      onConflict: async () => 'local',
+    });
 
-    expect(backend.storage.downloads).toEqual([])
-    expect(backend.storage.uploads).toEqual([])
-  })
-})
+    expect(backend.storage.downloads).toEqual([]);
+    expect(backend.storage.uploads).toEqual([]);
+  });
+});

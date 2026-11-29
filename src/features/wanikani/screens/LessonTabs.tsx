@@ -1,10 +1,10 @@
-import { SubjectCharacters } from '../components/SubjectCharacters'
-import type { StudyItem } from '../data/studyItem'
+import { SubjectCharacters } from '../components/SubjectCharacters';
+import type { StudyItem } from '../data/studyItem';
 
 interface Props {
-  items: readonly StudyItem[]
-  currentIndex: number
-  onSelect: (index: number) => void
+  items: readonly StudyItem[];
+  currentIndex: number;
+  onSelect: (index: number) => void;
 }
 
 export function LessonTabs({ items, currentIndex, onSelect }: Props) {
@@ -24,5 +24,5 @@ export function LessonTabs({ items, currentIndex, onSelect }: Props) {
         </li>
       ))}
     </ol>
-  )
+  );
 }

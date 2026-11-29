@@ -1,10 +1,15 @@
 type Props = {
-  className?: string
-}
+  className?: string;
+};
 
 export function ClipboardIcon({ className }: Props) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+    >
       <path
         d="M9 4.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2h-2"
         stroke="currentColor"
@@ -23,5 +28,5 @@ export function ClipboardIcon({ className }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }

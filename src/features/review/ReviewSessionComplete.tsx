@@ -1,67 +1,72 @@
-import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
-import { ChevronLeftIcon } from "../../ui/ChevronLeftIcon"
-import { useSync } from "../../lib/sync/SyncContext"
-import { BUILD_LABEL_LOCAL } from "../../lib/buildInfo"
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
+import { useSync } from '../../lib/sync/SyncContext';
+import { BUILD_LABEL_LOCAL } from '../../lib/buildInfo';
 import {
   clearReviewSessionTimer,
   getReviewedCount,
   getReviewSessionElapsedMs,
-} from "./reviewSessionTimer"
+} from './reviewSessionTimer';
 
 const CONFETTI_COLORS = [
-  "var(--blue)",
-  "var(--green)",
-  "var(--pink)",
-  "var(--orange)",
-  "#ffffff",
-]
+  'var(--blue)',
+  'var(--green)',
+  'var(--pink)',
+  'var(--orange)',
+  '#ffffff',
+];
 
-const CONFETTI_PIECE_COUNT = 60
+const CONFETTI_PIECE_COUNT = 60;
 
 type ConfettiPiece = {
-  left: number
-  color: string
-  delay: number
-  duration: number
-  rotate: number
-  width: number
-}
+  left: number;
+  color: string;
+  delay: number;
+  duration: number;
+  rotate: number;
+  width: number;
+};
 
 function useConfettiPieces(): ConfettiPiece[] {
   return useMemo(
     () =>
       Array.from({ length: CONFETTI_PIECE_COUNT }, (): ConfettiPiece => ({
         left: Math.random() * 100,
-        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        color:
+          CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
         delay: Math.random() * 3,
         duration: 3 + Math.random() * 2.5,
         rotate: Math.random() * 360,
         width: 6 + Math.random() * 6,
       })),
     [],
-  )
+  );
 }
 
 type Props = {
   /** Where the back chevron (top left) exits review to. */
-  backTo: string
+  backTo: string;
   /** Deck id, or "all" for the unscoped review — identifies the session timer to read. */
-  scopeKey: string
-  onUndoLastJudgement: () => void
-}
+  scopeKey: string;
+  onUndoLastJudgement: () => void;
+};
 
-export function ReviewSessionComplete({ backTo, scopeKey, onUndoLastJudgement }: Props) {
-  const pieces = useConfettiPieces()
-  const { syncEditsNow } = useSync()
+export function ReviewSessionComplete({
+  backTo,
+  scopeKey,
+  onUndoLastJudgement,
+}: Props) {
+  const pieces = useConfettiPieces();
+  const { syncEditsNow } = useSync();
   // Frozen at the moment this screen first appears, so a later undo (which
   // resumes the timer and can change the stored values) doesn't retroactively
   // alter what's already been shown for this appearance of the screen.
   const [{ elapsedMs, reviewedCount }] = useState(() => ({
     elapsedMs: getReviewSessionElapsedMs(scopeKey),
     reviewedCount: getReviewedCount(scopeKey),
-  }))
-  const elapsedMinutes = Math.round(elapsedMs / 60_000)
+  }));
+  const elapsedMinutes = Math.round(elapsedMs / 60_000);
 
   // Reaching this screen means judgements are sitting locally, pending sync
   // — push them once automatically so a second device doesn't need the user
@@ -71,8 +76,8 @@ export function ReviewSessionComplete({ backTo, scopeKey, onUndoLastJudgement }:
   // the button) — no full two-way sync here, since that's what caused the
   // freezes when this was tried before.
   useEffect(() => {
-    syncEditsNow().catch(() => {})
-  }, [syncEditsNow])
+    syncEditsNow().catch(() => {});
+  }, [syncEditsNow]);
 
   return (
     <div className="page review review-complete">
@@ -85,8 +90,7 @@ export function ReviewSessionComplete({ backTo, scopeKey, onUndoLastJudgement }:
         >
           <ChevronLeftIcon className="back-chevron" />
         </Link>
-        <div className="review-header-actions">
-        </div>
+        <div className="review-header-actions"></div>
       </header>
 
       <div className="review-complete-body">
@@ -121,7 +125,11 @@ export function ReviewSessionComplete({ backTo, scopeKey, onUndoLastJudgement }:
           >
             ホーム
           </Link>
-          <button type="button" className="btn secondary" onClick={onUndoLastJudgement}>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onUndoLastJudgement}
+          >
             取り消す
           </button>
         </div>
@@ -131,5 +139,5 @@ export function ReviewSessionComplete({ backTo, scopeKey, onUndoLastJudgement }:
         <p className="muted small">{BUILD_LABEL_LOCAL}</p>
       </footer>
     </div>
-  )
+  );
 }

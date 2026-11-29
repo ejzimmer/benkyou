@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from 'react';
 
 const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  );
 }
 
 /**
@@ -15,51 +17,51 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
  * once the panel unmounts.
  */
 export function useFocusTrap<T extends HTMLElement>() {
-  const [el, setEl] = useState<T | null>(null)
-  const previouslyFocused = useRef<HTMLElement | null>(null)
+  const [el, setEl] = useState<T | null>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!el) return
+    if (!el) return;
 
-    previouslyFocused.current = document.activeElement as HTMLElement | null
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
 
-    if (!el.hasAttribute("tabindex")) el.tabIndex = -1
-    const first = focusableElements(el)[0]
-    ;(first ?? el).focus()
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    const first = focusableElements(el)[0];
+    (first ?? el).focus();
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Tab" || !el) return
+      if (e.key !== 'Tab' || !el) return;
 
-      const focusables = focusableElements(el)
+      const focusables = focusableElements(el);
       if (focusables.length === 0) {
-        e.preventDefault()
-        el.focus()
-        return
+        e.preventDefault();
+        el.focus();
+        return;
       }
 
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      const active = document.activeElement
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
 
       if (e.shiftKey) {
         if (active === first || !el.contains(active)) {
-          e.preventDefault()
-          last.focus()
+          e.preventDefault();
+          last.focus();
         }
       } else {
         if (active === last || !el.contains(active)) {
-          e.preventDefault()
-          first.focus()
+          e.preventDefault();
+          first.focus();
         }
       }
     }
 
-    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener("keydown", onKeyDown)
-      previouslyFocused.current?.focus()
-    }
-  }, [el])
+      document.removeEventListener('keydown', onKeyDown);
+      previouslyFocused.current?.focus();
+    };
+  }, [el]);
 
-  return setEl
+  return setEl;
 }

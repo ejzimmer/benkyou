@@ -1,9 +1,9 @@
-const DEFAULT_MS = 120_000
+const DEFAULT_MS = 120_000;
 
 export class StorageOperationTimeoutError extends Error {
   constructor(label: string, ms: number) {
-    super(`${label} timed out after ${ms}ms`)
-    this.name = "StorageOperationTimeoutError"
+    super(`${label} timed out after ${ms}ms`);
+    this.name = 'StorageOperationTimeoutError';
   }
 }
 
@@ -14,16 +14,16 @@ export function withStorageTimeout<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new StorageOperationTimeoutError(label, ms))
-    }, ms)
+      reject(new StorageOperationTimeoutError(label, ms));
+    }, ms);
     fn()
       .then((value) => {
-        clearTimeout(timer)
-        resolve(value)
+        clearTimeout(timer);
+        resolve(value);
       })
       .catch((e) => {
-        clearTimeout(timer)
-        reject(e)
-      })
-  })
+        clearTimeout(timer);
+        reject(e);
+      });
+  });
 }

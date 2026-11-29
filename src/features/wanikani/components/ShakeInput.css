@@ -24,7 +24,8 @@
   }
 
   input:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--type-colour, var(--radical)) 35%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--type-colour, var(--radical)) 35%, transparent);
   }
 
   input.error {

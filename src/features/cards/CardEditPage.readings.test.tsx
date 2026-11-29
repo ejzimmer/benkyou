@@ -1,27 +1,27 @@
-import type React from "react"
-import { describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Route, Routes } from "react-router-dom"
-import { AuthProvider } from "../../lib/auth/AuthContext"
-import { SyncProvider } from "../../lib/sync/SyncContext"
-import { CardEditPage } from "./CardEditPage"
+import type React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '../../lib/auth/AuthContext';
+import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardEditPage } from './CardEditPage';
 
-vi.mock("../../lib/firebase", () => ({
+vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
   getFirestoreDb: () => null,
   isFirebaseConfigured: () => false,
-}))
+}));
 
-vi.mock("../../lib/sync/firestoreSync", () => ({
+vi.mock('../../lib/sync/firestoreSync', () => ({
   upsertDeckRemote: vi.fn(),
   upsertCardRemote: vi.fn(),
   upsertSchedulingRemote: vi.fn(),
-}))
+}));
 
 function wrap(ui: React.JSX.Element) {
   return (
-    <MemoryRouter initialEntries={["/decks/d1/cards/new?vocab=0"]}>
+    <MemoryRouter initialEntries={['/decks/d1/cards/new?vocab=0']}>
       <AuthProvider>
         <SyncProvider>
           <Routes>
@@ -30,45 +30,48 @@ function wrap(ui: React.JSX.Element) {
         </SyncProvider>
       </AuthProvider>
     </MemoryRouter>
-  )
+  );
 }
 
-describe("CardEditPage grammar furigana draft", () => {
+describe('CardEditPage grammar furigana draft', () => {
   it("keeps textarea content while typing before '=' appears", async () => {
-    const user = userEvent.setup()
-    render(wrap(<CardEditPage />))
+    const user = userEvent.setup();
+    render(wrap(<CardEditPage />));
 
-    const ta = screen.getByRole("textbox", { name: /^ふりがな$/ })
-    await user.type(ta, "私")
-    expect(ta).toHaveValue("私")
-    await user.type(ta, "=")
-    expect(ta).toHaveValue("私=")
-    await user.type(ta, "わたし")
-    expect(ta).toHaveValue("私=わたし")
-  })
-})
+    const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
+    await user.type(ta, '私');
+    expect(ta).toHaveValue('私');
+    await user.type(ta, '=');
+    expect(ta).toHaveValue('私=');
+    await user.type(ta, 'わたし');
+    expect(ta).toHaveValue('私=わたし');
+  });
+});
 
-describe("CardEditPage vocabulary furigana draft", () => {
-  it("accepts per-word readings for example sentences", async () => {
-    const user = userEvent.setup()
+describe('CardEditPage vocabulary furigana draft', () => {
+  it('accepts per-word readings for example sentences', async () => {
+    const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={["/decks/d1/cards/new"]}>
+      <MemoryRouter initialEntries={['/decks/d1/cards/new']}>
         <AuthProvider>
           <SyncProvider>
             <Routes>
-              <Route path="/decks/:deckId/cards/new" element={<CardEditPage />} />
+              <Route
+                path="/decks/:deckId/cards/new"
+                element={<CardEditPage />}
+              />
             </Routes>
           </SyncProvider>
         </AuthProvider>
       </MemoryRouter>,
-    )
+    );
 
-    const ta = screen.getByRole("textbox", { name: /^ふりがな$/ })
-    await user.type(ta, "大好き")
-    expect(ta).toHaveValue("大好き")
-    await user.type(ta, "=")
-    expect(ta).toHaveValue("大好き=")
-    await user.type(ta, "だいすき")
-    expect(ta).toHaveValue("大好き=だいすき")
-  })
-})
+    const ta = screen.getByRole('textbox', { name: /^ふりがな$/ });
+    await user.type(ta, '大好き');
+    expect(ta).toHaveValue('大好き');
+    await user.type(ta, '=');
+    expect(ta).toHaveValue('大好き=');
+    await user.type(ta, 'だいすき');
+    expect(ta).toHaveValue('大好き=だいすき');
+  });
+});

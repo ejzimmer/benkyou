@@ -19,10 +19,10 @@
  * that raced ahead of an in-flight `deleteDeck()` on a slower device.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("firebase/firestore", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/firestore', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
@@ -34,59 +34,61 @@ vi.mock("firebase/firestore", async () => {
     setDoc: mod.fakeSetDoc,
     deleteDoc: mod.fakeDeleteDoc,
     writeBatch: mod.fakeWriteBatch,
-  }
-})
+  };
+});
 
-vi.mock("firebase/storage", async () => {
-  const mod = await import("../../test/fakeFirebase")
+vi.mock('firebase/storage', async () => {
+  const mod = await import('../../test/fakeFirebase');
   return {
     ref: mod.fakeRef,
     uploadBytes: mod.fakeUploadBytes,
     getBlob: mod.fakeGetBlob,
     getBytes: mod.fakeGetBytes,
     deleteObject: mod.fakeDeleteObject,
-  }
-})
+  };
+});
 
-vi.mock("../firebase", () => {
-  const sentinelFs = { __fakeFirestore: true }
-  const sentinelStorage = { __fakeStorage: true }
+vi.mock('../firebase', () => {
+  const sentinelFs = { __fakeFirestore: true };
+  const sentinelStorage = { __fakeStorage: true };
   return {
     isFirebaseConfigured: () => true,
     getFirebaseApp: () => ({}),
     getFirestoreDb: () => sentinelFs,
     getFirebaseStorage: () => sentinelStorage,
     warmFirebaseClients: () => {},
-  }
-})
+  };
+});
 
-import { db } from "../db/schema"
-import { resetDatabase } from "../../test/db"
-import { getFakeBackend, resetFakeBackend } from "../../test/fakeFirebase"
-import { getFirebaseStorage, getFirestoreDb } from "../firebase"
-import { applyBulkImport } from "../../services/bulkImport"
-import { recordTombstone } from "./tombstones"
-import { runFullSync, writeLastSyncedAt } from "./runSync"
-import { emptyFsrs, serializeFsrs } from "../srs/schedule"
-import type { BulkImportPayload } from "../import/types"
+import { db } from '../db/schema';
+import { resetDatabase } from '../../test/db';
+import { getFakeBackend, resetFakeBackend } from '../../test/fakeFirebase';
+import { getFirebaseStorage, getFirestoreDb } from '../firebase';
+import { applyBulkImport } from '../../services/bulkImport';
+import { recordTombstone } from './tombstones';
+import { runFullSync, writeLastSyncedAt } from './runSync';
+import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import type { BulkImportPayload } from '../import/types';
 
-const FAKE_USER = { uid: "race-uid" } as unknown as import("firebase/auth").User
+const FAKE_USER = {
+  uid: 'race-uid',
+} as unknown as import('firebase/auth').User;
 
 function twoDeckPayload(): BulkImportPayload {
-  const now = Date.now()
-  const fsrsCard = emptyFsrs()
+  const now = Date.now();
+  const fsrsCard = emptyFsrs();
   return {
-    deck: { id: "deck-AAA", name: "Decoy deck", updatedAt: now },
+    deck: { id: 'deck-AAA', name: 'Decoy deck', updatedAt: now },
     cards: [
       {
-        id: "card-X",
-        deckId: "deck-X",
-        kind: "vocabulary",
+        id: 'card-X',
+        deckId: 'deck-X',
+        kind: 'vocabulary',
         updatedAt: now,
         content: {
-          wordJa: "猫",
-          reading: "ねこ",
-          definitionsEn: ["cat"],
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
           images: [],
           exampleSentences: [],
         },
@@ -94,42 +96,55 @@ function twoDeckPayload(): BulkImportPayload {
     ],
     scheduling: [
       {
-        id: "card-X:vocab_oral_en",
-        cardId: "card-X",
-        modeId: "vocab_oral_en",
+        id: 'card-X:vocab_oral_en',
+        cardId: 'card-X',
+        modeId: 'vocab_oral_en',
         fsrs: serializeFsrs(fsrsCard),
         due: fsrsCard.due.getTime(),
         updatedAt: now,
       },
     ],
     media: [],
-  }
+  };
 }
 
 function editRemoteDeck(uid: string, id: string, patch: object): void {
-  const coll = getFakeBackend().firestore.docs.get(`users/${uid}/decks`)
-  const current = coll?.get(id)
-  coll?.set(id, { ...(current as object), ...patch })
+  const coll = getFakeBackend().firestore.docs.get(`users/${uid}/decks`);
+  const current = coll?.get(id);
+  coll?.set(id, { ...(current as object), ...patch });
 }
 
-describe("race: sync resurrects a deck mid-delete", () => {
+describe('race: sync resurrects a deck mid-delete', () => {
   beforeEach(async () => {
-    resetFakeBackend()
-    await resetDatabase()
-  })
+    resetFakeBackend();
+    await resetDatabase();
+  });
 
-  it("does not resurrect the deck if deleteDeck races between the up-front snapshot and the loop reaching it", async () => {
-    const fs = getFirestoreDb()!
-    const storage = getFirebaseStorage()!
+  it('does not resurrect the deck if deleteDeck races between the up-front snapshot and the loop reaching it', async () => {
+    const fs = getFirestoreDb()!;
+    const storage = getFirebaseStorage()!;
 
-    await applyBulkImport(twoDeckPayload(), FAKE_USER)
+    await applyBulkImport(twoDeckPayload(), FAKE_USER);
     // deck-X isn't part of the bulk-import payload's own deck (that's
     // deck-AAA) — add it directly so both decks exist locally and remotely.
-    await db.decks.put({ id: "deck-X", name: "Test deck", updatedAt: Date.now() })
-    editRemoteDeck(FAKE_USER.uid, "deck-X", { id: "deck-X", name: "Test deck", updatedAt: Date.now() })
+    await db.decks.put({
+      id: 'deck-X',
+      name: 'Test deck',
+      updatedAt: Date.now(),
+    });
+    editRemoteDeck(FAKE_USER.uid, 'deck-X', {
+      id: 'deck-X',
+      name: 'Test deck',
+      updatedAt: Date.now(),
+    });
 
-    writeLastSyncedAt(Date.now())
-    await runFullSync({ fs, storage, uid: FAKE_USER.uid, onConflict: async () => "local" })
+    writeLastSyncedAt(Date.now());
+    await runFullSync({
+      fs,
+      storage,
+      uid: FAKE_USER.uid,
+      onConflict: async () => 'local',
+    });
 
     // Another device's edit to both decks, newer than lastSyncedAt — forces
     // collectEntityConflicts to attempt a real write via putIfNotStale for
@@ -138,14 +153,14 @@ describe("race: sync resurrects a deck mid-delete", () => {
     // is what makes deck-X's own iteration actually reach putIfNotStale
     // (otherwise "unchanged" would skip it before any write is attempted,
     // regardless of whether the race is properly guarded against).
-    editRemoteDeck(FAKE_USER.uid, "deck-AAA", {
-      name: "Decoy deck (renamed remotely)",
+    editRemoteDeck(FAKE_USER.uid, 'deck-AAA', {
+      name: 'Decoy deck (renamed remotely)',
       updatedAt: Date.now() + 500,
-    })
-    editRemoteDeck(FAKE_USER.uid, "deck-X", {
-      name: "Test deck (renamed remotely)",
+    });
+    editRemoteDeck(FAKE_USER.uid, 'deck-X', {
+      name: 'Test deck (renamed remotely)',
       updatedAt: Date.now() + 500,
-    })
+    });
 
     // putIfNotStale calls db.decks.get(local.id) to read the live row
     // immediately before writing, inside its own Dexie transaction scoped
@@ -157,33 +172,38 @@ describe("race: sync resurrects a deck mid-delete", () => {
     // which also touches reviewEvents/media) so it stays within that same
     // transaction's table scope, matching what deleteDeck does to the
     // tables this test actually cares about.
-    const originalGet = db.decks.get.bind(db.decks)
-    let deleteTriggered = false
+    const originalGet = db.decks.get.bind(db.decks);
+    let deleteTriggered = false;
     const spy = vi
-      .spyOn(db.decks, "get")
+      .spyOn(db.decks, 'get')
       // @ts-expect-error -- overload signatures don't unify with a single mock impl
       .mockImplementation(async (key: string) => {
-        if (key === "deck-AAA" && !deleteTriggered) {
-          deleteTriggered = true
-          await recordTombstone("card", "card-X")
-          await recordTombstone("scheduling", "card-X:vocab_oral_en")
-          await recordTombstone("deck", "deck-X")
-          await db.cards.delete("card-X")
-          await db.scheduling.delete("card-X:vocab_oral_en")
-          await db.decks.delete("deck-X")
+        if (key === 'deck-AAA' && !deleteTriggered) {
+          deleteTriggered = true;
+          await recordTombstone('card', 'card-X');
+          await recordTombstone('scheduling', 'card-X:vocab_oral_en');
+          await recordTombstone('deck', 'deck-X');
+          await db.cards.delete('card-X');
+          await db.scheduling.delete('card-X:vocab_oral_en');
+          await db.decks.delete('deck-X');
         }
-        return originalGet(key)
-      })
+        return originalGet(key);
+      });
 
-    await runFullSync({ fs, storage, uid: FAKE_USER.uid, onConflict: async () => "local" })
+    await runFullSync({
+      fs,
+      storage,
+      uid: FAKE_USER.uid,
+      onConflict: async () => 'local',
+    });
 
     // Sanity check this test actually landed the race where it's supposed
     // to (mockRestore() below clears call history, so this must run first).
-    expect(spy).toHaveBeenCalledWith("deck-AAA")
+    expect(spy).toHaveBeenCalledWith('deck-AAA');
 
-    spy.mockRestore()
+    spy.mockRestore();
 
-    expect(await db.decks.get("deck-X")).toBeUndefined()
-    expect(await db.cards.get("card-X")).toBeUndefined()
-  })
-})
+    expect(await db.decks.get('deck-X')).toBeUndefined();
+    expect(await db.cards.get('card-X')).toBeUndefined();
+  });
+});

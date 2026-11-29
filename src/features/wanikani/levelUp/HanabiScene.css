@@ -1,14 +1,14 @@
 @scope (.hanabi-scene) {
   :scope {
-    --sky: #1D1F3A;
-    --sky-low: #3A2E52;
-    --bark: #3B2A26;
-    --petal: #F6C1D0;
-    --petal-centre: #D9607F;
-    --gold: #F2C14E;
-    --pink: #F08BB0;
-    --white: #FFF6E8;
-    --ground: #241B2E;
+    --sky: #1d1f3a;
+    --sky-low: #3a2e52;
+    --bark: #3b2a26;
+    --petal: #f6c1d0;
+    --petal-centre: #d9607f;
+    --gold: #f2c14e;
+    --pink: #f08bb0;
+    --white: #fff6e8;
+    --ground: #241b2e;
 
     position: absolute;
     inset: 0;

@@ -1,14 +1,14 @@
-import type { ReactNode } from 'react'
-import type { WaniKaniClient } from '../api/client'
-import type { ContextSentence, Reading, Resource, Subject } from '../api/types'
-import { MarkedUpText } from '../components/MarkedUpText'
-import { SubjectCharacters } from '../components/SubjectCharacters'
-import { Synonyms } from './Synonyms'
+import type { ReactNode } from 'react';
+import type { WaniKaniClient } from '../api/client';
+import type { ContextSentence, Reading, Resource, Subject } from '../api/types';
+import { MarkedUpText } from '../components/MarkedUpText';
+import { SubjectCharacters } from '../components/SubjectCharacters';
+import { Synonyms } from './Synonyms';
 
 interface Props {
-  subject: Resource<Subject>
-  subjectsById: ReadonlyMap<number, Resource<Subject>>
-  client: WaniKaniClient
+  subject: Resource<Subject>;
+  subjectsById: ReadonlyMap<number, Resource<Subject>>;
+  client: WaniKaniClient;
 }
 
 const READING_TYPES = [
@@ -16,10 +16,16 @@ const READING_TYPES = [
   { type: 'kunyomi', name: 'Kun’yomi', isNameShown: true },
   { type: 'nanori', name: 'Nanori', isNameShown: true },
   { type: undefined, name: 'Readings', isNameShown: false },
-] as const
+] as const;
 
-export function LessonPage({ subject: { id: subjectId, data: subject }, subjectsById, client }: Props) {
-  const componentSubjects = (subject.component_subject_ids ?? []).flatMap((id) => subjectsById.get(id) ?? [])
+export function LessonPage({
+  subject: { id: subjectId, data: subject },
+  subjectsById,
+  client,
+}: Props) {
+  const componentSubjects = (subject.component_subject_ids ?? []).flatMap(
+    (id) => subjectsById.get(id) ?? [],
+  );
 
   return (
     <article className="lesson-page">
@@ -36,7 +42,9 @@ export function LessonPage({ subject: { id: subjectId, data: subject }, subjects
       {subject.readings && subject.readings.length > 0 && (
         <LessonSection title="Reading">
           <Readings readings={subject.readings} />
-          {subject.reading_mnemonic && <MarkedUpText text={subject.reading_mnemonic} />}
+          {subject.reading_mnemonic && (
+            <MarkedUpText text={subject.reading_mnemonic} />
+          )}
         </LessonSection>
       )}
 
@@ -52,27 +60,39 @@ export function LessonPage({ subject: { id: subjectId, data: subject }, subjects
         </LessonSection>
       )}
     </article>
-  )
+  );
 }
 
-function LessonSection({ title, children }: { title: string; children: ReactNode }) {
+function LessonSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <section>
       <h2>{title}</h2>
       {children}
     </section>
-  )
+  );
 }
 
 function Meanings({ subject }: { subject: Subject }) {
-  const [primary, ...others] = subject.meanings.filter((meaning) => meaning.accepted_answer)
+  const [primary, ...others] = subject.meanings.filter(
+    (meaning) => meaning.accepted_answer,
+  );
 
   return (
     <p className="answers">
       {primary?.meaning}
-      {others.length > 0 && <span className="alternatives">{others.map((other) => other.meaning).join(', ')}</span>}
+      {others.length > 0 && (
+        <span className="alternatives">
+          {others.map((other) => other.meaning).join(', ')}
+        </span>
+      )}
     </p>
-  )
+  );
 }
 
 function Readings({ readings }: { readings: readonly Reading[] }) {
@@ -80,16 +100,21 @@ function Readings({ readings }: { readings: readonly Reading[] }) {
     name,
     isNameShown,
     readings: readings.filter((reading) => reading.type === type),
-  })).filter((group) => group.readings.length > 0)
+  })).filter((group) => group.readings.length > 0);
 
   return (
     <dl className="readings">
       {groups.map((group) => (
         <div key={group.name}>
-          <dt className={group.isNameShown ? undefined : 'visually-hidden'}>{group.name}</dt>
+          <dt className={group.isNameShown ? undefined : 'visually-hidden'}>
+            {group.name}
+          </dt>
           <dd lang="ja">
             {group.readings.map((reading) => (
-              <span key={reading.reading} className={reading.accepted_answer ? 'accepted' : undefined}>
+              <span
+                key={reading.reading}
+                className={reading.accepted_answer ? 'accepted' : undefined}
+              >
                 {reading.reading}
               </span>
             ))}
@@ -97,23 +122,33 @@ function Readings({ readings }: { readings: readonly Reading[] }) {
         </div>
       ))}
     </dl>
-  )
+  );
 }
 
-function ComponentSubjects({ subjects }: { subjects: readonly Resource<Subject>[] }) {
+function ComponentSubjects({
+  subjects,
+}: {
+  subjects: readonly Resource<Subject>[];
+}) {
   return (
     <ul className="component-subjects">
       {subjects.map((subject) => (
         <li key={subject.id} data-type={subject.object}>
-          <span lang="ja"><SubjectCharacters subject={subject.data} /></span>
+          <span lang="ja">
+            <SubjectCharacters subject={subject.data} />
+          </span>
           {subject.data.meanings.find((meaning) => meaning.primary)?.meaning}
         </li>
       ))}
     </ul>
-  )
+  );
 }
 
-function ContextSentences({ sentences }: { sentences: readonly ContextSentence[] }) {
+function ContextSentences({
+  sentences,
+}: {
+  sentences: readonly ContextSentence[];
+}) {
   return (
     <ul className="sentences">
       {sentences.map((sentence) => (
@@ -123,5 +158,5 @@ function ContextSentences({ sentences }: { sentences: readonly ContextSentence[]
         </li>
       ))}
     </ul>
-  )
+  );
 }

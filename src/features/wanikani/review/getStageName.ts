@@ -9,8 +9,8 @@ const STAGE_NAMES = [
   'Master',
   'Enlightened',
   'Burned',
-]
+];
 
 export function getStageName(stage: number) {
-  return STAGE_NAMES[stage] ?? `Stage ${stage}`
+  return STAGE_NAMES[stage] ?? `Stage ${stage}`;
 }

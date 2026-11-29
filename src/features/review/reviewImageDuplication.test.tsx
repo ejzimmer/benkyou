@@ -14,32 +14,32 @@
  * media id appears exactly once on the page.
  */
 
-import { describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
-import { ReviewSessionAnswerPanel } from "./ReviewSessionAnswerPanel"
-import { ReviewSessionPromptBody } from "./ReviewSessionPromptBody"
-import type { DueItem } from "../../services/review"
-import type { ReviewModeId } from "../../domain/types"
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
+import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
+import type { DueItem } from '../../services/review';
+import type { ReviewModeId } from '../../domain/types';
 
-vi.mock("../../ui/CardImage", () => ({
+vi.mock('../../ui/CardImage', () => ({
   CardImage: ({ mediaId }: { mediaId: string }) => (
     <div data-testid="card-image" data-mediaid={mediaId}>
       {mediaId}
     </div>
   ),
-}))
+}));
 
 function vocabItem(modeId: ReviewModeId, images: string[]): DueItem {
   return {
     card: {
-      id: "card-1",
-      deckId: "deck-1",
-      kind: "vocabulary",
+      id: 'card-1',
+      deckId: 'deck-1',
+      kind: 'vocabulary',
       updatedAt: 0,
       content: {
-        wordJa: "鳥",
-        reading: "とり",
-        definitionsEn: ["bird"],
+        wordJa: '鳥',
+        reading: 'とり',
+        definitionsEn: ['bird'],
         images,
         exampleSentences: [],
       },
@@ -47,21 +47,21 @@ function vocabItem(modeId: ReviewModeId, images: string[]): DueItem {
     modeId,
     due: 0,
     isLeech: false,
-  }
+  };
 }
 
 function grammarItem(modeId: ReviewModeId, images: string[]): DueItem {
   return {
     card: {
-      id: "card-2",
-      deckId: "deck-1",
-      kind: "grammar",
+      id: 'card-2',
+      deckId: 'deck-1',
+      kind: 'grammar',
       updatedAt: 0,
       content: {
-        sentenceWithGap: "私は___です",
-        gapMarker: "___",
-        construction: "学生",
-        translationEn: "I am a student",
+        sentenceWithGap: '私は___です',
+        gapMarker: '___',
+        construction: '学生',
+        translationEn: 'I am a student',
         readings: {},
         images,
       },
@@ -69,7 +69,7 @@ function grammarItem(modeId: ReviewModeId, images: string[]): DueItem {
     modeId,
     due: 0,
     isLeech: false,
-  }
+  };
 }
 
 function renderBoth(item: DueItem) {
@@ -93,32 +93,32 @@ function renderBoth(item: DueItem) {
         onUndoAnswer={vi.fn()}
       />
     </>,
-  )
+  );
 }
 
-describe("review screen image rendering — no duplicate <CardImage>", () => {
+describe('review screen image rendering — no duplicate <CardImage>', () => {
   for (const modeId of [
-    "vocab_oral_en",
-    "vocab_type_reading",
-    "vocab_type_word_from_clue",
+    'vocab_oral_en',
+    'vocab_type_reading',
+    'vocab_type_word_from_clue',
   ] as ReviewModeId[]) {
     it(`renders each image id once for vocab mode ${modeId}`, () => {
-      renderBoth(vocabItem(modeId, ["img-a", "img-b"]))
-      const allImages = screen.queryAllByTestId("card-image")
-      const ids = allImages.map((el) => el.getAttribute("data-mediaid"))
-      expect(ids.sort()).toEqual(["img-a", "img-b"])
-    })
+      renderBoth(vocabItem(modeId, ['img-a', 'img-b']));
+      const allImages = screen.queryAllByTestId('card-image');
+      const ids = allImages.map((el) => el.getAttribute('data-mediaid'));
+      expect(ids.sort()).toEqual(['img-a', 'img-b']);
+    });
   }
 
   for (const modeId of [
-    "grammar_type_construction",
-    "grammar_oral_meaning",
+    'grammar_type_construction',
+    'grammar_oral_meaning',
   ] as ReviewModeId[]) {
     it(`renders each image id once for grammar mode ${modeId}`, () => {
-      renderBoth(grammarItem(modeId, ["img-x"]))
-      const allImages = screen.queryAllByTestId("card-image")
-      const ids = allImages.map((el) => el.getAttribute("data-mediaid"))
-      expect(ids).toEqual(["img-x"])
-    })
+      renderBoth(grammarItem(modeId, ['img-x']));
+      const allImages = screen.queryAllByTestId('card-image');
+      const ids = allImages.map((el) => el.getAttribute('data-mediaid'));
+      expect(ids).toEqual(['img-x']);
+    });
   }
-})
+});

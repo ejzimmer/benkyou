@@ -110,7 +110,12 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(closest-side, hsl(199 80% 80% / 0.9), transparent) no-repeat;
+    background: radial-gradient(
+        closest-side,
+        hsl(199 80% 80% / 0.9),
+        transparent
+      )
+      no-repeat;
     background-size: 28px 28px;
     background-position-y: center;
     animation: review-forecast-sweep 1.8s ease-in-out infinite;

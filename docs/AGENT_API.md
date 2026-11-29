@@ -84,13 +84,13 @@ Errors are `{ "error": "..." }` with a non-2xx status (400 bad input, 401 unauth
 
 Set these as **Netlify site environment variables** (Site configuration → Environment variables) — not in `.env.local`, which is only for the client's `VITE_*` keys.
 
-| Variable | Where to get it |
-|---|---|
-| `AGENT_API_TOKEN` | Any long random string you generate yourself (e.g. `openssl rand -hex 32`). Give this to the AI agent as its bearer token. |
-| `AGENT_FIREBASE_UID` | Your Firebase Auth uid — [Authentication → Users](https://console.firebase.google.com/project/benkyou-c1a8b/authentication/users) in the console, or the `users/{uid}` segment of any doc path under [Firestore data](https://console.firebase.google.com/project/benkyou-c1a8b/firestore/data). |
-| `FIREBASE_PROJECT_ID` | `benkyou-c1a8b` |
-| `FIREBASE_CLIENT_EMAIL` | From a service account key — Project settings → **Service accounts** → **Generate new private key**. |
-| `FIREBASE_PRIVATE_KEY` | Same downloaded JSON's `private_key` field, pasted as-is (Netlify's UI accepts embedded newlines; if yours strips them, escape them as `\n` — the function un-escapes on load). |
+| Variable                | Where to get it                                                                                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AGENT_API_TOKEN`       | Any long random string you generate yourself (e.g. `openssl rand -hex 32`). Give this to the AI agent as its bearer token.                                                                                                                                                                       |
+| `AGENT_FIREBASE_UID`    | Your Firebase Auth uid — [Authentication → Users](https://console.firebase.google.com/project/benkyou-c1a8b/authentication/users) in the console, or the `users/{uid}` segment of any doc path under [Firestore data](https://console.firebase.google.com/project/benkyou-c1a8b/firestore/data). |
+| `FIREBASE_PROJECT_ID`   | `benkyou-c1a8b`                                                                                                                                                                                                                                                                                  |
+| `FIREBASE_CLIENT_EMAIL` | From a service account key — Project settings → **Service accounts** → **Generate new private key**.                                                                                                                                                                                             |
+| `FIREBASE_PRIVATE_KEY`  | Same downloaded JSON's `private_key` field, pasted as-is (Netlify's UI accepts embedded newlines; if yours strips them, escape them as `\n` — the function un-escapes on load).                                                                                                                  |
 
 Deploy (or `netlify dev` locally with the same vars in a `.env` file) after setting these — functions are picked up from `netlify/functions` per `netlify.toml`.
 

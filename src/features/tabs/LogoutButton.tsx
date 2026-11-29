@@ -1,11 +1,11 @@
-import { useRef } from "react"
-import { LogoutIcon } from "../../ui/LogoutIcon"
-import { LogoutDialog } from "./LogoutDialog"
-import { useLogOut } from "./useLogOut"
+import { useRef } from 'react';
+import { LogoutIcon } from '../../ui/LogoutIcon';
+import { LogoutDialog } from './LogoutDialog';
+import { useLogOut } from './useLogOut';
 
 export function LogoutButton() {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const logOut = useLogOut()
+  const dialog = useRef<HTMLDialogElement>(null);
+  const logOut = useLogOut();
 
   return (
     <>
@@ -24,5 +24,5 @@ export function LogoutButton() {
         onCancel={() => dialog.current?.close()}
       />
     </>
-  )
+  );
 }

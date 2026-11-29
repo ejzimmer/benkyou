@@ -1,6 +1,6 @@
-import { containsKanji, extractKanji } from "./vocabularyContent"
+import { containsKanji, extractKanji } from './vocabularyContent';
 
-export type ReadingSegment = { text: string; reading?: string }
+export type ReadingSegment = { text: string; reading?: string };
 
 /**
  * Split `text` against a phrase→reading map using greedy longest-match — the
@@ -13,26 +13,26 @@ export function segmentText(
 ): ReadingSegment[] {
   const keys = Object.keys(readings)
     .filter((k) => k.trim() && readings[k]?.trim())
-    .sort((a, b) => b.length - a.length)
-  const segments: ReadingSegment[] = []
-  let i = 0
+    .sort((a, b) => b.length - a.length);
+  const segments: ReadingSegment[] = [];
+  let i = 0;
   while (i < text.length) {
-    const key = keys.find((k) => text.slice(i, i + k.length) === k)
+    const key = keys.find((k) => text.slice(i, i + k.length) === k);
     if (key) {
-      segments.push({ text: key, reading: readings[key] })
-      i += key.length
+      segments.push({ text: key, reading: readings[key] });
+      i += key.length;
     } else {
       // A whole code point, not one UTF-16 unit: a non-BMP kanji (𠮟 of
       // 𠮟責, U+20B9F) is a surrogate pair, and split down the middle it
       // becomes two segments that are each half a character — unrenderable
       // as furigana, and invisible to the `containsKanji` guard below, which
       // would let an unread 𠮟 pass as part of a reading.
-      const ch = String.fromCodePoint(text.codePointAt(i)!)
-      segments.push({ text: ch })
-      i += ch.length
+      const ch = String.fromCodePoint(text.codePointAt(i)!);
+      segments.push({ text: ch });
+      i += ch.length;
     }
   }
-  return segments
+  return segments;
 }
 
 /**
@@ -47,8 +47,8 @@ export function annotatedSegments(
   text: string,
   readings: Record<string, string>,
 ): ReadingSegment[] | undefined {
-  const segments = segmentText(text, readings)
-  return segments.some((s) => s.reading?.trim()) ? segments : undefined
+  const segments = segmentText(text, readings);
+  return segments.some((s) => s.reading?.trim()) ? segments : undefined;
 }
 
 /**
@@ -62,11 +62,11 @@ export function annotatedSegments(
 export function joinSegmentReadings(
   segments: ReadingSegment[] | undefined,
 ): string | undefined {
-  if (!segments?.some((s) => s.reading?.trim())) return undefined
+  if (!segments?.some((s) => s.reading?.trim())) return undefined;
   if (segments.some((s) => !s.reading?.trim() && containsKanji(s.text))) {
-    return undefined
+    return undefined;
   }
-  return segments.map((s) => s.reading?.trim() || s.text).join("")
+  return segments.map((s) => s.reading?.trim() || s.text).join('');
 }
 
 /**
@@ -89,13 +89,13 @@ export function furiganaSegments(
   readings: Record<string, string> | undefined,
   reading: string | undefined,
 ): ReadingSegment[] | undefined {
-  const segments = readings ? annotatedSegments(text, readings) : undefined
-  if (!segments) return undefined
-  if (joinSegmentReadings(segments)) return segments
-  return reading?.trim() ? undefined : segments
+  const segments = readings ? annotatedSegments(text, readings) : undefined;
+  if (!segments) return undefined;
+  if (joinSegmentReadings(segments)) return segments;
+  return reading?.trim() ? undefined : segments;
 }
 
-export type LabeledReading = { label: string; reading: string }
+export type LabeledReading = { label: string; reading: string };
 
 /**
  * Strip a label's trailing non-kanji suffix (okurigana) from both the label
@@ -105,52 +105,56 @@ export type LabeledReading = { label: string; reading: string }
  * suffix (e.g. 結論/けつろん, a pure kanji run).
  */
 export function kanjiOnlyEntry(label: string, reading: string): LabeledReading {
-  let end = label.length
-  while (end > 0 && !containsKanji(label[end - 1]!)) end--
-  if (end === 0 || end === label.length) return { label, reading }
-  const suffixLen = label.length - end
+  let end = label.length;
+  while (end > 0 && !containsKanji(label[end - 1]!)) end--;
+  if (end === 0 || end === label.length) return { label, reading };
+  const suffixLen = label.length - end;
   // A `reading` shorter than the suffix (e.g. still mid-typed) can't be
   // stripped meaningfully — `slice`'s negative-end wraparound would return a
   // garbled partial string rather than an empty one, so bail out unstripped.
-  if (suffixLen >= reading.length) return { label: label.slice(0, end), reading }
-  return { label: label.slice(0, end), reading: reading.slice(0, reading.length - suffixLen) }
+  if (suffixLen >= reading.length)
+    return { label: label.slice(0, end), reading };
+  return {
+    label: label.slice(0, end),
+    reading: reading.slice(0, reading.length - suffixLen),
+  };
 }
 
 /** Derive a kanji-only furigana map from a list of tested word/reading pairs. */
 export function deriveFurigana(
   parts: LabeledReading[],
 ): Record<string, string> {
-  const result: Record<string, string> = {}
+  const result: Record<string, string> = {};
   for (const { label, reading } of parts) {
-    if (!label.trim() || !reading.trim()) continue
-    const entry = kanjiOnlyEntry(label, reading)
-    result[entry.label] = entry.reading
+    if (!label.trim() || !reading.trim()) continue;
+    const entry = kanjiOnlyEntry(label, reading);
+    result[entry.label] = entry.reading;
   }
-  return result
+  return result;
 }
 
 /** Separator between a phrase key and its reading: ASCII "=" or fullwidth "＝". */
-const KEY_VALUE_SEPARATOR = /[=＝]/
+const KEY_VALUE_SEPARATOR = /[=＝]/;
 
 /** Serialize a phrase→reading map for a card editor (one `key=value` per line). */
 export function readingsMapToText(readings: Record<string, string>): string {
   return Object.entries(readings)
     .filter(([k]) => k.trim().length > 0)
     .map(([k, v]) => `${k}=${v}`)
-    .join("\n")
+    .join('\n');
 }
 
 /** Parse completed `phrase=reading` (or `phrase＝reading`) lines; lines without a separator are ignored (draft lines live only in textarea state). */
 export function parseReadingsMapText(text: string): Record<string, string> {
-  const readings: Record<string, string> = {}
-  for (const line of text.split("\n")) {
-    const match = KEY_VALUE_SEPARATOR.exec(line)
-    if (!match) continue
-    const k = line.slice(0, match.index).trim()
-    if (!k) continue
-    readings[k] = line.slice(match.index + 1).trim()
+  const readings: Record<string, string> = {};
+  for (const line of text.split('\n')) {
+    const match = KEY_VALUE_SEPARATOR.exec(line);
+    if (!match) continue;
+    const k = line.slice(0, match.index).trim();
+    if (!k) continue;
+    readings[k] = line.slice(match.index + 1).trim();
   }
-  return readings
+  return readings;
 }
 
 /**
@@ -166,20 +170,20 @@ export function addMissingKanjiLines(
   sourceTexts: string[],
 ): string {
   const existingKeys = furiganaText
-    .split("\n")
+    .split('\n')
     .map((line) => {
-      const match = KEY_VALUE_SEPARATOR.exec(line)
-      return match ? line.slice(0, match.index).trim() : ""
+      const match = KEY_VALUE_SEPARATOR.exec(line);
+      return match ? line.slice(0, match.index).trim() : '';
     })
-    .filter((key) => key.length > 0)
+    .filter((key) => key.length > 0);
 
   const missing = extractKanji(sourceTexts).filter(
     (kanji) => !existingKeys.some((key) => key.includes(kanji)),
-  )
-  if (missing.length === 0) return furiganaText
+  );
+  if (missing.length === 0) return furiganaText;
 
-  const newLines = missing.map((kanji) => `${kanji}=`).join("\n")
-  return furiganaText.trim() ? `${furiganaText}\n${newLines}` : newLines
+  const newLines = missing.map((kanji) => `${kanji}=`).join('\n');
+  return furiganaText.trim() ? `${furiganaText}\n${newLines}` : newLines;
 }
 
 /**
@@ -192,7 +196,7 @@ export function withWordReadingFallback(
   reading: string | undefined,
 ): Record<string, string> {
   if (reading?.trim() && !readings[word]) {
-    return { ...readings, [word]: reading }
+    return { ...readings, [word]: reading };
   }
-  return { ...readings }
+  return { ...readings };
 }

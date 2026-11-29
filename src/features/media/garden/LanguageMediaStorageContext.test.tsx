@@ -34,9 +34,7 @@ const createLanguageMediaStorage = (storage: Partial<ContextType> = {}) =>
 const storeMedia = (
   mediaByYear: Record<number, Record<string, LanguageMedia>>,
 ) =>
-  vi
-    .fn()
-    .mockReturnValue({ value: mediaByYear, loading: false, synced: true });
+  vi.fn().mockReturnValue({ value: mediaByYear, loading: false, synced: true });
 
 const NOW = '2026-10-02T20:40:00Z';
 
@@ -62,9 +60,9 @@ const lupin: TvSeries = {
 
 describe('LanguageMediaStorageContext', () => {
   beforeEach(() => {
-    vi
-      .spyOn(Temporal.Now, 'instant')
-      .mockReturnValue(Temporal.Instant.from(NOW));
+    vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
+      Temporal.Instant.from(NOW),
+    );
   });
 
   afterEach(() => {
