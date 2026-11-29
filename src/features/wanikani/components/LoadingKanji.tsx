@@ -1,4 +1,4 @@
-import { type Stroke, WritingStrokes } from './WritingStrokes'
+import { type Stroke, WritingStrokes } from '../../../ui/WritingStrokes'
 
 // 永 ("eternity"), the classic brush-practice character: its five strokes
 // cover the basic stroke types. Drawn in stroke order.

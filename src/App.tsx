@@ -5,6 +5,8 @@ import { useEffect } from "react"
 import { TabBar } from "./features/tabs/TabBar"
 import { WaniKaniTab } from "./features/wanikani/WaniKaniTab"
 import { MediaTab } from "./features/media/MediaTab"
+import { LoadingScreen } from "./ui/LoadingScreen"
+import { DueCardCountProvider } from "./features/collection/DueCardCountProvider"
 
 export function App() {
   const { loading } = useAuth()
@@ -31,12 +33,10 @@ export function App() {
   }, [])
 
   return (
-    <>
+    <DueCardCountProvider>
       <TabBar />
       {loading ? (
-        <div className="page centred">
-          <p>読み込み中</p>
-        </div>
+        <LoadingScreen />
       ) : (
         <Routes>
           <Route path="/" element={<MediaTab />} />
@@ -45,6 +45,6 @@ export function App() {
           <Route path="*" element={<CardsTab />} />
         </Routes>
       )}
-    </>
+    </DueCardCountProvider>
   )
 }

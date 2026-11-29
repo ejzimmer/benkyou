@@ -1,0 +1,14 @@
+@scope (.hexagon-gem) {
+  .shimmer {
+    animation: hexagon-gem-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes hexagon-gem-shimmer {
+  from {
+    transform: translateX(-40px) skewX(-20deg);
+  }
+  to {
+    transform: translateX(120px) skewX(-20deg);
+  }
+}

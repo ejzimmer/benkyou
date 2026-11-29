@@ -65,7 +65,6 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   max-width: 1100px;
 }
 
-.page.centred,
 .centred {
   display: grid;
   place-items: center;

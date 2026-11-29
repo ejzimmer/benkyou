@@ -10,7 +10,7 @@ import { SearchIcon } from "../../ui/SearchIcon"
 import { SrsStageDiagram } from "../../ui/SrsStageDiagram"
 import { NextReviewBar } from "../../ui/NextReviewBar"
 import { LeechBadge } from "../../ui/LeechBadge"
-import { useDueCardCount } from "./useDueCardCount"
+import { ReviewButton } from "./ReviewButton"
 import { BUILD_LABEL_LOCAL } from "../../lib/buildInfo"
 
 /** Home page: every card in one collection, shown on a scrolling reel. */
@@ -48,8 +48,6 @@ export function CollectionPage() {
     return ids
   }, [schedulingRows])
 
-  const dueCount = useDueCardCount()
-
   const filtered = useMemo(() => {
     const list = cards ?? []
     if (!q.trim()) return list
@@ -72,15 +70,7 @@ export function CollectionPage() {
             <Link to="/cards/new" className="btn secondary">
               カードを作る
             </Link>
-            {dueCount > 0 ? (
-              <Link to="/review" className="btn primary">
-                {dueCount}枚を復習する
-              </Link>
-            ) : (
-              <button type="button" className="btn primary" disabled>
-                復習するカードはありません
-              </button>
-            )}
+            <ReviewButton />
           </div>
 
           <div className="reel-machine">

@@ -51,6 +51,7 @@ import { ConfirmModal } from "../../ui/ConfirmModal"
 import { PageHeading } from "../../ui/PageHeading"
 import { LabeledToggle } from "../../ui/LabeledToggle"
 import { Switch } from "../../ui/Switch"
+import { LoadingScreen } from "../../ui/LoadingScreen"
 import {
   addMissingKanjiLines,
   parseReadingsMapText,
@@ -559,7 +560,7 @@ export function CardEditPage() {
     void addImageFiles(files)
   }
 
-  if (loading) return <div className="page">読み込み中</div>
+  if (loading) return <LoadingScreen />
 
   return (
     <div className="page">

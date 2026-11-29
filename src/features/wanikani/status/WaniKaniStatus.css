@@ -102,6 +102,29 @@
     }
   }
 
+  .loading-ring {
+    transform-origin: center;
+    animation: wanikani-ring-spin 1.6s linear infinite;
+
+    &.radical {
+      animation-duration: 2.4s;
+    }
+  }
+
+  .loading-arc {
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+
+  .vial-glow {
+    animation: wanikani-vial-glow 2.4s ease-in-out infinite;
+  }
+
+  .level-gem-cluster.loading {
+    animation: wanikani-gems-shimmer 2s ease-in-out infinite;
+    animation-delay: calc(var(--level) * 40ms);
+  }
+
   .gem-defs {
     position: absolute;
     width: 0;
@@ -144,5 +167,30 @@
   }
   66% {
     transform: translateX(calc(var(--drift) * -1));
+  }
+}
+
+@keyframes wanikani-ring-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes wanikani-vial-glow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--rise));
+  }
+}
+
+@keyframes wanikani-gems-shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
   }
 }
