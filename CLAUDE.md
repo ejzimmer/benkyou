@@ -14,6 +14,8 @@ npm run dev            # Vite dev server, http://localhost:5173
 npm test                # vitest run — full suite
 npm run build           # tsc --noEmit && vite build (output: build/)
 npm run preview         # preview the production build
+npm run format          # Prettier: rewrite every file in place
+npm run format:check    # Prettier: fail if anything isn't formatted
 ```
 
 Single test file or name:
@@ -23,7 +25,7 @@ npx vitest run src/features/review/ReviewSessionPage.test.tsx
 npx vitest run -t "blocks submitting a reading answer"
 ```
 
-There is no ESLint config or `lint` script despite `eslint` being a devDependency — type checking (`tsc --noEmit`) is the only static check, and runs as part of `npm run build`.
+There is no ESLint config or `lint` script despite `eslint` being a devDependency. Type checking (`tsc --noEmit`, part of `npm run build`) and Prettier (`npm run format:check`, config in `.prettierrc.json`) are the static checks; run both before pushing.
 
 Requires Node **26+** (`engines` in `package.json`; `.nvmrc`/`.node-version` pin it), which has `Temporal` built in. Use npm (`package-lock.json`), not yarn.
 
