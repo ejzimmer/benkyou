@@ -95,231 +95,231 @@ async function seedOralOnlyCard(wordJa: string, definition: string) {
   return card;
 }
 
-describe('duplicate indicator on the review screen', () => {
+describe('the duplicate badge on the review screen', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     await resetDatabase();
   });
 
-  it('shows nothing when the card under review has no duplicates', async () => {
-    await seedCard('猫', 'ねこ');
+  describe('when the card has no duplicates', () => {
+    it('shows no duplicate badge', async () => {
+      await seedCard('猫', 'ねこ');
 
-    renderReview();
+      renderReview();
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /答えを見る/ })).toBeEnabled();
-    });
-    expect(
-      screen.queryByRole('button', { name: /重複/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('flags a duplicate and lists it without leaving the session', async () => {
-    const card = await seedCard('猫', 'ねこ');
-    await db.cards.put({
-      id: 'other-card',
-      deckId: card.deckId,
-      kind: 'vocabulary',
-      content: {
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['cat (a second card for the same word)'],
-        images: [],
-        exampleSentences: [],
-      },
-      updatedAt: Date.now(),
-    });
-
-    const user = userEvent.setup();
-    renderReview();
-
-    const badge = await screen.findByRole('button', {
-      name: '重複の可能性があるカードが1枚あります',
-    });
-    await user.click(badge);
-
-    const dialog = await screen.findByRole('dialog');
-    expect(
-      within(dialog).getByRole('link', { name: '猫' }),
-    ).toBeInTheDocument();
-    // The same 同じ/違う switch as on the edit page.
-    expect(
-      within(dialog).getByRole('radio', { name: '同じ' }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('radio', { name: '違う' }),
-    ).toBeInTheDocument();
-
-    // The session is still underneath, uninterrupted.
-    expect(
-      screen.getByRole('button', { name: /答えを見る/ }),
-    ).toBeInTheDocument();
-  });
-
-  it('stops flagging a pair once it is marked as not a duplicate', async () => {
-    const card = await seedCard('猫', 'ねこ');
-    await db.cards.put({
-      id: 'other-card',
-      deckId: card.deckId,
-      kind: 'vocabulary',
-      content: {
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['a cat, on a second card'],
-        images: [],
-        exampleSentences: [],
-      },
-      updatedAt: Date.now(),
-    });
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('radio', { name: '違う' }));
-    await user.click(within(dialog).getByRole('button', { name: '保存' }));
-
-    // The badge goes away, and the verdict is recorded on both cards so the
-    // other one stops flagging this pair too.
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: /答えを見る/ }),
+        ).toBeEnabled();
+      });
       expect(
         screen.queryByRole('button', { name: /重複の可能性/ }),
       ).not.toBeInTheDocument();
     });
-    expect((await db.cards.get(card.id))?.notDuplicateOf).toEqual([
-      'other-card',
-    ]);
-    expect((await db.cards.get('other-card'))?.notDuplicateOf).toEqual([
-      card.id,
-    ]);
   });
 
-  it('merges a card picked as 同じ into the one under review', async () => {
-    const card = await seedCard('猫', 'ねこ');
-    await db.cards.put({
-      id: 'other-card',
-      deckId: card.deckId,
-      kind: 'vocabulary',
-      content: {
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['a cat, on a second card'],
-        images: [],
-        exampleSentences: [],
-      },
-      updatedAt: Date.now(),
+  describe('when the card has a duplicate', () => {
+    it('flags it and lists it without leaving the session', async () => {
+      const card = await seedCard('猫', 'ねこ');
+      await db.cards.put({
+        id: 'other-card',
+        deckId: card.deckId,
+        kind: 'vocabulary',
+        content: {
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat (a second card for the same word)'],
+          images: [],
+          exampleSentences: [],
+        },
+        updatedAt: Date.now(),
+      });
+
+      const user = userEvent.setup();
+      renderReview();
+
+      const badge = await screen.findByRole('button', {
+        name: '重複の可能性があるカードが1枚あります',
+      });
+      await user.click(badge);
+
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).getByRole('link', { name: '猫' }),
+      ).toBeInTheDocument();
+      // The same 同じ/違う switch as on the edit page.
+      expect(
+        within(dialog).getByRole('radio', { name: '同じ' }),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('radio', { name: '違う' }),
+      ).toBeInTheDocument();
+
+      // The session is still underneath, uninterrupted.
+      expect(
+        screen.getByRole('button', { name: /答えを見る/ }),
+      ).toBeInTheDocument();
     });
 
-    const user = userEvent.setup();
-    renderReview();
+    it('opens the modal from the keyboard', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await db.cards.put({
+        id: 'other-card',
+        deckId: card.deckId,
+        kind: 'vocabulary',
+        content: {
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['a cat, on a second card'],
+          images: [],
+          exampleSentences: [],
+        },
+        updatedAt: Date.now(),
+      });
 
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('radio', { name: '同じ' }));
-    await user.click(within(dialog).getByRole('button', { name: '保存' }));
+      const user = userEvent.setup();
+      renderReview();
 
-    await waitFor(async () => {
-      expect(await db.cards.get('other-card')).toBeUndefined();
-    });
-    const merged = await db.cards.get(card.id);
-    expect(
-      merged?.kind === 'vocabulary' && merged.content.definitionsEn,
-    ).toEqual(['a cat, on a second card']);
-    // Nothing left to flag, and the session carries on with the same card.
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-    expect(
-      screen.queryByRole('button', { name: /重複の可能性/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /答えを見る/ }),
-    ).toBeInTheDocument();
-  });
+      const badge = await screen.findByRole('button', { name: /重複の可能性/ });
+      badge.focus();
+      await user.keyboard('{Enter}');
 
-  it('does not let Enter on a modal button fall through and reveal the answer', async () => {
-    const card = await seedCard('猫', 'ねこ');
-    await db.cards.put({
-      id: 'other-card',
-      deckId: card.deckId,
-      kind: 'vocabulary',
-      content: {
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['a cat, on a second card'],
-        images: [],
-        exampleSentences: [],
-      },
-      updatedAt: Date.now(),
+      // The badge activated rather than the window-level Enter handler
+      // swallowing it and revealing the answer instead.
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /^正解$/ }),
+      ).not.toBeInTheDocument();
     });
 
-    const user = userEvent.setup();
-    renderReview();
+    it('keeps Enter on a modal button from revealing the answer', async () => {
+      const card = await seedCard('猫', 'ねこ');
+      await db.cards.put({
+        id: 'other-card',
+        deckId: card.deckId,
+        kind: 'vocabulary',
+        content: {
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['a cat, on a second card'],
+          images: [],
+          exampleSentences: [],
+        },
+        updatedAt: Date.now(),
+      });
 
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('radio', { name: '違う' }));
-    within(dialog).getByRole('button', { name: '保存' }).focus();
-    await user.keyboard('{Enter}');
+      const user = userEvent.setup();
+      renderReview();
 
-    // The button activated, and the session behind the modal stayed on the
-    // prompt rather than revealing the answer with nothing typed.
-    await waitFor(async () => {
+      await user.click(
+        await screen.findByRole('button', { name: /重複の可能性/ }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: '違う' }));
+      within(dialog).getByRole('button', { name: '保存' }).focus();
+      await user.keyboard('{Enter}');
+
+      // The button activated, and the session behind the modal stayed on the
+      // prompt rather than revealing the answer with nothing typed.
+      await waitFor(async () => {
+        expect((await db.cards.get(card.id))?.notDuplicateOf).toEqual([
+          'other-card',
+        ]);
+      });
+      expect(
+        screen.queryByRole('button', { name: /^正解$/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('stops flagging the pair once it is marked 違う', async () => {
+      const card = await seedCard('猫', 'ねこ');
+      await db.cards.put({
+        id: 'other-card',
+        deckId: card.deckId,
+        kind: 'vocabulary',
+        content: {
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['a cat, on a second card'],
+          images: [],
+          exampleSentences: [],
+        },
+        updatedAt: Date.now(),
+      });
+
+      const user = userEvent.setup();
+      renderReview();
+
+      const badge = await screen.findByRole('button', { name: /重複の可能性/ });
+      await user.click(badge);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: '違う' }));
+      await user.click(within(dialog).getByRole('button', { name: '保存' }));
+
+      // The verdict is recorded on both cards so the other one stops flagging
+      // this pair too.
+      await waitFor(() => {
+        expect(badge).not.toBeInTheDocument();
+      });
       expect((await db.cards.get(card.id))?.notDuplicateOf).toEqual([
         'other-card',
       ]);
-    });
-    expect(
-      screen.queryByRole('button', { name: /^正解$/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('opens the modal when the badge is reached by keyboard', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await db.cards.put({
-      id: 'other-card',
-      deckId: card.deckId,
-      kind: 'vocabulary',
-      content: {
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['a cat, on a second card'],
-        images: [],
-        exampleSentences: [],
-      },
-      updatedAt: Date.now(),
+      expect((await db.cards.get('other-card'))?.notDuplicateOf).toEqual([
+        card.id,
+      ]);
     });
 
-    const user = userEvent.setup();
-    renderReview();
+    it('merges a card marked 同じ into the one under review', async () => {
+      const card = await seedCard('猫', 'ねこ');
+      await db.cards.put({
+        id: 'other-card',
+        deckId: card.deckId,
+        kind: 'vocabulary',
+        content: {
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['a cat, on a second card'],
+          images: [],
+          exampleSentences: [],
+        },
+        updatedAt: Date.now(),
+      });
 
-    const badge = await screen.findByRole('button', { name: /重複の可能性/ });
-    badge.focus();
-    await user.keyboard('{Enter}');
+      const user = userEvent.setup();
+      renderReview();
 
-    // The badge activated rather than the window-level Enter handler
-    // swallowing it and revealing the answer instead.
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /^正解$/ }),
-    ).not.toBeInTheDocument();
+      const badge = await screen.findByRole('button', { name: /重複の可能性/ });
+      await user.click(badge);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: '同じ' }));
+      await user.click(within(dialog).getByRole('button', { name: '保存' }));
+
+      await waitFor(async () => {
+        expect(await db.cards.get('other-card')).toBeUndefined();
+      });
+      const merged = await db.cards.get(card.id);
+      expect(
+        merged?.kind === 'vocabulary' && merged.content.definitionsEn,
+      ).toEqual(['a cat, on a second card']);
+      // Nothing left to flag, and the session carries on with the same card.
+      await waitFor(() => {
+        expect(dialog).not.toBeInTheDocument();
+      });
+      expect(badge).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /答えを見る/ }),
+      ).toBeInTheDocument();
+    });
   });
 });
 
-describe('Enter still reveals the answer in oral modes', () => {
+describe('pressing Enter in an oral mode', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     await resetDatabase();
   });
 
-  it('reveals on Enter with nothing focused', async () => {
+  it('reveals the answer with nothing focused', async () => {
     await seedOralOnlyCard('猫', 'cat');
 
     const user = userEvent.setup();
@@ -337,7 +337,7 @@ describe('Enter still reveals the answer in oral modes', () => {
     ).toBeInTheDocument();
   });
 
-  it('reveals on Enter with the reveal button focused', async () => {
+  it('reveals the answer with the reveal button focused', async () => {
     await seedOralOnlyCard('猫', 'cat');
 
     const user = userEvent.setup();
@@ -354,7 +354,7 @@ describe('Enter still reveals the answer in oral modes', () => {
   });
 });
 
-describe('the duplicate modal does not disturb the session', () => {
+describe('the duplicate modal on the review screen', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     await resetDatabase();
@@ -376,182 +376,197 @@ describe('the duplicate modal does not disturb the session', () => {
     });
   }
 
-  it('returns focus to the typing input after closing', async () => {
-    const card = await seedReadingOnlyCard('猫', 'ねこ');
-    await addDuplicateOf(card);
+  describe('after closing it', () => {
+    it('returns focus to the typing input', async () => {
+      const card = await seedReadingOnlyCard('猫', 'ねこ');
+      await addDuplicateOf(card);
 
-    const user = userEvent.setup();
-    renderReview();
+      const user = userEvent.setup();
+      renderReview();
 
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
+      await user.click(
+        await screen.findByRole('button', { name: /重複の可能性/ }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
 
-    // Not the badge the focus trap would otherwise restore to, where typing
-    // would go nowhere and Enter would just re-open the modal.
-    const input = screen.getByRole('textbox');
-    await waitFor(() => expect(input).toHaveFocus());
-    await user.keyboard('ねこ{Enter}');
-    expect(
-      await screen.findByRole('button', { name: /^正解$/ }),
-    ).toBeInTheDocument();
-  });
-
-  it('returns focus to the reveal button after closing in an oral mode', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /答えを見る/ })).toHaveFocus();
-    });
-    await user.keyboard('{Enter}');
-    expect(
-      await screen.findByRole('button', { name: /^正解$/ }),
-    ).toBeInTheDocument();
-  });
-
-  it('does not charge time spent in the modal to the answer latency', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '閉じる',
-      }),
-    );
-    await user.click(await screen.findByRole('button', { name: /答えを見る/ }));
-    await user.click(await screen.findByRole('button', { name: /^正解$/ }));
-
-    // Timing is discarded rather than counting the detour as thinking time,
-    // which would drag the FSRS grade down.
-    await waitFor(async () => {
-      const events = await db.reviewEvents
-        .where('cardId')
-        .equals(card.id)
-        .toArray();
-      expect(events).toHaveLength(1);
-      expect(events[0].responseMs).toBeNull();
-    });
-  });
-
-  it('leaves an opened hint disclosure open across the modal', async () => {
-    const card = await seedReadingOnlyCard('猫', 'ねこ', {
-      definitionsEn: ['cat'],
-      exampleSentences: ['猫がいます'],
-    });
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    const toggle = await screen.findByRole('button', { name: /表示$/ });
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
-    await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '閉じる',
-      }),
-    );
-
-    // Restoring focus must not restart the prompt — the hints the user just
-    // opened stay open.
-    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
-    expect(screen.getByRole('button', { name: /表示$/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-  });
-
-  it('returns focus to the grading controls when closed after the answer is revealed', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(await screen.findByRole('button', { name: /答えを見る/ }));
-    const correct = await screen.findByRole('button', { name: /^正解$/ });
-
-    await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '閉じる',
-      }),
-    );
-
-    // Not left on the badge, where Enter would just re-open the modal.
-    await waitFor(() => expect(correct).toHaveFocus());
-  });
-
-  it('returns focus to the grading controls even when dismissing removed the badge', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(await screen.findByRole('button', { name: /答えを見る/ }));
-    const correct = await screen.findByRole('button', { name: /^正解$/ });
-
-    await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('radio', { name: '違う' }));
-    await user.click(within(dialog).getByRole('button', { name: '保存' }));
-
-    // The badge is gone, so the focus trap has nothing to restore to.
-    await waitFor(() => {
+      // Not the badge the focus trap would otherwise restore to, where typing
+      // would go nowhere and Enter would just re-open the modal.
+      const input = screen.getByRole('textbox');
+      await waitFor(() => expect(input).toHaveFocus());
+      await user.keyboard('ねこ{Enter}');
       expect(
-        screen.queryByRole('button', { name: /重複の可能性/ }),
+        await screen.findByRole('button', { name: /^正解$/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('returns focus to the reveal button in an oral mode', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      await user.click(
+        await screen.findByRole('button', { name: /重複の可能性/ }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: /答えを見る/ }),
+        ).toHaveFocus();
+      });
+      await user.keyboard('{Enter}');
+      expect(
+        await screen.findByRole('button', { name: /^正解$/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('returns focus to the grading controls once the answer is revealed', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      await user.click(
+        await screen.findByRole('button', { name: /答えを見る/ }),
+      );
+      const correct = await screen.findByRole('button', { name: /^正解$/ });
+
+      await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: '閉じる',
+        }),
+      );
+
+      // Not left on the badge, where Enter would just re-open the modal.
+      await waitFor(() => expect(correct).toHaveFocus());
+    });
+
+    it('returns focus to the grading controls when marking 違う removed the badge', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      await user.click(
+        await screen.findByRole('button', { name: /答えを見る/ }),
+      );
+      const correct = await screen.findByRole('button', { name: /^正解$/ });
+
+      const badge = screen.getByRole('button', { name: /重複の可能性/ });
+      await user.click(badge);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: '違う' }));
+      await user.click(within(dialog).getByRole('button', { name: '保存' }));
+
+      // The badge is gone, so the focus trap has nothing to restore to.
+      await waitFor(() => {
+        expect(badge).not.toBeInTheDocument();
+      });
+      await waitFor(() => expect(correct).toHaveFocus());
+    });
+
+    it('leaves an opened hint disclosure open', async () => {
+      const card = await seedReadingOnlyCard('猫', 'ねこ', {
+        definitionsEn: ['cat'],
+        exampleSentences: ['猫がいます'],
+      });
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      const toggle = await screen.findByRole('button', { name: /表示$/ });
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: '閉じる',
+        }),
+      );
+
+      // Restoring focus must not restart the prompt — the hints the user just
+      // opened stay open.
+      await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
+      expect(screen.getByRole('button', { name: /表示$/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+    });
+  });
+
+  describe('while it is open', () => {
+    it('leaves the time out of the answer latency', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      await user.click(
+        await screen.findByRole('button', { name: /重複の可能性/ }),
+      );
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: '閉じる',
+        }),
+      );
+      await user.click(
+        await screen.findByRole('button', { name: /答えを見る/ }),
+      );
+      await user.click(await screen.findByRole('button', { name: /^正解$/ }));
+
+      // Timing is discarded rather than counting the detour as thinking time,
+      // which would drag the FSRS grade down.
+      await waitFor(async () => {
+        const events = await db.reviewEvents
+          .where('cardId')
+          .equals(card.id)
+          .toArray();
+        expect(events).toHaveLength(1);
+        expect(events[0].responseMs).toBeNull();
+      });
+    });
+  });
+
+  describe('after a failed save', () => {
+    it('reopens without the old error', async () => {
+      const card = await seedOralOnlyCard('猫', 'cat');
+      await addDuplicateOf(card);
+
+      const user = userEvent.setup();
+      renderReview();
+
+      await user.click(
+        await screen.findByRole('button', { name: /重複の可能性/ }),
+      );
+      const dialog = await screen.findByRole('dialog');
+
+      // Make the dismissal write fail once, so the modal shows an error.
+      const put = vi
+        .spyOn(db.cards, 'put')
+        .mockRejectedValueOnce(new Error('書き込み失敗'));
+      await user.click(within(dialog).getByRole('radio', { name: '違う' }));
+      await user.click(within(dialog).getByRole('button', { name: '保存' }));
+      expect(
+        await within(dialog).findByText('書き込み失敗'),
+      ).toBeInTheDocument();
+      put.mockRestore();
+
+      await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
+      await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
+
+      expect(
+        within(await screen.findByRole('dialog')).queryByText('書き込み失敗'),
       ).not.toBeInTheDocument();
     });
-    await waitFor(() => expect(correct).toHaveFocus());
-  });
-
-  it('does not reopen onto a failure from an earlier visit', async () => {
-    const card = await seedOralOnlyCard('猫', 'cat');
-    await addDuplicateOf(card);
-
-    const user = userEvent.setup();
-    renderReview();
-
-    await user.click(
-      await screen.findByRole('button', { name: /重複の可能性/ }),
-    );
-    const dialog = await screen.findByRole('dialog');
-
-    // Make the dismissal write fail once, so the modal shows an error.
-    const put = vi
-      .spyOn(db.cards, 'put')
-      .mockRejectedValueOnce(new Error('書き込み失敗'));
-    await user.click(within(dialog).getByRole('radio', { name: '違う' }));
-    await user.click(within(dialog).getByRole('button', { name: '保存' }));
-    expect(await within(dialog).findByText('書き込み失敗')).toBeInTheDocument();
-    put.mockRestore();
-
-    await user.click(within(dialog).getByRole('button', { name: '閉じる' }));
-    await user.click(screen.getByRole('button', { name: /重複の可能性/ }));
-
-    expect(
-      within(await screen.findByRole('dialog')).queryByText('書き込み失敗'),
-    ).not.toBeInTheDocument();
   });
 });

@@ -96,13 +96,13 @@ function renderBoth(item: DueItem) {
   );
 }
 
-describe('review screen image rendering — no duplicate <CardImage>', () => {
+describe('images on the review screen', () => {
   for (const modeId of [
     'vocab_oral_en',
     'vocab_type_reading',
     'vocab_type_word_from_clue',
   ] as ReviewModeId[]) {
-    it(`renders each image id once for vocab mode ${modeId}`, () => {
+    it(`shows each image once for a word card in ${modeId}`, () => {
       renderBoth(vocabItem(modeId, ['img-a', 'img-b']));
       const allImages = screen.queryAllByTestId('card-image');
       const ids = allImages.map((el) => el.getAttribute('data-mediaid'));
@@ -114,7 +114,7 @@ describe('review screen image rendering — no duplicate <CardImage>', () => {
     'grammar_type_construction',
     'grammar_oral_meaning',
   ] as ReviewModeId[]) {
-    it(`renders each image id once for grammar mode ${modeId}`, () => {
+    it(`shows each image once for a gap card in ${modeId}`, () => {
       renderBoth(grammarItem(modeId, ['img-x']));
       const allImages = screen.queryAllByTestId('card-image');
       const ids = allImages.map((el) => el.getAttribute('data-mediaid'));
