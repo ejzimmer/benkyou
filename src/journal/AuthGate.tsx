@@ -2,7 +2,7 @@ import { FirebaseError } from 'firebase/app';
 import { Auth, onAuthStateChanged } from 'firebase/auth';
 import { ReactNode, useEffect, useState } from 'react';
 
-import { Loading } from './loading';
+import { LoadingScreen } from '../ui/LoadingScreen';
 import './AuthGate.css';
 
 const CANCELLED_LOG_IN_CODES = [
@@ -41,11 +41,7 @@ export function AuthGate({ auth, logIn, children }: AuthGateProps) {
   };
 
   if (isLoading) {
-    return (
-      <div className="auth-gate-loading">
-        <Loading />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!isLoggedIn) {

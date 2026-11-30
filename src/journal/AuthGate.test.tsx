@@ -7,7 +7,6 @@ import { AuthGate } from './AuthGate';
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(),
 }));
-vi.mock('./loading', () => ({ Loading: () => null }));
 
 const mockOnAuthStateChanged = onAuthStateChanged as Mock;
 const auth = {} as Auth;
