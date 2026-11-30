@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { formatBuildLabel } from './buildInfo';
+import { formatDateTimeJa } from './formatDate';
 
 describe('formatBuildLabel', () => {
-  it("passes through non-date labels like 'dev'", () => {
+  it("returns a label that isn't a date, like 'dev', as it is", () => {
     expect(formatBuildLabel('dev')).toBe('dev');
   });
 
-  it('reformats an ISO build label (away from the raw UTC string)', () => {
+  it('formats an ISO build time as a local date and time', () => {
     const iso = '2026-06-29T01:38:36.000Z';
-    const formatted = formatBuildLabel(iso);
-    expect(formatted).not.toBe(iso);
-    // It represents the same instant.
-    expect(new Date(iso).getTime()).toBe(
-      Date.parse('2026-06-29T01:38:36.000Z'),
-    );
-    expect(formatted.length).toBeGreaterThan(0);
+
+    expect(formatBuildLabel(iso)).toBe(formatDateTimeJa(Date.parse(iso)));
   });
 });

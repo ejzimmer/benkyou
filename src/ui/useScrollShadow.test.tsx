@@ -14,9 +14,8 @@ function TestBox() {
   );
 }
 
-// Mirrors the review page: a single long-lived component instance that
-// renders a "loading" placeholder first, with the ref'd element only
-// appearing once loading finishes — never remounting the component itself.
+// Renders a placeholder first and the ref'd element only after a click,
+// without remounting, like the review page does while its queue loads.
 function LoadsThenShowsBox() {
   const [loaded, setLoaded] = useState(false);
   const ref = useScrollShadow<HTMLDivElement>();
@@ -54,138 +53,120 @@ function mockScrollMetrics(
   el.dispatchEvent(new Event('scroll'));
 }
 
-describe('useScrollShadow', () => {
-  it("applies no shadow when the content doesn't overflow", () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    mockScrollMetrics(box, {
-      scrollTop: 0,
-      scrollHeight: 100,
-      clientHeight: 100,
-    });
-    expect(box.style.boxShadow).toBe('');
-  });
-
-  function shadowCount(shadow: string): number {
-    return (shadow.match(/inset/g) ?? []).length;
+/** Which edges of `el` currently show an inset scroll shadow. */
+function shadowedEdges(el: HTMLElement): string[] {
+  const edges = [];
+  for (const shadow of el.style.boxShadow.split(/,(?![^(]*\))/)) {
+    const match = shadow.trim().match(/^inset (-?[\d.]+)(?:px)? (-?[\d.]+)/);
+    if (!match) continue;
+    const [x, y] = [Number(match[1]), Number(match[2])];
+    if (y > 0) edges.push('top');
+    if (y < 0) edges.push('bottom');
+    if (x > 0) edges.push('left');
+    if (x < 0) edges.push('right');
   }
+  return edges.sort();
+}
 
-  it('shows only a bottom shadow at the top of scrollable content', () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    mockScrollMetrics(box, {
-      scrollTop: 0,
-      scrollHeight: 300,
-      clientHeight: 100,
+function makeScrollable(el: HTMLElement) {
+  Object.defineProperty(el, 'scrollTop', { configurable: true, value: 0 });
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 300 });
+  Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 });
+}
+
+describe('useScrollShadow', () => {
+  describe('on scroll', () => {
+    it("shows no shadow when the content doesn't overflow", () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      mockScrollMetrics(box, {
+        scrollTop: 0,
+        scrollHeight: 100,
+        clientHeight: 100,
+      });
+      expect(shadowedEdges(box)).toEqual([]);
     });
-    expect(box.style.boxShadow).toContain('-8px');
-    expect(shadowCount(box.style.boxShadow)).toBe(1);
+
+    it('shows only a bottom shadow at the top of scrollable content', () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      mockScrollMetrics(box, {
+        scrollTop: 0,
+        scrollHeight: 300,
+        clientHeight: 100,
+      });
+      expect(shadowedEdges(box)).toEqual(['bottom']);
+    });
+
+    it('shows top and bottom shadows part way through', () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      mockScrollMetrics(box, {
+        scrollTop: 100,
+        scrollHeight: 300,
+        clientHeight: 100,
+      });
+      expect(shadowedEdges(box)).toEqual(['bottom', 'top']);
+    });
+
+    it('shows only a top shadow at the bottom of scrollable content', () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      mockScrollMetrics(box, {
+        scrollTop: 200,
+        scrollHeight: 300,
+        clientHeight: 100,
+      });
+      expect(shadowedEdges(box)).toEqual(['top']);
+    });
+
+    it('shows a horizontal shadow independently of vertical state', () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      mockScrollMetrics(box, {
+        scrollTop: 0,
+        scrollHeight: 100,
+        clientHeight: 100,
+        scrollLeft: 0,
+        scrollWidth: 300,
+        clientWidth: 100,
+      });
+      expect(shadowedEdges(box)).toEqual(['right']);
+    });
   });
 
-  it('shows both top and bottom shadows part way through', () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    mockScrollMetrics(box, {
-      scrollTop: 100,
-      scrollHeight: 300,
-      clientHeight: 100,
+  describe('without a scroll event', () => {
+    it("updates when a descendant's class changes", async () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      makeScrollable(box);
+
+      getByTestId('disclosure').className = 'open';
+
+      await waitFor(() => expect(shadowedEdges(box)).toEqual(['bottom']));
     });
-    expect(shadowCount(box.style.boxShadow)).toBe(2);
+
+    it('updates when a CSS transition ends', async () => {
+      const { getByTestId } = render(<TestBox />);
+      const box = getByTestId('box');
+      makeScrollable(box);
+
+      box.dispatchEvent(new Event('transitionend', { bubbles: true }));
+
+      await waitFor(() => expect(shadowedEdges(box)).toEqual(['bottom']));
+    });
   });
 
-  it('shows only a top shadow at the bottom of scrollable content', () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    mockScrollMetrics(box, {
-      scrollTop: 200,
-      scrollHeight: 300,
-      clientHeight: 100,
+  describe('when the element appears after the first render', () => {
+    it('still shows the shadow', async () => {
+      const { getByRole, getByTestId } = render(<LoadsThenShowsBox />);
+      fireEvent.click(getByRole('button', { name: 'finish loading' }));
+
+      const box = getByTestId('box');
+      makeScrollable(box);
+      box.dispatchEvent(new Event('scroll'));
+
+      await waitFor(() => expect(shadowedEdges(box)).toEqual(['bottom']));
     });
-    const shadow = box.style.boxShadow;
-    expect(shadowCount(shadow)).toBe(1);
-    expect(shadow).not.toContain('-8px');
-  });
-
-  it('shows a horizontal shadow independently of vertical state', () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    mockScrollMetrics(box, {
-      scrollTop: 0,
-      scrollHeight: 100,
-      clientHeight: 100,
-      scrollLeft: 0,
-      scrollWidth: 300,
-      clientWidth: 100,
-    });
-    const shadow = box.style.boxShadow;
-    expect(shadowCount(shadow)).toBe(1);
-    expect(shadow).toContain('8px 0');
-  });
-
-  // Mirrors a CSS disclosure (like the review prompt's "show meaning/images"
-  // expander) that grows a container's scrollable content purely via a class
-  // toggle on a descendant, with no nodes added/removed and no scroll event —
-  // the toggle itself is what should be caught, not a following interaction.
-  it("recomputes when a descendant's class changes with no node insertion", async () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    const disclosure = getByTestId('disclosure');
-    Object.defineProperty(box, 'scrollTop', { configurable: true, value: 0 });
-    Object.defineProperty(box, 'scrollHeight', {
-      configurable: true,
-      value: 300,
-    });
-    Object.defineProperty(box, 'clientHeight', {
-      configurable: true,
-      value: 100,
-    });
-
-    disclosure.className = 'open';
-
-    await waitFor(() => expect(box.style.boxShadow).toContain('-8px'));
-  });
-
-  it('recomputes on transitionend, after a CSS transition settles the size', async () => {
-    const { getByTestId } = render(<TestBox />);
-    const box = getByTestId('box');
-    Object.defineProperty(box, 'scrollTop', { configurable: true, value: 0 });
-    Object.defineProperty(box, 'scrollHeight', {
-      configurable: true,
-      value: 300,
-    });
-    Object.defineProperty(box, 'clientHeight', {
-      configurable: true,
-      value: 100,
-    });
-
-    box.dispatchEvent(new Event('transitionend', { bubbles: true }));
-
-    await waitFor(() => expect(box.style.boxShadow).toContain('-8px'));
-  });
-
-  // Reproduces the review page's actual bug: `ReviewSessionPage` renders a
-  // "Loading queue…" placeholder first and only mounts the ref'd content
-  // once loading finishes, all within the same never-remounted component
-  // instance. A `useRef`-backed attach effect only runs once, against
-  // whatever the ref held at that first commit (`null`, since the element
-  // didn't exist yet) — and never revisits it once the real element shows
-  // up, so it silently never gets a scroll listener or shadow at all.
-  it("attaches once the ref'd element appears later in the same component instance", async () => {
-    const { getByRole, getByTestId } = render(<LoadsThenShowsBox />);
-    fireEvent.click(getByRole('button', { name: 'finish loading' }));
-
-    const box = getByTestId('box');
-    Object.defineProperty(box, 'scrollTop', { configurable: true, value: 0 });
-    Object.defineProperty(box, 'scrollHeight', {
-      configurable: true,
-      value: 300,
-    });
-    Object.defineProperty(box, 'clientHeight', {
-      configurable: true,
-      value: 100,
-    });
-    box.dispatchEvent(new Event('scroll'));
-
-    await waitFor(() => expect(box.style.boxShadow).toContain('-8px'));
   });
 });

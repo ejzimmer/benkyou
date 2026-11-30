@@ -17,13 +17,29 @@ describe('yieldToMain', () => {
     expect(schedulerYield).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to setTimeout when scheduler.yield isn't available", async () => {
-    await expect(yieldToMain()).resolves.toBeUndefined();
+  it("waits for a timer when scheduler.yield isn't available", async () => {
+    vi.useFakeTimers();
+    let resolved = false;
+    const pending = yieldToMain().then(() => {
+      resolved = true;
+    });
+
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(resolved).toBe(true);
+    vi.useRealTimers();
   });
 });
 
 describe('yieldPeriodically', () => {
-  it('only yields every chunkSize iterations, not on i === 0', async () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'scheduler');
+  });
+
+  it('yields once every chunkSize iterations, starting after the first chunk', async () => {
     const schedulerYield = vi.fn().mockResolvedValue(undefined);
     (globalThis as { scheduler?: unknown }).scheduler = {
       yield: schedulerYield,
@@ -33,10 +49,6 @@ describe('yieldPeriodically', () => {
       await yieldPeriodically(i, 5);
     }
 
-    // Should yield at i=5 only (i=0 is skipped, i=10 would be next but the
-    // loop stops at 9).
     expect(schedulerYield).toHaveBeenCalledTimes(1);
-
-    Reflect.deleteProperty(globalThis, 'scheduler');
   });
 });

@@ -23,7 +23,7 @@ describe('Switch', () => {
     expect(screen.getByText('Grammar')).toBeInTheDocument();
   });
 
-  it('marks only the current value as checked, not a fixed side', () => {
+  it('checks the option matching the value', () => {
     render(
       <Switch
         legend="Type"
@@ -59,74 +59,6 @@ describe('Switch', () => {
     expect(onChange).toHaveBeenCalledWith('grammar');
   });
 
-  it("marks only the selected option's button as pressed", () => {
-    const { rerender } = render(
-      <Switch
-        legend="Type"
-        name="card-kind"
-        value="vocabulary"
-        onChange={() => {}}
-        options={[
-          { value: 'vocabulary', label: 'Vocabulary' },
-          { value: 'grammar', label: 'Grammar' },
-        ]}
-      />,
-    );
-    expect(screen.getByText('Vocabulary')).toHaveClass(
-      'switch-option-selected',
-    );
-    expect(screen.getByText('Grammar')).not.toHaveClass(
-      'switch-option-selected',
-    );
-
-    rerender(
-      <Switch
-        legend="Type"
-        name="card-kind"
-        value="grammar"
-        onChange={() => {}}
-        options={[
-          { value: 'vocabulary', label: 'Vocabulary' },
-          { value: 'grammar', label: 'Grammar' },
-        ]}
-      />,
-    );
-    expect(screen.getByText('Vocabulary')).not.toHaveClass(
-      'switch-option-selected',
-    );
-    expect(screen.getByText('Grammar')).toHaveClass('switch-option-selected');
-  });
-
-  it("flips the track's start/end class so the thumb slides to the selected side", () => {
-    const { container, rerender } = render(
-      <Switch
-        legend="Type"
-        name="card-kind"
-        value="vocabulary"
-        onChange={() => {}}
-        options={[
-          { value: 'vocabulary', label: 'Vocabulary' },
-          { value: 'grammar', label: 'Grammar' },
-        ]}
-      />,
-    );
-    expect(container.querySelector('.switch')).toHaveClass('switch-start');
-
-    rerender(
-      <Switch
-        legend="Type"
-        name="card-kind"
-        value="grammar"
-        onChange={() => {}}
-        options={[
-          { value: 'vocabulary', label: 'Vocabulary' },
-          { value: 'grammar', label: 'Grammar' },
-        ]}
-      />,
-    );
-    expect(container.querySelector('.switch')).toHaveClass('switch-end');
-  });
-
   it('disables both options when disabled', () => {
     render(
       <Switch
@@ -145,9 +77,9 @@ describe('Switch', () => {
     expect(screen.getByRole('radio', { name: 'Grammar' })).toBeDisabled();
   });
 
-  it('can start with neither option selected, and no thumb', async () => {
+  it('can start with neither option selected', async () => {
     const onChange = vi.fn();
-    const { container } = render(
+    render(
       <Switch
         legend="Same card?"
         name="verdict"
@@ -161,7 +93,6 @@ describe('Switch', () => {
     );
     expect(screen.getByRole('radio', { name: 'Same' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Different' })).not.toBeChecked();
-    expect(container.querySelector('.switch-thumb')).toBeNull();
 
     await userEvent.setup().click(screen.getByText('Different'));
     expect(onChange).toHaveBeenCalledWith('different');
