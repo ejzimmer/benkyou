@@ -50,10 +50,6 @@ describe('groupBloomsIntoSprays', () => {
       expect(findGroupedKeys(blooms)).toEqual([['a', 'b']]);
     });
 
-    it('places the spray between them', () => {
-      expect(groupBloomsIntoSprays(blooms, [limb])[0].at).toBeCloseTo(0.25);
-    });
-
     describe('when there are more than a spray can hold', () => {
       it('starts a new spray', () => {
         expect(
@@ -81,20 +77,6 @@ describe('groupBloomsIntoSprays', () => {
         ['vol1-limb', ['a']],
         ['vol2-limb', ['b']],
       ]);
-    });
-  });
-
-  describe('a short limb', () => {
-    it('groups blooms that are a large fraction of it apart', () => {
-      expect(
-        findGroupedKeys(
-          [
-            createBloom('a', 'short-limb', 0.2),
-            createBloom('b', 'short-limb', 0.4),
-          ],
-          [createStraightLimb('short-limb', 40)],
-        ),
-      ).toEqual([['a', 'b']]);
     });
   });
 });

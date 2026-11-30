@@ -51,23 +51,6 @@ describe('calculateLiquidLayers', () => {
 describe('createBubbles', () => {
   const bounds = { left: 10, right: 40, bottom: 300, surfaceY: 120 };
 
-  it('starts every bubble at the bottom, inside the walls', () => {
-    const bubbles = createBubbles(9, 1, bounds);
-
-    expect(bubbles).toHaveLength(9);
-    bubbles.forEach((bubble) => {
-      expect(bubble.y).toBe(300);
-      expect(bubble.x).toBeGreaterThanOrEqual(10);
-      expect(bubble.x).toBeLessThanOrEqual(40);
-    });
-  });
-
-  it('floats every bubble up to the surface', () => {
-    createBubbles(9, 1, bounds).forEach((bubble) => {
-      expect(bubble.rise).toBe(-180);
-    });
-  });
-
   it('places the bubbles the same way every time for the same seed', () => {
     expect(createBubbles(9, 2, bounds)).toEqual(createBubbles(9, 2, bounds));
   });

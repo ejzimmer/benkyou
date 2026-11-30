@@ -117,7 +117,7 @@ describe('createLocalFirstContext', () => {
     });
   });
 
-  it('setValue stores a bare primitive, not just objects', async () => {
+  it('setValue stores a bare primitive', async () => {
     const context = await setUpContext();
 
     context.setValue('dailyReset', 12345);

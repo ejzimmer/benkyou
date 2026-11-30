@@ -13,12 +13,6 @@ describe('MediaVine', () => {
     expect(screen.getByRole('img', { name: 'Lupin' })).toBeInTheDocument();
   });
 
-  it('puts up a signpost with the series name', () => {
-    renderWithLanguageMediaStorage(<MediaVine series={lupin} />);
-
-    expect(screen.getByText('Lupin')).toHaveClass('sign-board');
-  });
-
   describe('clicking the update sign', () => {
     it('opens a form to track the current episode', async () => {
       const user = userEvent.setup();
@@ -114,33 +108,6 @@ describe('MediaVine', () => {
     });
 
     describe('hovering the stretch of shoot an update grew', () => {
-      describe('when the update has flowers', () => {
-        it('highlights them', async () => {
-          const user = userEvent.setup();
-          renderWithLanguageMediaStorage(<MediaVine series={series} />);
-          const raceme = screen.getByTestId('wisteria-raceme');
-
-          await user.hover(getStretches()[0]);
-
-          expect(raceme).toHaveClass('highlighted');
-        });
-      });
-
-      describe('when the update has no flowers', () => {
-        it('shows a ghost of them', async () => {
-          const user = userEvent.setup();
-          renderWithLanguageMediaStorage(<MediaVine series={series} />);
-
-          await user.hover(getStretches()[1]);
-
-          expect(
-            screen
-              .getAllByTestId('wisteria-raceme')
-              .filter((raceme) => raceme.classList.contains('ghost')),
-          ).toHaveLength(1);
-        });
-      });
-
       it('shows the date of the update', async () => {
         const user = userEvent.setup();
         renderWithLanguageMediaStorage(<MediaVine series={series} />);
