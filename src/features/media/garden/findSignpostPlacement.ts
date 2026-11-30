@@ -4,7 +4,7 @@ export type SignpostPlacement = { side: 'left' | 'right'; offset: number };
 
 const SIGN_HEIGHT = 80;
 const MIN_OFFSET = 16;
-const GAP = 6;
+const OVERLAP = 14;
 
 export function findSignpostPlacement({
   shapes,
@@ -12,12 +12,11 @@ export function findSignpostPlacement({
   const nearGround = shapes
     .flatMap(({ edges }) => edges.flatMap(({ left, right }) => [left, right]))
     .filter(({ y }) => y > -SIGN_HEIGHT);
-  const clearanceFrom = (reaches: number[]) =>
-    Math.max(MIN_OFFSET, Math.max(...reaches) + OUTLINE_WIDTH + GAP);
-  const right = clearanceFrom(nearGround.map(({ x }) => x));
-  const left = clearanceFrom(nearGround.map(({ x }) => -x));
+  const reachRight = Math.max(...nearGround.map(({ x }) => x)) + OUTLINE_WIDTH;
+  const reachLeft = Math.max(...nearGround.map(({ x }) => -x)) + OUTLINE_WIDTH;
+  const findOffset = (reach: number) => Math.max(MIN_OFFSET, reach - OVERLAP);
 
-  return right <= left
-    ? { side: 'right', offset: right }
-    : { side: 'left', offset: left };
+  return reachRight <= reachLeft
+    ? { side: 'right', offset: findOffset(reachRight) }
+    : { side: 'left', offset: findOffset(reachLeft) };
 }

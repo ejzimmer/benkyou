@@ -58,7 +58,7 @@ describe('findSignpostPlacement', () => {
     });
 
     describe('and a branch hangs even lower on the left', () => {
-      it('puts the sign right of the branch that reaches less far', () => {
+      it('puts the sign on the side that reaches less far, overlapping that branch', () => {
         const droopingLeft = createShape('left-limb', [
           [-5, -80],
           [-60, -40],
@@ -69,7 +69,7 @@ describe('findSignpostPlacement', () => {
           findSignpostPlacement(
             createLayout([TRUNK, droopingRight, droopingLeft]),
           ),
-        ).toEqual({ side: 'right', offset: 79 });
+        ).toEqual({ side: 'right', offset: 59 });
       });
     });
   });
