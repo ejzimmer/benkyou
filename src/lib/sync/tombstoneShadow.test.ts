@@ -1,25 +1,10 @@
 /**
  * @vitest-environment node
  *
- * Scenario the user described as "sync completes without errors but doesn't
- * actually download the deck from the other device at all":
- *
- *   1. Device A imports deck D, syncs → Firestore has deck D + cards + sched.
- *   2. User deletes deck D on device A → tombstones for deck/cards/sched
- *      land in Firestore alongside the original entities-now-removed.
- *   3. User re-imports the *same* .apkg on device A. Card / deck IDs are
- *      deterministic (e.g. `anki-deck-1772052380622`), so the new entities
- *      share IDs with the old tombstones. applyBulkImport does NOT clear
- *      the local tombstones, and the next sync push leaves both the new
- *      entities AND the stale tombstones in Firestore.
- *   4. Device B (fresh local Dexie) runs a full sync.
- *
- * Expected: device B ends up with the deck + cards + scheduling locally.
- *
- * Actual on `main` today: device B writes the tombstones into its local
- * Dexie inside `applyRemoteTombstones`, then `collectEntityConflicts` early-
- * returns for every entity whose id has a local tombstone — so the deck and
- * its cards never land on device B even though they exist in Firestore.
+ * Device A imports deck D, syncs, deletes it, then re-imports the same .apkg.
+ * Anki ids are deterministic, so the new deck shares ids with the old
+ * tombstones, and Firestore ends up holding both. A fresh device B syncing
+ * should still end up with the deck, its cards and their scheduling.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,13 +96,13 @@ function tinyDeckPayload(): BulkImportPayload {
   };
 }
 
-describe('sync: stale tombstones must not shadow a re-imported deck', () => {
+describe('runFullSync on a fresh device after a deck was deleted and re-imported', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('device B pulls the deck + cards even when Firestore still has tombstones from a previous delete on device A', async () => {
+  it('pulls the deck and its cards despite the old tombstones', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 

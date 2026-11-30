@@ -92,13 +92,13 @@ function editRemoteCard(uid: string, id: string, patch: object): void {
   coll?.set(id, { ...(current as object), ...patch });
 }
 
-describe('sync: an empty-word vocabulary card never prompts for a conflict', () => {
+describe('runFullSync with a conflicting vocabulary card', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('keeps the remote card without calling onConflict when the local word is blank', async () => {
+  it('keeps the remote card without asking when the local word is blank', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 
@@ -125,7 +125,7 @@ describe('sync: an empty-word vocabulary card never prompts for a conflict', () 
     expect(card?.content).toMatchObject({ wordJa: '猫' });
   });
 
-  it('keeps the local card without calling onConflict when the remote word is blank', async () => {
+  it('keeps the local card without asking when the remote word is blank', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 
@@ -149,7 +149,7 @@ describe('sync: an empty-word vocabulary card never prompts for a conflict', () 
     expect(card?.content).toMatchObject({ wordJa: '猫' });
   });
 
-  it('still prompts when both sides are non-blank and genuinely differ', async () => {
+  it('asks when both words are filled in and differ', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 

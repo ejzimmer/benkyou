@@ -75,7 +75,7 @@ describe('applyBulkImport progress', () => {
     expect(events).toContainEqual({ phase: 'saving', current: 3, total: 3 });
   });
 
-  it('ticks saving progress every few cards, not just at the end', async () => {
+  it('reports saving progress every few cards', async () => {
     const events: ImportProgress[] = [];
     const ids = Array.from({ length: 12 }, (_, i) => `card-${i}`);
     await applyBulkImport(payload(ids), null, (p) => events.push(p));
@@ -97,7 +97,7 @@ describe('applyBulkImport progress', () => {
     });
   });
 
-  it("syncs a signed-in user's import via one batched push, not one call per card/row", async () => {
+  it("pushes a signed-in user's import in one batched push", async () => {
     vi.mocked(getFirestoreDb).mockReturnValue(
       {} as ReturnType<typeof getFirestoreDb>,
     );
@@ -114,7 +114,6 @@ describe('applyBulkImport progress', () => {
     const ids = ['a', 'b', 'c'];
     await applyBulkImport(payload(ids), fakeUser, (p) => events.push(p));
 
-    // One call handles the whole deck — not a loop of individual pushes.
     expect(pushImportedDeckBatched).toHaveBeenCalledTimes(1);
     const call = vi.mocked(pushImportedDeckBatched).mock.calls[0];
     expect(call[1]).toBe('user-1');

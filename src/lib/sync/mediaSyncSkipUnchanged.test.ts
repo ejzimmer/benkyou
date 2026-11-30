@@ -1,14 +1,9 @@
 /**
  * @vitest-environment node
  *
- * The user reported that sync "takes a long time" and seems to re-download
- * images even when nothing changed. Root cause: `syncOneMediaItem` used to
- * unconditionally download the remote blob and re-upload the local one on
- * every sync, purely to hash-compare content. This asserts the fix: once
- * both sides agree on a content digest, an unchanged media item moves zero
- * bytes on a later sync — and a pre-existing remote entry with no cached
- * digest gets backfilled (downloaded once, hashed, and the hash written
- * back) rather than being downloaded on every sync forever.
+ * Once both sides agree on an image's content digest, a later sync moves no
+ * bytes for it. A remote image with no stored digest is downloaded once so
+ * its digest can be written back.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -105,7 +100,7 @@ function deckWithImagePayload(): BulkImportPayload {
   };
 }
 
-describe('media sync skips unchanged content', () => {
+describe('runFullSync with unchanged images', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
@@ -145,7 +140,7 @@ describe('media sync skips unchanged content', () => {
     expect(backend.storage.uploads).toEqual([]);
   });
 
-  it('backfills a digest for remote media metadata written before hash tracking, then skips it next time', async () => {
+  it('backfills a missing remote digest, then moves no bytes next time', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
     const backend = getFakeBackend();
