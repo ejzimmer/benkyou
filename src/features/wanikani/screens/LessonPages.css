@@ -227,10 +227,6 @@
     padding: 12px 0 max(16px, env(safe-area-inset-bottom, 0px));
     pointer-events: none;
   }
-
-  .lesson-nav button {
-    pointer-events: auto;
-  }
 }
 
 @scope (.lesson-nav) {
@@ -245,6 +241,9 @@
     border: none;
     border-radius: 999px;
     cursor: pointer;
+    /* Set here because @scope (.lesson) stops at .has-tooltip, which wraps
+       each IconButton, so .lesson styles never reach these buttons. */
+    pointer-events: auto;
   }
 
   .back {
