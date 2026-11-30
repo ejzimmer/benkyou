@@ -1356,6 +1356,16 @@ fieldset.plain legend {
     justify-content: safe center;
   }
 
+  /* The input is on the other face of the card, so there's no input box
+     for the answer to line up with: it shrink-wraps and centres instead. */
+  .review-columns .reading-answer-comparison,
+  .review-columns .reading-answer-comparison.has-diff,
+  .review-columns .word-from-clue-correct {
+    width: fit-content;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   /* The input sits under the question at its natural height, so only the
      question scrolls when the keyboard leaves too little room for both. */
   .review-question .review-front-answer > .stack {
