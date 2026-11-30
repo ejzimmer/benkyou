@@ -7,16 +7,22 @@ const COLUMN_SPACING = 8;
 const countCells = (length: number, spacing: number) =>
   Math.ceil((length + spacing) / GRID_CELL);
 
-function countColumns(list: HTMLElement) {
+function measureContentWidth(list: HTMLElement) {
   const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(list);
-  const width =
+  return (
     list.clientWidth -
     parseFloat(paddingInlineStart) -
-    parseFloat(paddingInlineEnd);
-  return Math.max(1, Math.floor(width / GRID_CELL));
+    parseFloat(paddingInlineEnd)
+  );
 }
 
-/** Sizes each plot's grid area to its plant, so short plants can fill the rows beside a tall one. */
+const readZoom = (plot: HTMLElement) =>
+  parseFloat(plot.style.getPropertyValue('--zoom')) || 1;
+
+/**
+ * Sizes each plot's grid area to its plant, so short plants can fill the rows
+ * beside a tall one, and shrinks any plant wider than the garden to fit.
+ */
 export function useGridSpans(
   listRef: RefObject<HTMLUListElement | null>,
   plantCount: number,
@@ -31,16 +37,25 @@ export function useGridSpans(
     // A plant wider than the garden would otherwise add columns past its
     // edge, and the grid would place other plants out there.
     const sizePlots = () => {
-      const maxColumns = countColumns(list);
+      const gardenWidth = measureContentWidth(list);
+      const maxColumns = Math.max(1, Math.floor(gardenWidth / GRID_CELL));
       plots.forEach((plot) => {
         const plant = plot.firstElementChild;
         if (!plant) return;
         const { width, height } = plant.getBoundingClientRect();
-        const columns = Math.min(countCells(width, COLUMN_SPACING), maxColumns);
-        plot.style.setProperty('--columns', String(columns));
+        const currentZoom = readZoom(plot);
+        const zoom = Math.min(1, (gardenWidth * currentZoom) / width);
+        const rescale = zoom / currentZoom;
+        plot.style.setProperty('--zoom', String(zoom));
+        plot.style.setProperty(
+          '--columns',
+          String(
+            Math.min(countCells(width * rescale, COLUMN_SPACING), maxColumns),
+          ),
+        );
         plot.style.setProperty(
           '--rows',
-          String(countCells(height, ROW_SPACING)),
+          String(countCells(height * rescale, ROW_SPACING)),
         );
       });
     };

@@ -73,6 +73,10 @@
     align-items: flex-end;
     grid-column-end: span var(--columns, 1);
     grid-row-end: span var(--rows, 1);
+
+    > * {
+      zoom: var(--zoom, 1);
+    }
   }
 }
 
