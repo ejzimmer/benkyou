@@ -1,10 +1,5 @@
 /**
  * @vitest-environment node
- *
- * The "uploading images" phase used to report no progress at all — just a
- * static label — even though it uploads one media blob at a time and knows
- * the total up front. This asserts pushLocalMediaToRemote's progress
- * callback (threaded through applyBulkImport) actually counts up.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -103,7 +98,7 @@ describe('applyBulkImport uploading-media progress', () => {
     await resetDatabase();
   });
 
-  it('counts up per media item instead of reporting nothing', async () => {
+  it('counts up once per media item', async () => {
     const events: ImportProgress[] = [];
     await applyBulkImport(deckWithMediaPayload(3), FAKE_USER, (p) =>
       events.push(p),

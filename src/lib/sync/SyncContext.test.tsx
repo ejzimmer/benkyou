@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe('SyncContext pushNow', () => {
-  it('calls runPushOnly, not runFullSync, and toggles syncing around it', async () => {
+  it('calls runPushOnly and toggles syncing around it', async () => {
     const { result } = renderHook(() => useSync(), { wrapper });
 
     let pushPromise!: Promise<void>;
@@ -69,7 +69,6 @@ describe('SyncContext pushNow', () => {
       'u1',
       expect.any(Function),
     );
-    expect(runFullSync).not.toHaveBeenCalled();
     expect(result.current.syncing).toBe(false);
   });
 

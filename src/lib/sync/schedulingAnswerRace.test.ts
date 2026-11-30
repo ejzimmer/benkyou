@@ -1,25 +1,15 @@
 /**
  * @vitest-environment node
  *
- * Reproduces the "card reappears in the same review session" bug:
- * `collectEntityConflicts` decides a merge winner from a stale in-memory
- * snapshot, then writes it back via `putIfNotStale`, which re-checks the
- * *current* row immediately before writing and refuses to write if it has
- * changed since the snapshot. If the user answers a card (bumping its
- * scheduling row's `due`/`updatedAt`) after the snapshot was taken but
- * before `putIfNotStale`'s write actually lands, that re-check is the only
- * thing standing between the sync and silently overwriting the fresh answer
- * with stale data — making the card look due again and reappear in the same
- * session's queue.
+ * `collectEntityConflicts` picks a merge winner from a snapshot, then writes
+ * it via `putIfNotStale`, which refuses to write if the live row changed
+ * since. A review answer that lands in that gap must survive the sync, or
+ * the card looks due again and reappears in the same session.
  *
- * To actually exercise `putIfNotStale` (not just the cheap early-exit for
- * "nothing changed"), the test first simulates another device pushing a
- * different scheduling state to the remote backend, so this device's sync
- * has real merge work to do for the row. It then intercepts
- * `db.scheduling.get` — the exact call `putIfNotStale` makes to read the
- * live row right before writing — and performs the concurrent "answer"
- * write as a side effect of that read, mirroring a review answer landing in
- * the narrow window between the snapshot and the write.
+ * The test first has another device push a different scheduling state, so
+ * the row has real merge work to do. It then intercepts `db.scheduling.get`
+ * (the read `putIfNotStale` makes right before writing) and writes the
+ * "answer" as a side effect of that read.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -123,13 +113,13 @@ function editRemoteSchedulingRow(uid: string, id: string, patch: object): void {
   coll?.set(id, { ...(current as object), ...patch });
 }
 
-describe('race: sync reverts a scheduling row answered mid-sync', () => {
+describe('runFullSync when a card is answered mid-sync', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('does not revert a scheduling row answered while sync is still processing its stale snapshot', async () => {
+  it('keeps the new answer', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 
@@ -190,7 +180,7 @@ describe('race: sync reverts a scheduling row answered mid-sync', () => {
     expect(row?.updatedAt).toBe(answeredRow.updatedAt);
   });
 
-  it('still detects the race when the answer lands in the same millisecond as the snapshot', async () => {
+  it('keeps the new answer when it lands in the same millisecond as the snapshot', async () => {
     // Two `Date.now()` calls (the sync snapshot and a racing answer) can
     // resolve to the identical millisecond, so the staleness check must not
     // rely on `updatedAt` alone — it needs to notice the content differs.

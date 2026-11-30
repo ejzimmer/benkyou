@@ -1,22 +1,14 @@
 /**
  * @vitest-environment node
  *
- * Targeted reproduction of the TOCTOU race in `collectEntityConflicts`: it
- * snapshots local decks and tombstone ids once up front, decides a winner
- * for each from that snapshot, and only then writes it back via
- * `putIfNotStale`. If a concurrent `deleteDeck()` records a tombstone for a
- * deck *after* that up-front snapshot but *before* the loop reaches it, the
- * snapshot alone won't catch it — `putIfNotStale`'s own re-check (a fresh
- * tombstone lookup inside the transaction, right before the write) is what's
- * supposed to catch it instead, and must not blindly resurrect the deck.
+ * `collectEntityConflicts` snapshots local decks and tombstones once, then
+ * writes each winner via `putIfNotStale`, which re-checks for a tombstone
+ * inside the write transaction. A `deleteDeck()` that lands between the
+ * snapshot and the write must not be undone.
  *
- * This simulates that gap using a second, unrelated deck ("deck-AAA", which
- * sorts before "deck-X" so `collectEntityConflicts` processes it first) as
- * a trigger: intercepting the live read `putIfNotStale` performs for
- * deck-AAA runs deleteDeck's tombstone-then-delete effect on deck-X (and its
- * card/scheduling row) as a side effect, landing it after the up-front
- * snapshot but before deck-X's own turn in the loop — mirroring a full sync
- * that raced ahead of an in-flight `deleteDeck()` on a slower device.
+ * The gap is simulated with a second deck ("deck-AAA", which sorts before
+ * "deck-X" so it's processed first): intercepting the read `putIfNotStale`
+ * makes for deck-AAA runs deleteDeck's effect on deck-X as a side effect.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,13 +106,13 @@ function editRemoteDeck(uid: string, id: string, patch: object): void {
   coll?.set(id, { ...(current as object), ...patch });
 }
 
-describe('race: sync resurrects a deck mid-delete', () => {
+describe('runFullSync when a deck is deleted mid-sync', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('does not resurrect the deck if deleteDeck races between the up-front snapshot and the loop reaching it', async () => {
+  it('keeps the deck deleted', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 

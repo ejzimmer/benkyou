@@ -3,6 +3,8 @@ import { resetDatabase } from '../test/db';
 import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
 import { agentListDue, agentListTrouble } from './agentLocal';
+import { db } from '../lib/db/schema';
+import { deserializeFsrs, serializeFsrs } from '../lib/srs/schedule';
 
 vi.mock('../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -23,21 +25,49 @@ describe('agentLocal', () => {
     await resetDatabase();
   });
 
-  it('agentListDue includes card when scheduling is due', async () => {
+  async function createBookCard() {
     const deck = await createDeck('T');
-    await createVocabularyCard(deck.id, {
+    return createVocabularyCard(deck.id, {
       wordJa: '本',
       reading: 'ほん',
       definitionsEn: ['book'],
       images: [],
       exampleSentences: [],
     });
-    const due = await agentListDue(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    expect(due.length).toBeGreaterThan(0);
+  }
+
+  describe('agentListDue', () => {
+    it('includes a card whose scheduling is due', async () => {
+      const card = await createBookCard();
+
+      const due = await agentListDue(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      expect(due.map((d) => d.card.id)).toContain(card.id);
+    });
   });
 
-  it('agentListTrouble returns array (may be empty for new cards)', async () => {
-    const t = await agentListTrouble(10);
-    expect(Array.isArray(t)).toBe(true);
+  describe('agentListTrouble', () => {
+    it('lists a card that has lapsed twice as high lapses', async () => {
+      const card = await createBookCard();
+      const [row] = await db.scheduling
+        .where('cardId')
+        .equals(card.id)
+        .toArray();
+      const fsrs = deserializeFsrs(row.fsrs);
+      await db.scheduling.update(row.id, {
+        fsrs: serializeFsrs({ ...fsrs, lapses: 2 }),
+      });
+
+      const trouble = await agentListTrouble(10);
+
+      expect(trouble).toEqual([
+        expect.objectContaining({
+          modeId: row.modeId,
+          reason: 'high_lapses',
+          lapses: 2,
+        }),
+      ]);
+      expect(trouble[0].card.id).toBe(card.id);
+    });
   });
 });

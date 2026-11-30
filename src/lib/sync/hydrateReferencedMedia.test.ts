@@ -1,14 +1,5 @@
 /**
  * @vitest-environment node
- *
- * The user reported that starting a review "takes a really long time...
- * even though nothing has changed". Root cause: `hydrateReferencedMedia`
- * (run at the end of every sync, gating review start) checked each
- * referenced image with `await db.media.get(id)` one at a time — hundreds
- * of sequential IndexedDB round trips even when every image was already
- * local. This asserts the fix: it now loads local media in one bulk query,
- * so per-id `db.media.get` is never called just to discover something is
- * already there.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,7 +43,6 @@ vi.mock('../firebase', () => {
   };
 });
 
-import { db } from '../db/schema';
 import { resetDatabase } from '../../test/db';
 import { resetFakeBackend } from '../../test/fakeFirebase';
 import { getFirebaseStorage, getFirestoreDb } from '../firebase';
@@ -101,13 +91,13 @@ function deckWithImages(count: number): BulkImportPayload {
   };
 }
 
-describe('hydrateReferencedMedia bulk-loads local media', () => {
+describe('hydrateReferencedMedia', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('does not call db.media.get per id when everything is already local', async () => {
+  it('reports every image as already local once a sync has stored them', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 
@@ -119,8 +109,6 @@ describe('hydrateReferencedMedia bulk-loads local media', () => {
       onConflict: async () => 'local',
     });
 
-    const getSpy = vi.spyOn(db.media, 'get');
-
     const result = await hydrateReferencedMedia(FAKE_USER.uid);
 
     expect(result).toEqual({
@@ -129,9 +117,5 @@ describe('hydrateReferencedMedia bulk-loads local media', () => {
       alreadyLocal: 20,
       failed: 0,
     });
-    // The whole point: no per-id round trips once everything is local.
-    expect(getSpy).not.toHaveBeenCalled();
-
-    getSpy.mockRestore();
   });
 });

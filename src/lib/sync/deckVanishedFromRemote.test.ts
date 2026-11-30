@@ -1,22 +1,11 @@
 /**
  * @vitest-environment node
  *
- * Reproduction of "deck disappears, then reappears on another device":
- * `deleteDeck()` deletes the remote deck/card/scheduling *documents*
- * directly, but the corresponding tombstones only reach Firestore later, via
- * the debounced full-push path. If a second device — which already has the
- * deck locally from an earlier sync — runs a full sync in that gap, it sees
- * the deck vanish from the remote snapshot with no tombstone to explain why.
- *
- * Before the fix, `collectEntityConflicts` just `continue`d in that case,
- * leaving the stale local copy untouched — and the same sync's
- * `pushLocalToRemote` then unconditionally re-uploaded that stale local deck,
- * resurrecting it in Firestore for every device.
- *
- * The fix: a local entity with no tombstone that's missing from the remote
- * snapshot, and which this device already knew about as of its last
- * successful sync (`local.updatedAt <= lastSyncedAt`), is now deleted
- * locally (with a fresh tombstone) instead of being left alone.
+ * `deleteDeck()` removes the remote deck documents straight away, but its
+ * tombstones only reach Firestore on the next push. A second device that
+ * syncs in that gap sees the deck vanish with no tombstone. If it already
+ * had the deck as of its last sync, it should delete its local copy rather
+ * than upload it again.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,13 +101,13 @@ function tinyDeckPayload(): BulkImportPayload {
   };
 }
 
-describe('sync: a deck deleted-but-not-yet-tombstoned on another device must not be resurrected', () => {
+describe('runFullSync when another device deleted a deck without pushing its tombstones', () => {
   beforeEach(async () => {
     resetFakeBackend();
     await resetDatabase();
   });
 
-  it('device B deletes its stale local copy instead of re-uploading it', async () => {
+  it('deletes the local copy and leaves the deck gone from Firestore', async () => {
     const fs = getFirestoreDb()!;
     const storage = getFirebaseStorage()!;
 
