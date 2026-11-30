@@ -58,7 +58,7 @@ describe('useDebouncedQuery', () => {
     await waitFor(() => expect(result.current).toHaveLength(10));
   });
 
-  it('recovers after a query rejection instead of getting stuck forever', async () => {
+  it('runs again on the next write after a query rejects', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     let shouldThrow = true;
     const querier = vi.fn(async () => {
@@ -72,8 +72,6 @@ describe('useDebouncedQuery', () => {
     shouldThrow = false;
     await db.decks.put({ id: 'd1', name: 'Deck one', updatedAt: Date.now() });
 
-    // Before the fix, a rejected query left `running` stuck `true` forever,
-    // so this second write would never trigger another query call.
     await waitFor(() => expect(querier).toHaveBeenCalledTimes(2));
     errorSpy.mockRestore();
   });

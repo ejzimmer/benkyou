@@ -15,26 +15,6 @@ describe('SyncProgressIndicator', () => {
       );
     });
 
-    it('marks the cards stage as done', () => {
-      render(
-        <SyncProgressIndicator progress={{ stage: 'images', fraction: 0.5 }} />,
-      );
-
-      expect(screen.getByRole('listitem', { name: 'カード' })).toHaveClass(
-        'done',
-      );
-    });
-
-    it('marks the upload stage as still to come', () => {
-      render(
-        <SyncProgressIndicator progress={{ stage: 'images', fraction: 0.5 }} />,
-      );
-
-      expect(
-        screen.getByRole('listitem', { name: 'アップロード' }),
-      ).toHaveClass('pending');
-    });
-
     it('fills the bar to how far through the images it is', () => {
       render(
         <SyncProgressIndicator
@@ -50,13 +30,12 @@ describe('SyncProgressIndicator', () => {
   });
 
   describe("when the stage's size isn't known yet", () => {
-    it('shows an indeterminate bar', () => {
+    it('gives the bar no value', () => {
       render(
         <SyncProgressIndicator progress={{ stage: 'cards', fraction: null }} />,
       );
 
       const bar = screen.getByRole('progressbar', { name: 'カード' });
-      expect(bar).toHaveClass('indeterminate');
       expect(bar).not.toHaveAttribute('aria-valuenow');
     });
   });

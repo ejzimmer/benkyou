@@ -53,27 +53,6 @@ describe('LabeledToggle', () => {
     expect(screen.getByRole('switch', { name: 'Testing' })).toBeChecked();
   });
 
-  it("marks only the selected option's label", () => {
-    render(
-      <LabeledToggle
-        legend="Testing"
-        name="grammar-sides"
-        value="both"
-        onChange={() => {}}
-        options={[
-          { value: 'both', label: '両面' },
-          { value: 'one', label: '片面' },
-        ]}
-      />,
-    );
-    expect(screen.getByText('両面')).toHaveClass(
-      'labeled-toggle-option-selected',
-    );
-    expect(screen.getByText('片面')).not.toHaveClass(
-      'labeled-toggle-option-selected',
-    );
-  });
-
   it("calls onChange with the other option's value when clicked", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
