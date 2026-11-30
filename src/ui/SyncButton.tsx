@@ -8,8 +8,7 @@ import { SyncProgressIndicator } from './SyncProgressIndicator';
 
 /**
  * Full two-way sync button, rendered inline in every page's header next to
- * the user menu — the only manual sync trigger in the app now that Settings
- * is gone. Pulls remote changes, resolves conflicts, and pushes local ones.
+ * the user menu; the only manual sync trigger in the app. Pulls remote changes, resolves conflicts, and pushes local ones.
  * Turns green whenever this session has created/edited cards still pending
  * push, reverting to white once they're synced. While a sync runs, shows
  * which kind of data it's on underneath.

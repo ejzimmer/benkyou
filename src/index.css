@@ -1223,33 +1223,13 @@ fieldset.plain legend {
      shrinks to the space above the on-screen keyboard while typing
      (`--vvh`, from `visualViewport` in App). Each card scrolls its own
      content instead of the page scrolling, so the question can't end up
-     pushed off-screen above the keyboard with no way back to it.
-
-     `position: fixed` at the visual viewport's offset (`--vvt`) is for iOS
-     Safari, which ignores `interactive-widget=resizes-content`: there the
-     keyboard only shrinks the visual viewport, and Safari pans it down to
-     the focused input, which used to scroll the question card out of view
-     at the top. Pinned to the visual viewport, the screen goes wherever
-     that pan takes it. Android Chrome resizes the layout viewport itself,
-     so `--vvt` stays 0 there. */
+     pushed off-screen above the keyboard with no way back to it. */
   .app-shell:has(.page.review) {
-    position: fixed;
-    top: calc(var(--vvt, 0px) + var(--tab-bar-height, 0px));
-    left: 0;
-    right: 0;
     display: flex;
     flex-direction: column;
     height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
     padding-top: 0.25rem;
     padding-bottom: 0.75rem;
-  }
-
-  /* Pinned with the review screen, so the bar stays above it while iOS pans. */
-  :root:has(.page.review) .tab-bar {
-    position: fixed;
-    top: var(--vvt, 0px);
-    left: 0;
-    right: 0;
   }
 
   .page.review {
@@ -1404,10 +1384,27 @@ fieldset.plain legend {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* With reduced motion the card fades between its sides instead of flipping. */
+@media (max-width: 759.98px) and (prefers-reduced-motion: reduce) {
   .review-columns .review-question,
   .review-columns .review-answer {
-    transition: none;
+    transform: none;
+    transition:
+      opacity 0.3s ease,
+      visibility 0.3s;
+  }
+
+  .review-columns .review-answer,
+  .review-columns.is-flipped .review-question {
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .review-columns.is-flipped .review-answer {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
   }
 }
 
@@ -2151,14 +2148,6 @@ fieldset.plain legend {
   padding: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .prompt-extras,
-  .prompt-extras-content,
-  .prompt-extras-chevron {
-    transition: none;
-  }
-}
-
 .reading-diff {
   display: flex;
   flex-direction: column;
@@ -2580,9 +2569,10 @@ button.leech-badge-clear:focus-visible {
   }
 }
 
+/* Slowed rather than stopped, so it still shows that something is running. */
 @media (prefers-reduced-motion: reduce) {
   .import-spinner {
-    animation: none;
+    animation-duration: 2.4s;
   }
 }
 

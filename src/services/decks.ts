@@ -25,7 +25,7 @@ export async function createDeck(name: string): Promise<Deck> {
 export const DEFAULT_DECK_NAME = 'カード';
 
 /**
- * The deck new cards go into now that the UI shows a single collection.
+ * The deck new cards go into, since the UI shows a single collection.
  * Decks still exist under the hood (every card has a `deckId`, and sync is
  * keyed on them), so this reuses an existing deck and only creates one when
  * there are none yet. Ordered by id rather than `updatedAt` so the choice

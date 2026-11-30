@@ -274,7 +274,7 @@ function isDistinctiveReading(kana: string): boolean {
  * 人 or 日 card has no business being reported against them. Break the run
  * with kana and it's a phrase rather than a word, and its parts are words in
  * their own right: 結論 and 至る are each worth reporting against 結論に至る.
- * This does mean a compound never matches its own parts (子猫 no longer
+ * This does mean a compound never matches its own parts (子猫 doesn't
  * reports 猫), which is the same judgement as 大人/人 — only the familiar
  * ones look like they should pair.
  */

@@ -1253,7 +1253,7 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
 
     await user.click(badge);
 
-    expect(badge).not.toBeInTheDocument();
+    await waitFor(() => expect(badge).not.toBeInTheDocument());
     expect(
       (await loadSchedulingRow(card.id, 'vocab_type_reading'))?.isLeech,
     ).toBe(false);
