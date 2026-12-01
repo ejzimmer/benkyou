@@ -1296,6 +1296,15 @@ fieldset.plain legend {
     max-height: min(34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
   }
 
+  .card-image-row-multi {
+    overflow-x: visible;
+  }
+
+  .card-image-row-multi .card-image {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   /* A question's own picture shrinks to whatever height the card has left
      after its text (down to a floor), rather than pushing past the card's
      bottom edge and needing a scroll to see the rest of it. Only reachable
