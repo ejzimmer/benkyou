@@ -1296,13 +1296,14 @@ fieldset.plain legend {
     max-height: min(34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
   }
 
+  /* The next image peeks in at the edge, so it's clear the row scrolls. */
   .card-image-row-multi {
-    overflow-x: visible;
+    scroll-snap-type: x mandatory;
   }
 
   .card-image-row-multi .card-image {
-    flex: 1 1 0;
-    min-width: 0;
+    max-width: 80%;
+    scroll-snap-align: center;
   }
 
   /* A question's own picture shrinks to whatever height the card has left
