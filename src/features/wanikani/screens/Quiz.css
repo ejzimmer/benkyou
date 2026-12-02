@@ -211,7 +211,9 @@
     rotate: 180deg;
   }
 
-  /* Phones: the feed becomes a single row under the answer, never on top of the character. */
+  /* Phones: the feed becomes a single row under the answer, never on top of the character.
+     The card keeps one height whether or not the on-screen keyboard is open, so the answer
+     doesn't jump when the keyboard closes after a wrong answer. */
   @container (max-width: 700px) {
     :scope {
       --input-font-size: 26px;
@@ -219,7 +221,7 @@
 
     .layout {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(120px, 300px) auto auto;
+      grid-template-rows: 150px auto auto;
     }
 
     .question-card,
