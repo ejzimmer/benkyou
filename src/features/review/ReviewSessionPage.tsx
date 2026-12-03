@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toHiragana } from 'wanakana';
 import {
   commitJudgement,
@@ -26,10 +26,11 @@ import {
 import { matchesConfusedWord } from '../../lib/japanese/confusedWords';
 import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
 import { ReviewSessionComplete } from './ReviewSessionComplete';
+import { ReviewSessionHeader } from './ReviewSessionHeader';
+import { ShowAnswerButton } from './ShowAnswerButton';
 import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
 import { ReviewFooter } from './ReviewFooter';
 import { LeechModal } from './LeechModal';
-import { LeechBadge } from '../../ui/LeechBadge';
 import {
   DuplicateCardsModal,
   type DuplicateChanges,
@@ -57,9 +58,6 @@ import {
   showAnswerOnQuestionSide,
   warnsNonHiraganaReading,
 } from './reviewFlowHelpers';
-import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
-import { PencilIcon } from '../../ui/PencilIcon';
-import { UndoIcon } from '../../ui/UndoIcon';
 import { ScrollShadow } from '../../ui/ScrollShadow';
 import { useScrollShadow } from '../../ui/useScrollShadow';
 import { LoadingScreen } from '../../ui/LoadingScreen';
@@ -915,62 +913,18 @@ export function ReviewSessionPage() {
 
   return (
     <div className="page review">
-      <header className="header review-header">
-        <Link
-          to="/cards"
-          className="back-link"
-          aria-label="復習を終了"
-          onClick={() => clearReviewSessionTimer(scopeKey)}
-        >
-          <ChevronLeftIcon className="back-chevron" />
-        </Link>
-        <p className="muted small review-counts">
-          残り<span className="review-count-remaining">{remainingCount}</span>枚
-          {wrongCount > 0 && (
-            <>
-              ・やり直し
-              <span className="review-count-wrong">{wrongCount}</span>枚
-            </>
-          )}
-        </p>
-        <div className="review-header-actions">
-          {item.isLeech && <LeechBadge onClear={() => void onClearLeech()} />}
-          {/* Matches only, unlike the edit page's button: once a pair has
-              been dismissed there is nothing left to act on mid-review, and
-              a badge for it would be exactly the noise this replaced. The
-              modal stays open on the dismissal so it can be undone
-              immediately, and the edit page keeps the lasting way back. */}
-          {duplicateMatches.length > 0 && (
-            <button
-              type="button"
-              className="duplicate-badge"
-              aria-label={`重複の可能性があるカードが${duplicateMatches.length}枚あります`}
-              onClick={() => setShowDuplicatesModal(true)}
-            >
-              重複{duplicateMatches.length > 1 && duplicateMatches.length}
-            </button>
-          )}
-          <Link
-            to={`/decks/${item.card.deckId}/cards/${encodeURIComponent(item.card.id)}?returnTo=${encodeURIComponent(
-              reviewReturnTo,
-            )}`}
-            className="review-header-icon-btn"
-            aria-label="カード編集"
-            title="カード編集"
-          >
-            <PencilIcon className="review-header-icon" />
-          </Link>
-          <button
-            type="button"
-            className="review-header-icon-btn"
-            aria-label="取り消す"
-            title="取り消す"
-            onClick={() => void onUndoJudgementFromHeader()}
-          >
-            <UndoIcon className="review-header-icon" />
-          </button>
-        </div>
-      </header>
+      <ReviewSessionHeader
+        card={item.card}
+        isLeech={Boolean(item.isLeech)}
+        remainingCount={remainingCount}
+        wrongCount={wrongCount}
+        duplicateCount={duplicateMatches.length}
+        editReturnTo={reviewReturnTo}
+        onLeave={() => clearReviewSessionTimer(scopeKey)}
+        onClearLeech={() => void onClearLeech()}
+        onShowDuplicates={() => setShowDuplicatesModal(true)}
+        onUndoJudgement={() => void onUndoJudgementFromHeader()}
+      />
 
       <section className="panel prompt">
         {modeLabel && <h2 className="sr-only">{modeLabel}</h2>}
@@ -1027,16 +981,11 @@ export function ReviewSessionPage() {
                   }
                   aria-hidden={phase === 'answer'}
                 >
-                  <button
+                  <ShowAnswerButton
                     ref={showAnswerBtnRef}
-                    type="button"
-                    className="btn primary"
-                    aria-label="答えを見る"
                     onClick={() => tryShowAnswerRef.current()}
                     inert={phase === 'answer'}
-                  >
-                    答えを見る
-                  </button>
+                  />
                 </ReviewFooter>
               ) : (
                 // Invisible twin of `.review-footer` — reserves the same
@@ -1077,15 +1026,10 @@ export function ReviewSessionPage() {
                       </ReviewFooter>
                     ) : (
                       <ReviewFooter>
-                        <button
+                        <ShowAnswerButton
                           ref={showAnswerBtnRef}
-                          type="button"
-                          className="btn primary"
-                          aria-label="答えを見る"
                           onClick={() => tryShowAnswerRef.current()}
-                        >
-                          答えを見る
-                        </button>
+                        />
                       </ReviewFooter>
                     )}
                   </div>
