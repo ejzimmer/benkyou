@@ -67,7 +67,7 @@ const FAKE_USER = {
 } as unknown as import('firebase/auth').User;
 
 function twoDeckPayload(): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-AAA', name: 'Decoy deck', updatedAt: now },
@@ -122,15 +122,15 @@ describe('runFullSync when a deck is deleted mid-sync', () => {
     await db.decks.put({
       id: 'deck-X',
       name: 'Test deck',
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
     editRemoteDeck(FAKE_USER.uid, 'deck-X', {
       id: 'deck-X',
       name: 'Test deck',
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
 
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
     await runFullSync({
       fs,
       storage,
@@ -147,11 +147,11 @@ describe('runFullSync when a deck is deleted mid-sync', () => {
     // regardless of whether the race is properly guarded against).
     editRemoteDeck(FAKE_USER.uid, 'deck-AAA', {
       name: 'Decoy deck (renamed remotely)',
-      updatedAt: Date.now() + 500,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
     editRemoteDeck(FAKE_USER.uid, 'deck-X', {
       name: 'Test deck (renamed remotely)',
-      updatedAt: Date.now() + 500,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
 
     // putIfNotStale calls db.decks.get(local.id) to read the live row

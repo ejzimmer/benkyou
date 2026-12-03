@@ -40,7 +40,9 @@ describe('agentLocal', () => {
     it('includes a card whose scheduling is due', async () => {
       const card = await createBookCard();
 
-      const due = await agentListDue(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const due = await agentListDue(
+        Temporal.Now.instant().epochMilliseconds + 7 * 24 * 60 * 60 * 1000,
+      );
 
       expect(due.map((d) => d.card.id)).toContain(card.id);
     });

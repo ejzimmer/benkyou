@@ -68,7 +68,7 @@ function vocabContent(wordJa: string) {
 }
 
 function tinyDeckPayload(wordJa: string): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   return {
     deck: { id: 'deck-empty', name: 'Test deck', updatedAt: now },
     cards: [
@@ -103,18 +103,18 @@ describe('runFullSync with a conflicting vocabulary card', () => {
     const storage = getFirebaseStorage()!;
 
     await applyBulkImport(tinyDeckPayload('猫'), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     // Both sides change since last sync, so this is a genuine two-way
     // conflict — local's word goes blank (the case under test), remote's
     // stays valid.
     await db.cards.update(CARD_ID, {
       content: vocabContent(''),
-      updatedAt: Date.now() + 500,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
     editRemoteCard(FAKE_USER.uid, CARD_ID, {
       content: vocabContent('猫'),
-      updatedAt: Date.now() + 1000,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 1000,
     });
 
     const onConflict = vi.fn();
@@ -130,15 +130,15 @@ describe('runFullSync with a conflicting vocabulary card', () => {
     const storage = getFirebaseStorage()!;
 
     await applyBulkImport(tinyDeckPayload('猫'), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     await db.cards.update(CARD_ID, {
       content: vocabContent('猫'),
-      updatedAt: Date.now() + 500,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
     editRemoteCard(FAKE_USER.uid, CARD_ID, {
       content: vocabContent(''),
-      updatedAt: Date.now() + 1000,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 1000,
     });
 
     const onConflict = vi.fn();
@@ -154,15 +154,15 @@ describe('runFullSync with a conflicting vocabulary card', () => {
     const storage = getFirebaseStorage()!;
 
     await applyBulkImport(tinyDeckPayload('猫'), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     await db.cards.update(CARD_ID, {
       content: vocabContent('犬'),
-      updatedAt: Date.now() + 500,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
     editRemoteCard(FAKE_USER.uid, CARD_ID, {
       content: vocabContent('猫'),
-      updatedAt: Date.now() + 1000,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 1000,
     });
 
     const onConflict = vi.fn().mockResolvedValue('remote');

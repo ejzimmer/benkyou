@@ -44,7 +44,7 @@ async function seedPair() {
         wordJa: '結論',
         definitionsEn: ['conclusion'],
       },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     },
     {
       id: 'card-2',
@@ -55,7 +55,7 @@ async function seedPair() {
         wordJa: '結論に至る',
         definitionsEn: ['come to a conclusion'],
       },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     },
   ]);
 }
@@ -164,7 +164,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
           wordJa: '結論',
           definitionsEn: ['conclusion, again'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
         notDuplicateOf: ['card-1'],
       });
 
@@ -229,7 +229,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
           wordJa: '結論',
           definitionsEn: ['conclusion, again'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
       await db.cards.update('card-1', { notDuplicateOf: ['card-3'] });
 
@@ -269,7 +269,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
           readings: {},
           images: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
         notDuplicateOf: ['card-1'],
       });
 

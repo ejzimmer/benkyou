@@ -87,12 +87,16 @@ export const handler: Handler = async (event) => {
     const row = { ...(schedSnap.data() as SchedulingRow), id: schedSnap.id };
 
     const grade = ratingToGrade(rating);
-    const nextFsrs = applyGrade(deserializeFsrs(row.fsrs), new Date(), grade);
+    const nextFsrs = applyGrade(
+      deserializeFsrs(row.fsrs),
+      Temporal.Now.instant(),
+      grade,
+    );
     const updated: SchedulingRow = {
       ...row,
       fsrs: serializeFsrs(nextFsrs),
       due: nextFsrs.due.getTime(),
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await schedRef.set(stripUndefinedDeep(updated));
 

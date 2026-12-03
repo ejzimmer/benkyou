@@ -156,7 +156,7 @@ export function createLocalFirstContext(
     void outbox
       .enqueue({
         updates: Object.fromEntries(changes),
-        editedAt: Date.now(),
+        editedAt: Temporal.Now.instant().epochMilliseconds,
         itemCopies: findItemCopies(changes.map(([path]) => path)),
       })
       .then(() => syncEngine.notifyChange());

@@ -130,7 +130,8 @@ export class BenkyouDB extends Dexie {
         .table('media')
         .toCollection()
         .modify((row: MediaRow) => {
-          if (row.updatedAt == null) row.updatedAt = Date.now();
+          if (row.updatedAt == null)
+            row.updatedAt = Temporal.Now.instant().epochMilliseconds;
         }),
     );
     this.version(4).stores({

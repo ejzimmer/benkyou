@@ -68,7 +68,7 @@ const FAKE_USER = {
 } as unknown as import('firebase/auth').User;
 
 function tinyDeckPayload(): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
@@ -113,7 +113,7 @@ describe('runFullSync when another device deleted a deck without pushing its tom
 
     // --- Device A: import + sync → Firestore has deck-X + card-X + scheduling.
     await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
     await runFullSync({
       fs,
       storage,

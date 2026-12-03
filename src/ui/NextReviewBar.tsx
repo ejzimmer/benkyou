@@ -16,7 +16,7 @@ const MAX_HORIZON_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Countdown bar to a card's next review, on a fixed 30-day horizon shared by every card — full at 30+ days away, shrinking to empty as the due date arrives (or if it's already overdue). */
 export function NextReviewBar({ due, className }: Props) {
-  const remaining = due - Date.now();
+  const remaining = due - Temporal.Now.instant().epochMilliseconds;
   const fraction = Math.min(1, Math.max(0, remaining / MAX_HORIZON_MS));
   // A rounded rect narrower than its own height renders as a pointy lens,
   // not a dot, once its clamped corner radius exceeds half its width.

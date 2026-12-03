@@ -137,7 +137,7 @@ export function preferNonEmptyCard(
 }
 
 export function schedulingSummary(row: SchedulingRow): string {
-  const due = new Date(row.due).toLocaleString();
+  const due = Temporal.Instant.fromEpochMilliseconds(row.due).toLocaleString();
   return `Review mode ${row.modeId} · due ${due}`;
 }
 
@@ -498,7 +498,7 @@ export function mediaSummary(meta: {
   mimeType: string;
   updatedAt: number;
 }): string {
-  return `${meta.mimeType} · ${new Date(meta.updatedAt).toLocaleString()}`;
+  return `${meta.mimeType} · ${Temporal.Instant.fromEpochMilliseconds(meta.updatedAt).toLocaleString()}`;
 }
 
 export async function mediaBlobDigest(blob: Blob): Promise<string> {

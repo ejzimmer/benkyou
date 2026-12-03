@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const buildLabel = new Date().toISOString();
+const buildLabel = Temporal.Now.instant().toString();
 
 export default defineConfig({
   define: {

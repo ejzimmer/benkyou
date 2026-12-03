@@ -63,7 +63,7 @@ const FAKE_USER = {
 } as unknown as import('firebase/auth').User;
 
 function tinyDeckPayload(): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
@@ -108,7 +108,7 @@ describe('runFullSync on a fresh device after a deck was deleted and re-imported
 
     // --- Device A: import, sync, delete, re-import, sync ---
     await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     // Pretend a small amount of time elapsed before deletion / re-import.
     await new Promise((r) => setTimeout(r, 5));

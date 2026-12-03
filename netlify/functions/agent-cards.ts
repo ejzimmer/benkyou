@@ -44,7 +44,7 @@ export const handler: Handler = async (event) => {
       cardsById.set(doc.id, { ...(doc.data() as Card), id: doc.id });
     }
 
-    const now = Date.now();
+    const now = Temporal.Now.instant().epochMilliseconds;
     const candidates: {
       item: { card: Card; row: SchedulingRow };
       weight: number;

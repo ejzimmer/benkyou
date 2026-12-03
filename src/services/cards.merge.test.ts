@@ -20,7 +20,7 @@ describe('mergeCards', () => {
       id: 'img-source',
       blob: new Blob(['x']),
       mimeType: 'image/png',
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
 
     const target: Card = {
@@ -28,7 +28,7 @@ describe('mergeCards', () => {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     const source: Card = {
       id: 'card-source',
@@ -40,7 +40,7 @@ describe('mergeCards', () => {
         definitionsEn: ['feline'],
         images: ['img-source'],
       },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await db.cards.put(target);
     await db.cards.put(source);
@@ -58,14 +58,14 @@ describe('mergeCards', () => {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: { ...defaultVocabulary(), wordJa: '猫', images: ['img-1'] },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     const source: Card = {
       id: 'card-source',
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: { ...defaultVocabulary(), wordJa: '猫', images: ['img-1'] },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await db.cards.put(target);
     await db.cards.put(source);

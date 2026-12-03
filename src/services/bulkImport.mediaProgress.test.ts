@@ -54,7 +54,7 @@ const FAKE_USER = {
 } as unknown as import('firebase/auth').User;
 
 function deckWithMediaPayload(mediaCount: number): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const fsrsCard = emptyFsrs();
   const mediaIds = Array.from({ length: mediaCount }, (_, i) => `media-${i}`);
   return {

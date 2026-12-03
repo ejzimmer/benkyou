@@ -12,7 +12,9 @@ import {
 } from './reviewSessionTimer';
 
 function setNow(ms: number) {
-  vi.spyOn(Date, 'now').mockReturnValue(ms);
+  vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
+    Temporal.Instant.fromEpochMilliseconds(ms),
+  );
 }
 
 describe('reviewSessionTimer', () => {

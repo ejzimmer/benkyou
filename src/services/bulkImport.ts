@@ -77,7 +77,7 @@ export async function applyBulkImport(
           id: item.id,
           blob: new Blob([bytes], { type: item.mimeType }),
           mimeType: item.mimeType,
-          updatedAt: Date.now(),
+          updatedAt: Temporal.Now.instant().epochMilliseconds,
         });
       }
       let savedCards = 0;

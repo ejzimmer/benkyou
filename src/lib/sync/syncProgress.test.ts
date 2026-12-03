@@ -56,7 +56,9 @@ const FAKE_USER = {
   uid: 'progress-uid',
 } as unknown as import('firebase/auth').User;
 
-function pictureCardPayload(now = Date.now()): BulkImportPayload {
+function pictureCardPayload(
+  now = Temporal.Now.instant().epochMilliseconds,
+): BulkImportPayload {
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-P', name: 'Test deck', updatedAt: now },
@@ -165,7 +167,7 @@ describe('sync progress reporting', () => {
           uid: FAKE_USER.uid,
           onConflict: async () => 'local' as const,
         };
-        writeLastSyncedAt(Date.now());
+        writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
         await runFullSync(options);
 
         const reports: SyncProgress[] = [];

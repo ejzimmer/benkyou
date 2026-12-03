@@ -15,7 +15,7 @@ import {
 import type { User } from 'firebase/auth';
 
 export async function createDeck(name: string): Promise<Deck> {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const deck: Deck = { id: newId(), name, updatedAt: now };
   await db.decks.put(deck);
   return deck;
@@ -47,7 +47,7 @@ export function getOrCreateDefaultDeck(): Promise<Deck> {
 let defaultDeckInFlight: Promise<Deck> | null = null;
 
 export async function deleteDeck(deckId: string): Promise<void> {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const cards = await db.cards.where('deckId').equals(deckId).toArray();
   for (const c of cards) {
     for (const imgId of c.content.images) {

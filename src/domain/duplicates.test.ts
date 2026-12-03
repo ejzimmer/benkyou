@@ -13,7 +13,7 @@ function vocab(id: string, deckId: string, overrides = {}): Card {
     deckId,
     kind: 'vocabulary',
     content: { ...defaultVocabulary(), ...overrides },
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
 
@@ -23,7 +23,7 @@ function grammar(id: string, deckId: string, overrides = {}): Card {
     deckId,
     kind: 'grammar',
     content: { ...defaultGrammar(), ...overrides },
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
 

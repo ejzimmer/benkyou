@@ -13,6 +13,6 @@ export function readStoredGardenLocation(): GardenLocation | undefined {
 export function estimateGardenLocationFromTimeZone(): GardenLocation {
   return {
     latitude: 0,
-    longitude: -new Date().getTimezoneOffset() / 4,
+    longitude: Temporal.Now.zonedDateTimeISO().offsetNanoseconds / 60e9 / 4,
   };
 }

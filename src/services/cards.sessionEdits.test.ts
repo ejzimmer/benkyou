@@ -21,7 +21,7 @@ function vocabCard(id: string): Card {
     deckId: 'deck-1',
     kind: 'vocabulary',
     content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
 

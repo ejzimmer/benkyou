@@ -408,7 +408,9 @@ describe('createLocalFirstContext', () => {
     }
 
     function editAt(time: number, edit: () => void) {
-      const now = vi.spyOn(Date, 'now').mockReturnValue(time);
+      const now = vi
+        .spyOn(Temporal.Now, 'instant')
+        .mockReturnValue(Temporal.Instant.fromEpochMilliseconds(time));
       edit();
       now.mockRestore();
     }

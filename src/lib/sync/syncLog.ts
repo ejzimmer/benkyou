@@ -40,7 +40,7 @@ function formatDetail(detail?: Record<string, unknown>): string | undefined {
 
 function push(step: string, detail?: Record<string, unknown>) {
   const entry: SyncLogEntry = {
-    ts: Date.now(),
+    ts: Temporal.Now.instant().epochMilliseconds,
     step,
     detail: formatDetail(detail),
   };
@@ -100,6 +100,9 @@ export function subscribeSyncLog(listener: () => void): () => void {
 }
 
 export function formatSyncLogLine(e: SyncLogEntry): string {
-  const time = new Date(e.ts).toLocaleTimeString();
+  const time = Temporal.Instant.fromEpochMilliseconds(e.ts)
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainTime()
+    .toLocaleString();
   return e.detail ? `${time} ${e.step} ${e.detail}` : `${time} ${e.step}`;
 }

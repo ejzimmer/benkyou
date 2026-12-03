@@ -9,9 +9,11 @@ export const BUILD_LABEL: string =
  * to the raw label for non-date values like "dev".
  */
 export function formatBuildLabel(label: string): string {
-  const date = new Date(label);
-  if (Number.isNaN(date.getTime())) return label;
-  return formatDateTimeJa(date.getTime());
+  try {
+    return formatDateTimeJa(Temporal.Instant.from(label).epochMilliseconds);
+  } catch {
+    return label;
+  }
 }
 
 /** Build label formatted in the local timezone, for display. */
