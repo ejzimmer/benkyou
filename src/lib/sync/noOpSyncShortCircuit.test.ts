@@ -68,7 +68,9 @@ const FAKE_USER = {
   uid: 'shortcircuit-uid',
 } as unknown as import('firebase/auth').User;
 
-function tinyDeckPayload(now = Date.now()): BulkImportPayload {
+function tinyDeckPayload(
+  now = Temporal.Now.instant().epochMilliseconds,
+): BulkImportPayload {
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
@@ -125,7 +127,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -157,7 +159,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -171,7 +173,7 @@ describe("runFullSync's no-op short-circuit", () => {
       mediaColl?.set('orphan-media-id', {
         id: 'orphan-media-id',
         mimeType: 'image/png',
-        updatedAt: Date.now() - 1000,
+        updatedAt: Temporal.Now.instant().epochMilliseconds - 1000,
         digest: 'deadbeef',
       });
 
@@ -194,7 +196,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -209,7 +211,7 @@ describe("runFullSync's no-op short-circuit", () => {
       coll?.set('deck-X', {
         ...(current as object),
         name: 'Renamed remotely',
-        updatedAt: Date.now() + 500,
+        updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
       });
 
       clearSyncLog();
@@ -230,7 +232,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -244,7 +246,7 @@ describe("runFullSync's no-op short-circuit", () => {
       await db.decks.put({
         ...local!,
         name: 'Renamed locally',
-        updatedAt: Date.now() + 500,
+        updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
       });
 
       clearSyncLog();
@@ -268,7 +270,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -298,7 +300,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -332,12 +334,15 @@ describe("runFullSync's no-op short-circuit", () => {
       // report "nothing changed" here — this isolates the periodic ceiling
       // as the only thing standing between this call and a wrongly-skipped
       // sync, distinct from a scenario the timestamp checks can already see.
-      const staleNow = Date.now() - 25 * 60 * 1000;
+      const staleNow =
+        Temporal.Now.instant().epochMilliseconds - 25 * 60 * 1000;
       await applyBulkImport(tinyDeckPayload(staleNow), FAKE_USER);
       // Older than MAX_SHORT_CIRCUIT_INTERVAL_MS (15 minutes) relative to the
       // real current time — bounds how long a gap the cheap checks can't see
       // (e.g. a clock-skewed remote write) could go undetected.
-      writeLastSyncedAt(Date.now() - 20 * 60 * 1000);
+      writeLastSyncedAt(
+        Temporal.Now.instant().epochMilliseconds - 20 * 60 * 1000,
+      );
 
       clearSyncLog();
       await runFullSync({
@@ -356,7 +361,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,
@@ -398,10 +403,10 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       localStorage.setItem(
         LAST_FULL_SYNC_AT_KEY,
-        String(Date.now() - 20 * 60 * 1000),
+        String(Temporal.Now.instant().epochMilliseconds - 20 * 60 * 1000),
       );
 
       clearSyncLog();
@@ -423,7 +428,7 @@ describe("runFullSync's no-op short-circuit", () => {
       const storage = getFirebaseStorage()!;
 
       await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-      writeLastSyncedAt(Date.now());
+      writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
       await runFullSync({
         fs,
         storage,

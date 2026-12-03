@@ -129,7 +129,7 @@ function schedulingId(cardId: string, modeId: string) {
 
 export async function ensureSchedulingForCard(card: Card): Promise<void> {
   const modes = new Set(reviewModesForCard(card));
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const existingRows = await db.scheduling
     .where('cardId')
     .equals(card.id)
@@ -183,7 +183,7 @@ async function setNotDuplicatePair(
   linked: boolean,
 ): Promise<void> {
   if (cardIdA === cardIdB) return;
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const written: string[] = [];
   await db.transaction('rw', db.cards, async () => {
     // Both sides are rewritten or neither is, so the pair can't end up
@@ -372,7 +372,7 @@ function mergeNotDuplicateOf(target: Card, source: Card): string[] | undefined {
 export async function mergeCards(target: Card, source: Card): Promise<Card> {
   const merged: Card = {
     ...mergeCardContent(target, source),
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
   await saveCard(merged);
   await deleteCard(source.id, { keepMedia: true });
@@ -417,7 +417,7 @@ export async function deleteCard(
 ): Promise<void> {
   const keepMedia = options?.keepMedia ?? false;
   const card = await db.cards.get(cardId);
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   if (card && !keepMedia) {
     for (const imgId of card.content.images) {
       await recordTombstone('media', imgId, now);
@@ -585,7 +585,7 @@ export async function createVocabularyCard(
 ): Promise<Card> {
   const err = validateVocabulary(content);
   if (err) throw new Error(err.message);
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
     id: newId(),
     deckId,
@@ -604,7 +604,7 @@ export async function createGrammarCard(
   const normalized = normalizeGrammarContent(content);
   const err = validateGrammar(normalized);
   if (err) throw new Error(err.message);
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
     id: newId(),
     deckId,
@@ -632,7 +632,7 @@ export async function updateSchedulingRow(row: SchedulingRow): Promise<void> {
  * "unsuspend" action, which likewise just clears the exclusion without
  * touching the card's study history. */
 export async function unsuspendCard(cardId: string): Promise<void> {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const rows = await db.scheduling.where('cardId').equals(cardId).toArray();
   for (const row of rows) {
     if (!isSuspendedDue(row.due, now)) continue;
@@ -651,7 +651,11 @@ export async function unsuspendCard(cardId: string): Promise<void> {
 export async function markLeech(cardId: string, modeId: string): Promise<void> {
   const row = await loadSchedulingRow(cardId, modeId);
   if (!row) return;
-  await updateSchedulingRow({ ...row, isLeech: true, updatedAt: Date.now() });
+  await updateSchedulingRow({
+    ...row,
+    isLeech: true,
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
+  });
   markCardEdited(cardId);
 }
 
@@ -681,7 +685,7 @@ export async function clearLeech(
         (r): r is SchedulingRow => r !== undefined,
       )
     : await db.scheduling.where('cardId').equals(cardId).toArray();
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   let cleared = false;
   for (const row of rows) {
     if (!row.isLeech) continue;

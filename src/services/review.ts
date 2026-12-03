@@ -108,22 +108,19 @@ export function requeueAfterIncorrect(
 }
 
 /**
- * Last instant of the calendar day containing `timestamp`, expressed in the
- * user's local timezone.
- *
- * `setHours` and friends operate in the runtime's local timezone, which in the
- * browser is the user's current timezone. Anchoring the due window to the end
- * of the local day means every card due at any point today — morning, the
- * moment of review, or later this evening — is included, regardless of what
- * time of day the review session is started.
+ * Last millisecond of the calendar day containing `timestamp`, in the user's
+ * timezone. Anchoring the due window to the end of the local day means every
+ * card due at any point today is included, whatever time of day the review
+ * session is started.
  */
 export const endOfLocalDay = (timestamp: number) => {
-  const date = new Date(timestamp);
-  date.setHours(23);
-  date.setMinutes(59);
-  date.setSeconds(59);
-  date.setMilliseconds(999);
-  return date.getTime();
+  const timeZone = Temporal.Now.timeZoneId();
+  const nextDayStart = Temporal.Instant.fromEpochMilliseconds(timestamp)
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate()
+    .add({ days: 1 })
+    .toZonedDateTime(timeZone);
+  return nextDayStart.epochMilliseconds - 1;
 };
 
 async function loadDueItems(now: number): Promise<DueItem[]> {
@@ -151,7 +148,7 @@ async function loadDueItems(now: number): Promise<DueItem[]> {
 }
 
 export async function getDueQueue(
-  now = endOfLocalDay(Date.now()),
+  now = endOfLocalDay(Temporal.Now.instant().epochMilliseconds),
 ): Promise<DueItem[]> {
   return randomizeDueQueue(await loadDueItems(now));
 }
@@ -189,7 +186,7 @@ export async function commitJudgement(
     promptToRevealMs,
     selfCorrect,
   ) as Grade;
-  const now = new Date();
+  const now = Temporal.Now.instant();
   const prevCard = deserializeFsrs(row.fsrs);
   const nextCard = applyGrade(prevCard, now, grade);
   const becameLeech =
@@ -214,7 +211,7 @@ export async function commitJudgement(
     ...leechFields,
     fsrs: serializeFsrs(nextCard),
     due: nextCard.due.getTime(),
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
   await updateSchedulingRow(updated);
   // Grading isn't a "card edit", but it changes a scheduling row that needs
@@ -226,7 +223,7 @@ export async function commitJudgement(
   const eventId = newId();
   const event: ReviewEventRow = {
     id: eventId,
-    ts: Date.now(),
+    ts: Temporal.Now.instant().epochMilliseconds,
     cardId,
     deckId: card?.deckId ?? '',
     modeId,
@@ -240,7 +237,7 @@ export async function commitJudgement(
   if (snapshot) {
     const undo: ReviewUndoRow = {
       id: newId(),
-      ts: Date.now(),
+      ts: Temporal.Now.instant().epochMilliseconds,
       cardId,
       modeId,
       schedulingSnapshot: JSON.stringify(snapshot.schedulingRow),
@@ -250,7 +247,7 @@ export async function commitJudgement(
     // log — clearing it before writing the new one guarantees there's ever
     // only one row, so undo can't pick a stale judgement. (Selecting "last"
     // by `ts` alone is unreliable: two judgements can land in the same
-    // millisecond — routine under a browser's clamped Date.now() — and since
+    // millisecond — routine under a browser's clamped clock — and since
     // row ids are random UUIDs rather than sequential, an index tie-break
     // between same-`ts` rows can order them either way.)
     await db.transaction('rw', db.reviewUndo, async () => {

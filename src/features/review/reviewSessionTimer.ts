@@ -12,7 +12,7 @@ import { useEffect } from 'react';
  */
 type TimerState = {
   accumulatedMs: number;
-  /** `Date.now()` the current running segment began, or null while paused. */
+  /** Epoch ms when the current running segment began, or null while paused. */
   runningSince: number | null;
   reviewedCount: number;
 };
@@ -52,7 +52,7 @@ export function startReviewSessionTimer(scopeKey: string) {
   writeState(scopeKey, {
     accumulatedMs: 0,
     reviewedCount: 0,
-    runningSince: isHidden() ? null : Date.now(),
+    runningSince: isHidden() ? null : Temporal.Now.instant().epochMilliseconds,
   });
 }
 
@@ -65,7 +65,10 @@ export function resumeReviewSessionTimerIfPresent(scopeKey: string): boolean {
   const state = readState(scopeKey);
   if (!state) return false;
   if (state.runningSince == null && !isHidden()) {
-    writeState(scopeKey, { ...state, runningSince: Date.now() });
+    writeState(scopeKey, {
+      ...state,
+      runningSince: Temporal.Now.instant().epochMilliseconds,
+    });
   }
   return true;
 }
@@ -75,7 +78,9 @@ export function pauseReviewSessionTimer(scopeKey: string) {
   if (!state || state.runningSince == null) return;
   writeState(scopeKey, {
     ...state,
-    accumulatedMs: state.accumulatedMs + (Date.now() - state.runningSince),
+    accumulatedMs:
+      state.accumulatedMs +
+      (Temporal.Now.instant().epochMilliseconds - state.runningSince),
     runningSince: null,
   });
 }
@@ -83,7 +88,10 @@ export function pauseReviewSessionTimer(scopeKey: string) {
 export function unpauseReviewSessionTimer(scopeKey: string) {
   const state = readState(scopeKey);
   if (!state || state.runningSince != null) return;
-  writeState(scopeKey, { ...state, runningSince: Date.now() });
+  writeState(scopeKey, {
+    ...state,
+    runningSince: Temporal.Now.instant().epochMilliseconds,
+  });
 }
 
 export function incrementReviewedCount(scopeKey: string) {
@@ -105,7 +113,9 @@ export function getReviewSessionElapsedMs(scopeKey: string): number {
   const state = readState(scopeKey);
   if (!state) return 0;
   const running =
-    state.runningSince != null ? Date.now() - state.runningSince : 0;
+    state.runningSince != null
+      ? Temporal.Now.instant().epochMilliseconds - state.runningSince
+      : 0;
   return state.accumulatedMs + running;
 }
 

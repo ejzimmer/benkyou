@@ -7,7 +7,7 @@ import type { User } from 'firebase/auth';
 
 export async function saveImageBlob(blob: Blob): Promise<string> {
   const id = newId();
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const digest = await mediaBlobDigest(blob);
   const row = {
     id,
@@ -43,7 +43,7 @@ export async function ensureMediaCached(
     id: mediaId,
     blob,
     mimeType: existing?.mimeType ?? blob.type ?? 'image/jpeg',
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
   await db.media.put(row);
   return row;

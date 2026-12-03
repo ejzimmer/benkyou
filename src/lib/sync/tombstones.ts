@@ -5,7 +5,7 @@ import { tombstoneId } from './syncCompare';
 export async function recordTombstone(
   entityType: SyncEntityType,
   entityId: string,
-  deletedAt = Date.now(),
+  deletedAt = Temporal.Now.instant().epochMilliseconds,
 ): Promise<Tombstone> {
   const row: Tombstone = {
     id: tombstoneId(entityType, entityId),

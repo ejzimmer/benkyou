@@ -675,8 +675,8 @@ async function syncMedia(
 /**
  * Upper bound on how long the no-op short-circuit is allowed to keep
  * skipping the full pipeline before one runs anyway, regardless of what the
- * cheap checks report. `updatedAt`/`deletedAt` are client-set via
- * `Date.now()`, not Firestore's server timestamp, so a remote write from a
+ * cheap checks report. `updatedAt`/`deletedAt` are client-set from
+ * the device clock, not Firestore's server timestamp, so a remote write from a
  * device whose clock runs sufficiently behind ours could carry a timestamp
  * at or before our own `lastSyncedAt` and be permanently invisible to the
  * ">" check — worse, since `lastSyncedAt` only advances forward on this
@@ -765,7 +765,7 @@ export async function runFullSync(options: RunSyncOptions): Promise<void> {
   // that lands on either side while the checks themselves are in flight
   // could fall between "the snapshot we checked" and "the timestamp we
   // recorded," and never get picked up by a later sync.
-  const syncStartedAt = Date.now();
+  const syncStartedAt = Temporal.Now.instant().epochMilliseconds;
 
   let tookShortCircuit = false;
 
@@ -810,7 +810,8 @@ export async function runFullSync(options: RunSyncOptions): Promise<void> {
     const lastFullSyncAt = readLastFullSyncAt();
     const withinShortCircuitCeiling =
       lastFullSyncAt != null &&
-      Date.now() - lastFullSyncAt < MAX_SHORT_CIRCUIT_INTERVAL_MS;
+      Temporal.Now.instant().epochMilliseconds - lastFullSyncAt <
+        MAX_SHORT_CIRCUIT_INTERVAL_MS;
 
     if (
       lastSyncedAt != null &&

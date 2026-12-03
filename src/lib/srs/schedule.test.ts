@@ -17,10 +17,11 @@ describe('serializeFsrs / deserializeFsrs', () => {
 });
 
 describe('applyGrade', () => {
-  it('advances schedule on Good', () => {
-    const start = emptyFsrs();
-    const now = new Date('2026-01-01T12:00:00Z');
-    const next = applyGrade(start, now, Rating.Good);
-    expect(next.due.getTime()).not.toBe(start.due.getTime());
+  it('schedules the next review after the time it was graded on Good', () => {
+    const now = Temporal.Instant.from('2026-01-01T12:00:00Z');
+
+    const next = applyGrade(emptyFsrs(), now, Rating.Good);
+
+    expect(next.due.getTime()).toBeGreaterThan(now.epochMilliseconds);
   });
 });

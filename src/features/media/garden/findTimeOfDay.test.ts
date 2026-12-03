@@ -12,7 +12,9 @@ describe('findTimeOfDay', () => {
       ['just before sunset', '2026-10-23T08:30:00Z', 'dusk'],
       ['10pm', '2026-10-23T11:00:00Z', 'night'],
     ])('calls %s %s', (_, time, timeOfDay) => {
-      expect(findTimeOfDay(Date.parse(time), melbourne)).toBe(timeOfDay);
+      expect(
+        findTimeOfDay(Temporal.Instant.from(time).epochMilliseconds, melbourne),
+      ).toBe(timeOfDay);
     });
   });
 });

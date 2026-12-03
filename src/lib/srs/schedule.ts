@@ -29,8 +29,17 @@ export function deserializeFsrs(s: SerializedFsrsCard): FsrsCard {
   };
 }
 
-export function applyGrade(card: FsrsCard, now: Date, grade: Grade): FsrsCard {
-  const { card: next } = scheduler.next(card, now, grade);
+/** ts-fsrs works in `Date`s, so this is where Temporal converts to them. */
+export function applyGrade(
+  card: FsrsCard,
+  now: Temporal.Instant,
+  grade: Grade,
+): FsrsCard {
+  const { card: next } = scheduler.next(
+    card,
+    new Date(now.epochMilliseconds),
+    grade,
+  );
   return next;
 }
 
@@ -40,7 +49,10 @@ const DAY_MS = 86_400_000;
  * ankiSrs.ts) so they never surface as due, mirroring Anki's own behaviour.
  * No real FSRS schedule reaches this far out from normal reviewing, so
  * treat it as that placeholder rather than a real due date. */
-export function isSuspendedDue(due: number, now = Date.now()): boolean {
+export function isSuspendedDue(
+  due: number,
+  now = Temporal.Now.instant().epochMilliseconds,
+): boolean {
   return due - now > 10 * 365 * DAY_MS;
 }
 

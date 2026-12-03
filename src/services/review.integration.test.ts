@@ -21,11 +21,13 @@ import {
   getSessionEditedCardIds,
 } from '../lib/sync/sessionEdits';
 
-const startOfLocalDay = (timestamp: number) => {
-  const date = new Date(timestamp);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-};
+const toLocalDateTime = (timestamp: number) =>
+  Temporal.Instant.fromEpochMilliseconds(timestamp).toZonedDateTimeISO(
+    Temporal.Now.timeZoneId(),
+  );
+
+const startOfLocalDay = (timestamp: number) =>
+  toLocalDateTime(timestamp).startOfDay().epochMilliseconds;
 
 async function seedDueCard(
   id: string,
@@ -422,7 +424,7 @@ describe('review (IndexedDB)', () => {
     });
 
     it('undoes the later of two judgements made in the same millisecond', async () => {
-      // Two judgements landing in the same `Date.now()` millisecond is routine
+      // Two judgements landing in the same millisecond is routine
       // (e.g. a browser clamping timer precision for fingerprinting
       // resistance), and row ids are random UUIDs rather than sequential, so
       // picking "last by ts" can't break a same-`ts` tie. `reviewUndo` is meant to be a single-slot record of just
@@ -479,18 +481,22 @@ describe('review (IndexedDB)', () => {
 
 describe('endOfLocalDay', () => {
   it('returns the final instant of the day in the local timezone', () => {
-    const eod = new Date(endOfLocalDay(Date.parse('2026-06-27T09:15:00')));
-    expect(eod.getHours()).toBe(23);
-    expect(eod.getMinutes()).toBe(59);
-    expect(eod.getSeconds()).toBe(59);
-    expect(eod.getMilliseconds()).toBe(999);
+    const morning = Temporal.PlainDateTime.from(
+      '2026-06-27T09:15:00',
+    ).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds;
+
+    const eod = toLocalDateTime(endOfLocalDay(morning));
+
+    expect(eod.toPlainDateTime().toString()).toBe('2026-06-27T23:59:59.999');
   });
 
   it('stays on the same local calendar day and never moves backwards', () => {
-    const now = Date.now();
+    const now = Temporal.Now.instant().epochMilliseconds;
     const eod = endOfLocalDay(now);
     expect(eod).toBeGreaterThanOrEqual(now);
-    expect(new Date(eod).getDate()).toBe(new Date(now).getDate());
+    expect(toLocalDateTime(eod).toPlainDate()).toEqual(
+      toLocalDateTime(now).toPlainDate(),
+    );
   });
 });
 
@@ -500,7 +506,7 @@ describe('getDueQueue day window', () => {
   });
 
   it('shows every card due at any point today, whatever time review starts', async () => {
-    const now = Date.now();
+    const now = Temporal.Now.instant().epochMilliseconds;
     // A morning card, a card due at the moment of review, and an evening card
     // should all be surfaced together regardless of the current time of day.
     await seedDueCard('morning', 'vocab_oral_en', startOfLocalDay(now));
@@ -516,7 +522,7 @@ describe('getDueQueue day window', () => {
   });
 
   it('excludes cards that only become due tomorrow', async () => {
-    const now = Date.now();
+    const now = Temporal.Now.instant().epochMilliseconds;
     await seedDueCard('today', 'vocab_oral_en', endOfLocalDay(now));
     await seedDueCard('tomorrow', 'vocab_oral_en', endOfLocalDay(now) + 1);
 

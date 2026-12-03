@@ -7,7 +7,9 @@ const melbourne = { latitude: -37.81, longitude: 144.96 };
 describe('findMoonTrip', () => {
   describe('in Melbourne on 23 October 2026', () => {
     describe('while the moon is up', () => {
-      const now = Date.parse('2026-10-23T10:00:00Z');
+      const now = Temporal.Instant.from(
+        '2026-10-23T10:00:00Z',
+      ).epochMilliseconds;
 
       it('finds the rise before now and the set after it', () => {
         const trip = findMoonTrip(now, melbourne);
@@ -24,7 +26,10 @@ describe('findMoonTrip', () => {
     describe('while the moon is down', () => {
       it('finds nothing', () => {
         expect(
-          findMoonTrip(Date.parse('2026-10-23T01:00:00Z'), melbourne),
+          findMoonTrip(
+            Temporal.Instant.from('2026-10-23T01:00:00Z').epochMilliseconds,
+            melbourne,
+          ),
         ).toBeUndefined();
       });
     });

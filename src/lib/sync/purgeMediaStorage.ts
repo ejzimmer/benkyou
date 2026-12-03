@@ -21,7 +21,7 @@ async function markMediaTombstonePurged(
   if (tomb.storagePurgedAt == null) {
     await db.tombstones.update(tomb.id, {
       ...tomb,
-      storagePurgedAt: Date.now(),
+      storagePurgedAt: Temporal.Now.instant().epochMilliseconds,
     });
   }
 }

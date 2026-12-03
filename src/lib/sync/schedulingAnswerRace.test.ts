@@ -68,7 +68,7 @@ const FAKE_USER = {
 const SCHED_ID = 'card-X:vocab_oral_en';
 
 function tinyDeckPayload(): BulkImportPayload {
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   const fsrsCard = emptyFsrs();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
@@ -124,25 +124,26 @@ describe('runFullSync when a card is answered mid-sync', () => {
     const storage = getFirebaseStorage()!;
 
     await applyBulkImport(tinyDeckPayload(), FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     // Another device's edit, already on remote and newer than lastSyncedAt —
     // guarantees resolveEntityMerge picks "remote" (a different object than
     // the local snapshot), so collectEntityConflicts actually attempts a
     // write via putIfNotStale instead of skipping early.
     editRemoteSchedulingRow(FAKE_USER.uid, SCHED_ID, {
-      due: Date.now() + 1000 * 60 * 60,
-      updatedAt: Date.now() + 500,
+      due: Temporal.Now.instant().epochMilliseconds + 1000 * 60 * 60,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
 
-    const farFuture = Date.now() + 1000 * 60 * 60 * 24 * 30;
+    const farFuture =
+      Temporal.Now.instant().epochMilliseconds + 1000 * 60 * 60 * 24 * 30;
     const answeredRow = {
       id: SCHED_ID,
       cardId: 'card-X',
       modeId: 'vocab_oral_en' as const,
       fsrs: serializeFsrs(emptyFsrs()),
       due: farFuture,
-      updatedAt: Date.now() + 1000,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 1000,
     };
 
     // putIfNotStale calls db.scheduling.get(local.id) to read the live row
@@ -181,7 +182,7 @@ describe('runFullSync when a card is answered mid-sync', () => {
   });
 
   it('keeps the new answer when it lands in the same millisecond as the snapshot', async () => {
-    // Two `Date.now()` calls (the sync snapshot and a racing answer) can
+    // Two clock readings (the sync snapshot and a racing answer) can
     // resolve to the identical millisecond, so the staleness check must not
     // rely on `updatedAt` alone — it needs to notice the content differs.
     const fs = getFirestoreDb()!;
@@ -190,14 +191,15 @@ describe('runFullSync when a card is answered mid-sync', () => {
     const payload = tinyDeckPayload();
     const snapshotUpdatedAt = payload.scheduling[0].updatedAt;
     await applyBulkImport(payload, FAKE_USER);
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
 
     editRemoteSchedulingRow(FAKE_USER.uid, SCHED_ID, {
-      due: Date.now() + 1000 * 60 * 60,
-      updatedAt: Date.now() + 500,
+      due: Temporal.Now.instant().epochMilliseconds + 1000 * 60 * 60,
+      updatedAt: Temporal.Now.instant().epochMilliseconds + 500,
     });
 
-    const farFuture = Date.now() + 1000 * 60 * 60 * 24 * 30;
+    const farFuture =
+      Temporal.Now.instant().epochMilliseconds + 1000 * 60 * 60 * 24 * 30;
     const answeredRow = {
       id: SCHED_ID,
       cardId: 'card-X',

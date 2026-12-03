@@ -46,7 +46,7 @@ describe('AuthContext signOut', () => {
   });
 
   it("clears lastSyncedAt so the next signed-in user doesn't inherit it", async () => {
-    writeLastSyncedAt(Date.now());
+    writeLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
     expect(readLastSyncedAt()).not.toBeNull();
 
     render(

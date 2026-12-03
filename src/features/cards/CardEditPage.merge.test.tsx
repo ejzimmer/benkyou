@@ -49,7 +49,7 @@ describe('CardEditPage finding duplicates', () => {
           wordJa: '結論',
           definitionsEn: ['conclusion'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
       await db.cards.put({
         id: 'card-2',
@@ -60,7 +60,7 @@ describe('CardEditPage finding duplicates', () => {
           wordJa: '結論に至る',
           definitionsEn: ['come to a conclusion'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -117,7 +117,7 @@ describe('CardEditPage finding duplicates', () => {
           reading: 'けつろんにいたる',
           definitionsEn: ['conclusion'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
       await db.cards.put({
         id: 'card-2',
@@ -129,7 +129,7 @@ describe('CardEditPage finding duplicates', () => {
           readingParts: { 結論: 'けつろん', 至る: 'いたる' },
           definitionsEn: ['arrive at a conclusion'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -182,7 +182,7 @@ describe('CardEditPage finding duplicates', () => {
           wordJa: '猫',
           definitionsEn: ['cat'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       renderEditPage('deck-1', 'card-1');

@@ -51,13 +51,13 @@ describe('CardEditPage removing an image', () => {
         definitionsEn: ['cat'],
         images: ['media-1'],
       },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
     await db.media.put({
       id: 'media-1',
       blob: new Blob(['fake'], { type: 'image/png' }),
       mimeType: 'image/png',
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
   });
 
@@ -108,7 +108,7 @@ describe('CardEditPage removing an image', () => {
           definitionsEn: ['dog'],
           images: ['media-1'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();

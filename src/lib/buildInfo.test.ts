@@ -10,6 +10,8 @@ describe('formatBuildLabel', () => {
   it('formats an ISO build time as a local date and time', () => {
     const iso = '2026-06-29T01:38:36.000Z';
 
-    expect(formatBuildLabel(iso)).toBe(formatDateTimeJa(Date.parse(iso)));
+    expect(formatBuildLabel(iso)).toBe(
+      formatDateTimeJa(Temporal.Instant.from(iso).epochMilliseconds),
+    );
   });
 });

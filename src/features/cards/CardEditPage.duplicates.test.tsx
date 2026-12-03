@@ -46,7 +46,7 @@ describe('CardEditPage duplicate warning', () => {
           wordJa: '猫',
           definitionsEn: ['cat'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();

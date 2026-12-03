@@ -330,7 +330,7 @@ export function CardEditPage() {
           deckId,
           kind: 'vocabulary',
           content: finalizeVocabReading(vocab),
-          updatedAt: Date.now(),
+          updatedAt: Temporal.Now.instant().epochMilliseconds,
         }
       : {
           ...preservedCardFields(),
@@ -338,7 +338,7 @@ export function CardEditPage() {
           deckId,
           kind: 'grammar',
           content: finalizeGrammarReading(grammar),
-          updatedAt: Date.now(),
+          updatedAt: Temporal.Now.instant().epochMilliseconds,
         };
   }
 
@@ -421,7 +421,7 @@ export function CardEditPage() {
             deckId,
             kind: 'grammar',
             content: normalizedGrammar,
-            updatedAt: Date.now(),
+            updatedAt: Temporal.Now.instant().epochMilliseconds,
           });
         }
       }
@@ -524,7 +524,7 @@ export function CardEditPage() {
             deckId,
             kind: 'vocabulary',
             content: updated,
-            updatedAt: Date.now(),
+            updatedAt: Temporal.Now.instant().epochMilliseconds,
           });
         }
         setVocab(updated);
@@ -540,7 +540,7 @@ export function CardEditPage() {
             deckId,
             kind: 'grammar',
             content: updated,
-            updatedAt: Date.now(),
+            updatedAt: Temporal.Now.instant().epochMilliseconds,
           });
         }
         setGrammar(updated);

@@ -29,7 +29,7 @@ const dueItemFor = (word: string): DueItem => ({
       images: [],
       exampleSentences: [],
     },
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
   } satisfies Card,
   modeId: 'vocab_oral_en',
   due: 0,

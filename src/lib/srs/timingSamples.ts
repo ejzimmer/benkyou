@@ -15,7 +15,7 @@ export async function recordTimingSample(
 ): Promise<void> {
   await db.timingSamples.put({
     id: newId(),
-    ts: Date.now(),
+    ts: Temporal.Now.instant().epochMilliseconds,
     modeId,
     responseMs,
     correct,

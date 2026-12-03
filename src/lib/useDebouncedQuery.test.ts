@@ -10,7 +10,11 @@ afterEach(async () => {
 
 describe('useDebouncedQuery', () => {
   it('returns the initial value without waiting for the debounce window', async () => {
-    await db.decks.put({ id: 'd1', name: 'Deck one', updatedAt: Date.now() });
+    await db.decks.put({
+      id: 'd1',
+      name: 'Deck one',
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
+    });
 
     const { result } = renderHook(() =>
       useDebouncedQuery(() => db.decks.toArray(), [], [db.decks], 300),
@@ -32,7 +36,7 @@ describe('useDebouncedQuery', () => {
       await db.decks.put({
         id: `d${i}`,
         name: `Deck ${i}`,
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
     }
 
@@ -51,7 +55,7 @@ describe('useDebouncedQuery', () => {
       await db.decks.put({
         id: `d${i}`,
         name: `Deck ${i}`,
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
     }
 
@@ -70,7 +74,11 @@ describe('useDebouncedQuery', () => {
     await waitFor(() => expect(querier).toHaveBeenCalledTimes(1));
 
     shouldThrow = false;
-    await db.decks.put({ id: 'd1', name: 'Deck one', updatedAt: Date.now() });
+    await db.decks.put({
+      id: 'd1',
+      name: 'Deck one',
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
+    });
 
     await waitFor(() => expect(querier).toHaveBeenCalledTimes(2));
     errorSpy.mockRestore();
@@ -86,7 +94,7 @@ describe('useDebouncedQuery', () => {
       id: 'c1',
       deckId: 'd1',
       kind: 'vocabulary',
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
       content: {
         wordJa: '単語',
         reading: 'たんご',
@@ -98,7 +106,11 @@ describe('useDebouncedQuery', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(querier).toHaveBeenCalledTimes(1);
 
-    await db.decks.put({ id: 'd1', name: 'Deck one', updatedAt: Date.now() });
+    await db.decks.put({
+      id: 'd1',
+      name: 'Deck one',
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
+    });
     await waitFor(() => expect(querier).toHaveBeenCalledTimes(2));
   });
 });

@@ -27,7 +27,7 @@ describe('CardEditPage opening an existing card', () => {
       deckId: 'deck-1',
       kind: 'vocabulary' as const,
       content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await db.cards.put(card);
 
@@ -62,7 +62,7 @@ describe('CardEditPage opening an existing card', () => {
         deckId: 'deck-other',
         kind: 'vocabulary',
         content: { ...defaultVocabulary(), wordJa: '猫' },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       render(
@@ -106,7 +106,7 @@ describe('CardEditPage opening an existing card', () => {
           readings: { 学生: 'がくせい' },
           images: ['image-1'],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       render(
@@ -169,7 +169,7 @@ describe('CardEditPage opening an existing card', () => {
           constructionReadingParts: { で: 'で' },
           translationEn: 'but',
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       render(
@@ -218,7 +218,7 @@ describe('CardEditPage opening an existing card', () => {
           construction: '学生',
           translationEn: 'student',
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       };
       await db.cards.put(original);
 
@@ -251,7 +251,10 @@ describe('CardEditPage opening an existing card', () => {
 
       // Simulate a background write to this exact row (e.g. a no-op sync pass)
       // happening while the user is still mid-edit.
-      await db.cards.put({ ...original, updatedAt: Date.now() + 1 });
+      await db.cards.put({
+        ...original,
+        updatedAt: Temporal.Now.instant().epochMilliseconds + 1,
+      });
 
       // Give the live query time to re-emit and the hydration effect to run,
       // then confirm the in-progress type change wasn't reset back to "grammar".

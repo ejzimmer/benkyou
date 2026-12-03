@@ -132,7 +132,7 @@ describe('the duplicate badge on the review screen', () => {
           images: [],
           exampleSentences: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -174,7 +174,7 @@ describe('the duplicate badge on the review screen', () => {
           images: [],
           exampleSentences: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -205,7 +205,7 @@ describe('the duplicate badge on the review screen', () => {
           images: [],
           exampleSentences: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -244,7 +244,7 @@ describe('the duplicate badge on the review screen', () => {
           images: [],
           exampleSentences: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -282,7 +282,7 @@ describe('the duplicate badge on the review screen', () => {
           images: [],
           exampleSentences: [],
         },
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
       const user = userEvent.setup();
@@ -372,7 +372,7 @@ describe('the duplicate modal on the review screen', () => {
         images: [],
         exampleSentences: [],
       },
-      updatedAt: Date.now(),
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
     });
   }
 

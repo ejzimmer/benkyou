@@ -43,7 +43,7 @@ function vocabCard(overrides: Partial<Card> & { id: string }): Card {
       images: [],
       exampleSentences: [],
     },
-    updatedAt: Date.now(),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
     ...overrides,
   } as Card;
 }
@@ -68,7 +68,7 @@ describe('pushSessionEditsNow', () => {
         modeId: 'vocab_oral_en',
         fsrs: {} as never,
         due: 0,
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       },
       {
         id: 'card-untouched:vocab_oral_en',
@@ -76,7 +76,7 @@ describe('pushSessionEditsNow', () => {
         modeId: 'vocab_oral_en',
         fsrs: {} as never,
         due: 0,
-        updatedAt: Date.now(),
+        updatedAt: Temporal.Now.instant().epochMilliseconds,
       },
     ]);
 

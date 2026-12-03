@@ -18,7 +18,9 @@ export type TroubleCard = {
 };
 
 export async function agentListDue(now?: number): Promise<DueItem[]> {
-  return getDueQueue(now ?? endOfLocalDay(Date.now()));
+  return getDueQueue(
+    now ?? endOfLocalDay(Temporal.Now.instant().epochMilliseconds),
+  );
 }
 
 export async function agentListTrouble(

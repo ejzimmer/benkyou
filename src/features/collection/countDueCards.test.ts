@@ -30,7 +30,9 @@ describe('countDueCards', () => {
       await saveCard(createVocabularyCard('c2'));
       const rows = await db.scheduling.count();
 
-      expect(await countDueCards(Date.now())).toBe(rows);
+      expect(
+        await countDueCards(Temporal.Now.instant().epochMilliseconds),
+      ).toBe(rows);
     });
   });
 
@@ -39,9 +41,11 @@ describe('countDueCards', () => {
       await saveCard(createVocabularyCard('c1'));
       await db.scheduling
         .toCollection()
-        .modify({ due: Date.now() + 7 * 864e5 });
+        .modify({ due: Temporal.Now.instant().epochMilliseconds + 7 * 864e5 });
 
-      expect(await countDueCards(Date.now())).toBe(0);
+      expect(
+        await countDueCards(Temporal.Now.instant().epochMilliseconds),
+      ).toBe(0);
     });
   });
 });

@@ -237,7 +237,7 @@ export async function hydrateReferencedMedia(
           id,
           blob,
           mimeType: local?.mimeType ?? blob.type ?? 'image/jpeg',
-          updatedAt: Date.now(),
+          updatedAt: Temporal.Now.instant().epochMilliseconds,
         });
         pulled++;
       }
@@ -257,7 +257,7 @@ export async function pullRemoteMediaToLocal(
   const storage = getFirebaseStorage();
   if (!storage) return;
   const ids = collectMediaIdsFromCards(cards);
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   for (const mediaId of ids) {
     const local = await db.media.get(mediaId);
     if (local) continue;

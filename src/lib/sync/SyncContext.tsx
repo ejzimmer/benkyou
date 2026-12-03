@@ -186,7 +186,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           onConflict,
           onProgress: reportProgress,
         });
-        setLastSyncedAt(Date.now());
+        setLastSyncedAt(Temporal.Now.instant().epochMilliseconds);
         // A full sync pushes every local-only/local-newer card, so nothing
         // this session edited is still pending afterward.
         clearSessionEdits();

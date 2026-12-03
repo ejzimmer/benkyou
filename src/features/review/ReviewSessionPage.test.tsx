@@ -1134,7 +1134,7 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
     await updateSchedulingRow({
       ...row,
       fsrs: serializeFsrs(fsrsCard),
-      due: Date.now(),
+      due: Temporal.Now.instant().epochMilliseconds,
     });
     return card;
   }

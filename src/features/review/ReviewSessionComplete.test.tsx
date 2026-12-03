@@ -73,7 +73,9 @@ describe('ReviewSessionComplete', () => {
     it('shows the elapsed minutes and reviewed count', () => {
       startReviewSessionTimer('deck-1');
       for (let i = 0; i < 12; i++) incrementReviewedCount('deck-1');
-      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3 * 60_000 + 20_000);
+      vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
+        Temporal.Now.instant().add({ minutes: 3, seconds: 20 }),
+      );
 
       render(
         <MemoryRouter>
