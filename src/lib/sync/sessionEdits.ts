@@ -32,8 +32,8 @@ function persist(ids: Set<string>): void {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
     }
   } catch {
-    // Private-browsing/quota errors: tracking just falls back to in-memory
-    // only for this load, same as before this persistence existed.
+    // Private-browsing/quota errors: tracking falls back to in-memory only
+    // for this load.
   }
 }
 

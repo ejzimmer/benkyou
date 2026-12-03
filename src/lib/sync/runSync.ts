@@ -210,12 +210,9 @@ async function applyRemoteTombstones(
 
 /**
  * Re-checks the tombstone and performs `write` atomically in one Dexie
- * transaction. `collectEntityConflicts` below checks a tombstone and later
- * calls `db.<table>.put(...)` for the same entity — those two calls used to
- * be separate transactions, so a concurrent deleteDeck()/deleteCard() could
- * record its tombstone and delete the entity in the gap between them,
- * un-deleting it. Wrapping just this final check+write pair (never the
- * `onConflict` UI wait, which can block indefinitely) closes that window.
+ * transaction, so a concurrent deleteDeck()/deleteCard() can't land between
+ * the check and the write and be undone. Only this final check+write pair is
+ * wrapped, never the `onConflict` UI wait, which can block indefinitely.
  */
 async function putIfNotTombstoned(
   tombstoneKey: string,
@@ -267,15 +264,11 @@ async function putIfNotStale<T extends { updatedAt: number }>(
 
 /**
  * Snapshot of what's tombstoned/local right now, used for the up-front
- * "should I even look at this row" checks in `collectEntityConflicts`. Those
- * checks used to be individual `db.tombstones.get(...)` / `db.<table>.get(...)`
- * calls per row — for a few thousand cards/scheduling rows that's thousands
- * of sequential IndexedDB round trips (measured ~9.4s of a real sync for
- * ~1700 cards + ~3300 scheduling rows), which is most of what made the app
- * unresponsive right after load. One bulk read up front plus in-memory Set
- * lookups replaces all of them; the actual writes still re-check tombstones
- * and staleness just before writing (via `putIfNotStale`/`putIfNotTombstoned`),
- * so this snapshot only needs to be an up-front fast path, not authoritative.
+ * "should I even look at this row" checks in `collectEntityConflicts`. One
+ * bulk read here avoids a sequential IndexedDB round trip per row, which for
+ * a few thousand rows takes seconds. The writes still re-check tombstones and
+ * staleness just before writing (via `putIfNotStale`/`putIfNotTombstoned`),
+ * so this snapshot is only a fast path, not authoritative.
  */
 async function collectEntityConflicts(
   lastSyncedAt: number | null,

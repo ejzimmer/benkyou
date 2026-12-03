@@ -30,7 +30,6 @@ type TypingAnswerInputProps = {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
-  placeholder?: string;
   focusKey: string;
   autoComplete?: string;
   className?: string;
@@ -86,7 +85,6 @@ function TypingAnswerInput({
   value,
   onChange,
   onSubmit,
-  placeholder,
   focusKey,
   autoComplete,
   className,
@@ -118,7 +116,6 @@ function TypingAnswerInput({
         e.preventDefault();
         onSubmit();
       }}
-      placeholder={placeholder}
       autoComplete={autoComplete}
       aria-label={ariaLabel}
     />

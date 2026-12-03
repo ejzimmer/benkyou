@@ -107,8 +107,8 @@ function prioritizeResumeItem(
 
 export function ReviewSessionPage() {
   const navigate = useNavigate();
-  // Session timer / wrong-answer storage is keyed by scope; there's only the
-  // one, whole-collection review now that decks aren't exposed.
+  // Session timer / wrong-answer storage is keyed by scope; the whole
+  // collection is reviewed together.
   const scopeKey = 'all';
   useReviewSessionTimerVisibility(scopeKey);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -211,8 +211,8 @@ export function ReviewSessionPage() {
    * prompt/answer layers stay permanently mounted (so revealing the answer
    * never resizes the card) — so returning to "prompt" for the *same*
    * card/mode (Undo answer, Undo last judgement) doesn't change the typing
-   * input's focusKey the way a fresh mount used to, and its autofocus effect
-   * wouldn't otherwise re-run. Folded into that focusKey below to force it to.
+   * input's focusKey, and its autofocus effect wouldn't otherwise re-run.
+   * Folded into that focusKey below to force it to.
    */
   const [promptFocusToken, setPromptFocusToken] = useState(0);
   /** Focus-only counterpart to `promptFocusToken` — see the prop's doc on

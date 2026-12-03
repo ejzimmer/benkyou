@@ -128,10 +128,8 @@ export const endOfLocalDay = (timestamp: number) => {
 
 async function loadDueItems(now: number): Promise<DueItem[]> {
   const rows = await db.scheduling.where('due').belowOrEqual(now).toArray();
-  // Fetch only the cards the due rows actually reference — a collection can
-  // have thousands of cards while only a handful are due, and this used to
-  // load every card regardless, making each recompute cost scale with total
-  // collection size instead of due-item count.
+  // Fetch only the cards the due rows reference: a collection can have
+  // thousands of cards while only a handful are due.
   const cardIds = [...new Set(rows.map((r) => r.cardId))];
   const cards = await db.cards.bulkGet(cardIds);
   const byId = new Map<string, Card>();
