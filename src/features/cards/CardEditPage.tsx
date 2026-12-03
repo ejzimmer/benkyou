@@ -12,8 +12,6 @@ import type {
   VocabularyCardContent,
 } from '../../domain/types';
 import { CARD_KIND_LABELS } from '../../domain/types';
-import { detectGapMarker } from '../../domain/grammarGaps';
-import { isKanaOnly } from '../../domain/vocabularyContent';
 import { isSingleSided } from '../../domain/grammarContent';
 import {
   applyDuplicateVerdicts,
@@ -34,13 +32,11 @@ import {
 } from '../../services/cards';
 import { deleteImageBlob, saveImageBlob } from '../../services/media';
 import { db } from '../../lib/db/schema';
-import { toHiragana } from 'wanakana';
 import {
   finalizeReadingAnswer,
   normalizeJapanese,
 } from '../../lib/japanese/normalize';
 import { japaneseWordForCard } from '../../domain/duplicates';
-import { AnswerInputs } from './AnswerInputs';
 import {
   DuplicateCardsModal,
   type DuplicateChanges,
@@ -48,17 +44,13 @@ import {
 import { useDuplicateCards } from './useDuplicateCards';
 import { ConfirmModal } from '../../ui/ConfirmModal';
 import { PageHeading } from '../../ui/PageHeading';
-import { LabeledToggle } from '../../ui/LabeledToggle';
 import { Switch } from '../../ui/Switch';
 import { LoadingScreen } from '../../ui/LoadingScreen';
-import { ImagePreviewList } from './ImagePreviewList';
-import { FieldError, type FormError, type FormErrorField } from './FieldError';
+import { VocabularyFields } from './VocabularyFields';
+import { GrammarFields } from './GrammarFields';
+import type { FormError, FormErrorField } from './FieldError';
 import { DuplicateJapaneseWarning } from './DuplicateJapaneseWarning';
-import {
-  addMissingKanjiLines,
-  parseReadingsMapText,
-  readingsMapToText,
-} from '../../domain/readingsMap';
+import { readingsMapToText } from '../../domain/readingsMap';
 
 function safeReturnTo(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
@@ -471,6 +463,20 @@ export function CardEditPage() {
     void addImageFiles(files);
   }
 
+  const sharedFieldProps = {
+    errors: { err, inputClass, clearField: clearFieldErr },
+    firstFieldRef,
+    duplicateWarning: duplicateJapaneseWarning,
+    furiganaDraft,
+    setFuriganaDraft,
+    images: {
+      onRemove: onRemoveImage,
+      onAdd: () => imageInputRef.current?.click(),
+      onPaste: (files: File[]) => void addImageFiles(files),
+      onPasteFailed: (message: string) => setErr({ field: null, message }),
+    },
+  };
+
   if (loading) return <LoadingScreen />;
 
   return (
@@ -548,287 +554,17 @@ export function CardEditPage() {
         />
 
         {kind === 'vocabulary' ? (
-          <>
-            <AnswerInputs
-              label="日本語で"
-              renderPrimaryInput={(id) => (
-                <input
-                  id={id}
-                  ref={firstFieldRef}
-                  className={inputClass('wordJa')}
-                  value={vocab.wordJa}
-                  onChange={(e) => {
-                    const wordJa = e.target.value;
-                    const kanaOnly = isKanaOnly(wordJa);
-                    const reading = kanaOnly ? undefined : vocab.reading;
-                    const readingParts = kanaOnly ? {} : vocab.readingParts;
-                    setVocab((v) => ({ ...v, wordJa, reading, readingParts }));
-                    clearFieldErr('wordJa');
-                  }}
-                  required
-                />
-              )}
-              alternates={vocab.alternateAnswers ?? []}
-              onAlternatesChange={(alternateAnswers) =>
-                setVocab((v) => ({ ...v, alternateAnswers }))
-              }
-              primaryMessages={
-                <>
-                  <FieldError err={err} field="wordJa" />
-                  {duplicateJapaneseWarning}
-                </>
-              }
-            />
-            <label>
-              意味
-              <input
-                className={inputClass('definitionsEn')}
-                value={vocab.definitionsEn.join('; ')}
-                onChange={(e) => {
-                  setVocab({
-                    ...vocab,
-                    definitionsEn: e.target.value.split('; '),
-                  });
-                  clearFieldErr('definitionsEn');
-                }}
-              />
-            </label>
-            <FieldError err={err} field="definitionsEn" />
-            <label>
-              ひらがなで
-              <input
-                className={inputClass('reading')}
-                aria-label="読み方"
-                value={vocab.reading ?? ''}
-                onChange={(e) => {
-                  const reading = toReadingInput(e.target.value);
-                  setVocab((v) => ({
-                    ...v,
-                    reading: reading || undefined,
-                    readingParts: {},
-                  }));
-                  clearFieldErr('reading', 'definitionsEn');
-                }}
-              />
-            </label>
-            <FieldError err={err} field="reading" />
-            <label>
-              例文
-              <textarea
-                className="input"
-                rows={3}
-                value={vocab.exampleSentences.join('\n')}
-                onChange={(e) =>
-                  setVocab({
-                    ...vocab,
-                    exampleSentences: e.target.value.split('\n'),
-                  })
-                }
-              />
-            </label>
-            <label>
-              ふりがな
-              <textarea
-                className="input"
-                rows={4}
-                aria-label="ふりがな"
-                value={furiganaDraft}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  setFuriganaDraft(text);
-                  setVocab((v) => ({
-                    ...v,
-                    readings: parseReadingsMapText(text),
-                  }));
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn secondary align-end"
-              aria-label="漢字入れる"
-              onClick={() => {
-                const next = addMissingKanjiLines(furiganaDraft, [
-                  vocab.wordJa,
-                  ...vocab.exampleSentences,
-                ]);
-                setFuriganaDraft(next);
-                setVocab((v) => ({
-                  ...v,
-                  readings: parseReadingsMapText(next),
-                }));
-              }}
-            >
-              漢字入れる
-            </button>
-            <label>
-              紛らわしい言葉
-              <textarea
-                className="input"
-                rows={2}
-                aria-label="紛らわしい言葉"
-                value={(vocab.confusedWith ?? []).join('\n')}
-                onChange={(e) =>
-                  setVocab({
-                    ...vocab,
-                    confusedWith: e.target.value.split('\n'),
-                  })
-                }
-              />
-            </label>
-            <fieldset className="plain">
-              <legend>画像</legend>
-              <ImagePreviewList
-                imageIds={vocab.images}
-                onRemove={onRemoveImage}
-                onAdd={() => imageInputRef.current?.click()}
-                onPasteImages={(files) => void addImageFiles(files)}
-                onPasteFailed={(message) => setErr({ field: null, message })}
-              />
-            </fieldset>
-          </>
+          <VocabularyFields
+            content={vocab}
+            setContent={setVocab}
+            {...sharedFieldProps}
+          />
         ) : (
-          <>
-            <label>
-              問題文
-              <input
-                ref={firstFieldRef}
-                className={inputClass('sentenceWithGap')}
-                value={grammar.sentenceWithGap}
-                onChange={(e) => {
-                  setGrammar({
-                    ...grammar,
-                    sentenceWithGap: e.target.value,
-                    gapMarker: detectGapMarker(e.target.value),
-                  });
-                  clearFieldErr('sentenceWithGap', 'construction');
-                }}
-              />
-            </label>
-            <FieldError err={err} field="sentenceWithGap" />
-            <AnswerInputs
-              label="答え"
-              renderPrimaryInput={(id) => (
-                <input
-                  id={id}
-                  className={inputClass('construction')}
-                  value={grammar.construction}
-                  onChange={(e) => {
-                    setGrammar({ ...grammar, construction: e.target.value });
-                    clearFieldErr('construction');
-                  }}
-                />
-              )}
-              alternates={grammar.alternateAnswers ?? []}
-              onAlternatesChange={(alternateAnswers) =>
-                setGrammar((g) => ({ ...g, alternateAnswers }))
-              }
-              primaryMessages={
-                <>
-                  <FieldError err={err} field="construction" />
-                  {duplicateJapaneseWarning}
-                </>
-              }
-            />
-            <LabeledToggle
-              legend="テスト"
-              name="grammar-sides"
-              value={grammar.singleSided ? 'one' : 'both'}
-              onChange={(sides) =>
-                setGrammar({ ...grammar, singleSided: sides === 'one' })
-              }
-              options={[
-                { value: 'both', label: '両面' },
-                { value: 'one', label: '片面' },
-              ]}
-            />
-            <label>
-              意味
-              <input
-                className="input"
-                value={grammar.translationEn}
-                onChange={(e) =>
-                  setGrammar({ ...grammar, translationEn: e.target.value })
-                }
-              />
-            </label>
-            <label>
-              ひらがなで
-              <input
-                className="input"
-                aria-label="読み方"
-                value={grammar.constructionReading ?? ''}
-                onChange={(e) => {
-                  const reading = toReadingInput(e.target.value);
-                  setGrammar((g) => ({
-                    ...g,
-                    constructionReading: reading || undefined,
-                    constructionReadingParts: {},
-                  }));
-                }}
-              />
-            </label>
-            <label>
-              ふりがな
-              <textarea
-                className="input"
-                rows={4}
-                aria-label="ふりがな"
-                value={furiganaDraft}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  setFuriganaDraft(text);
-                  setGrammar((g) => ({
-                    ...g,
-                    readings: parseReadingsMapText(text),
-                  }));
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn secondary align-end"
-              aria-label="漢字入れる"
-              onClick={() => {
-                const next = addMissingKanjiLines(furiganaDraft, [
-                  grammar.construction,
-                  grammar.sentenceWithGap,
-                ]);
-                setFuriganaDraft(next);
-                setGrammar((g) => ({
-                  ...g,
-                  readings: parseReadingsMapText(next),
-                }));
-              }}
-            >
-              漢字入れる
-            </button>
-            <label>
-              紛らわしい言葉
-              <textarea
-                className="input"
-                rows={2}
-                aria-label="紛らわしい言葉"
-                value={(grammar.confusedWith ?? []).join('\n')}
-                onChange={(e) =>
-                  setGrammar({
-                    ...grammar,
-                    confusedWith: e.target.value.split('\n'),
-                  })
-                }
-              />
-            </label>
-            <fieldset className="plain">
-              <legend>画像</legend>
-              <ImagePreviewList
-                imageIds={grammar.images}
-                onRemove={onRemoveImage}
-                onAdd={() => imageInputRef.current?.click()}
-                onPasteImages={(files) => void addImageFiles(files)}
-                onPasteFailed={(message) => setErr({ field: null, message })}
-              />
-            </fieldset>
-          </>
+          <GrammarFields
+            content={grammar}
+            setContent={setGrammar}
+            {...sharedFieldProps}
+          />
         )}
 
         <input
@@ -861,14 +597,6 @@ export function CardEditPage() {
       </form>
     </div>
   );
-}
-
-/**
- * Live-convert what's typed into a ひらがなで field, the same way review's
- * reading answers are: romaji (and katakana) become hiragana as you type.
- */
-function toReadingInput(value: string): string {
-  return toHiragana(value, { IMEMode: true });
 }
 
 /** Fix a dangling IME "n" left at the end of the reading on save. */
