@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { TypingAnswerInput } from './TypingAnswerInput';
+import { KanjiWarning } from './KanjiWarning';
 import type { DueItem } from '../../services/review';
 import { RubySegment, RubySentence, RubyWord } from '../../ui/KanjiRuby';
 import { CardImageRow } from '../../ui/CardImageRow';
@@ -25,23 +27,6 @@ import {
   furiganaSegments,
   type LabeledReading,
 } from '../../domain/readingsMap';
-
-type TypingAnswerInputProps = {
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  focusKey: string;
-  autoComplete?: string;
-  className?: string;
-  style?: CSSProperties;
-  ariaLabel?: string;
-  autoFocus?: boolean;
-};
-
-function isTouchPrimaryDevice() {
-  if (typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-}
 
 // A small "random" pad (1-3) added to a gap's width so a row of gaps doesn't
 // look mechanically uniform. Seeded from the text itself, rather than
@@ -81,47 +66,6 @@ function gapInputWidthStyle(
   return { width: `${Array.from(answerText).length * 2.5 * KANA_CH_WIDTH}ch` };
 }
 
-function TypingAnswerInput({
-  value,
-  onChange,
-  onSubmit,
-  focusKey,
-  autoComplete,
-  className,
-  style,
-  ariaLabel,
-  autoFocus = true,
-}: TypingAnswerInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!autoFocus || !input || isTouchPrimaryDevice()) return;
-    input.focus({ preventScroll: true });
-  }, [autoFocus, focusKey]);
-
-  return (
-    <input
-      ref={inputRef}
-      className={className ? `input ${className}` : 'input'}
-      style={style}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onFocus={(e) => {
-        e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter') return;
-        if (e.nativeEvent.isComposing) return;
-        e.preventDefault();
-        onSubmit();
-      }}
-      autoComplete={autoComplete}
-      aria-label={ariaLabel}
-    />
-  );
-}
-
 export type ReviewSessionPromptBodyProps = {
   item: DueItem;
   typed: string;
@@ -157,8 +101,7 @@ export type ReviewSessionPromptBodyProps = {
    * judgement". The prompt/answer layers stay permanently mounted (so
    * revealing the answer never resizes the card), so `focusKey` alone
    * (card id + mode, unchanged across an undo) can't retrigger
-   * TypingAnswerInput's autofocus-on-mount effect the way a fresh mount used
-   * to. Folding this into `focusKey` does.
+   * TypingAnswerInput's autofocus effect. Folding this into `focusKey` does.
    */
   promptFocusToken?: number;
   /**
@@ -755,14 +698,5 @@ export function ReviewSessionPromptBody({
   if (column === 'answer') return null;
   return (
     <p className="muted small">Unsupported review mode for this card type.</p>
-  );
-}
-
-/** "This answer needs kanji". */
-function KanjiWarning() {
-  return (
-    <div className="stack kanji-warning">
-      <p className="error">この解答には漢字が必要です。</p>
-    </div>
   );
 }

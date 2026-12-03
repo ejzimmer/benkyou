@@ -322,16 +322,6 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   align-self: flex-end;
 }
 
-/* The needs-kanji message, positioned under the input (see
-   `.answer-input-anchor > .kanji-warning`). */
-.kanji-warning {
-  gap: 0.5rem;
-}
-
-.kanji-warning .error {
-  margin: 0;
-}
-
 .row:where(:not(:is(.wanikani, .media) *)) {
   display: flex;
   gap: 0.5rem;
@@ -1051,85 +1041,6 @@ fieldset.plain legend {
     align-items: center;
     overflow-x: visible;
   }
-}
-
-.image-preview-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.image-preview-list .card-image {
-  margin: 0;
-  width: 6rem;
-  height: 6rem;
-  max-width: 6rem;
-  object-fit: cover;
-}
-
-.image-preview-item {
-  position: relative;
-  display: inline-flex;
-}
-
-.image-preview-remove {
-  position: absolute;
-  top: -0.4rem;
-  right: -0.4rem;
-  width: 1.4rem;
-  height: 1.4rem;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 2px solid var(--pink);
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--pink);
-  font-size: 0.75rem;
-  font-weight: 900;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.35);
-  transition: box-shadow 0.15s ease;
-}
-
-.image-preview-remove:hover {
-  box-shadow:
-    0 0 6px 2px rgba(0, 0, 0, 0.35),
-    0 0 8px var(--pink),
-    0 0 20px var(--pink);
-}
-
-/* Same height as an image preview thumbnail, so it sits in line with
-   them (or stands alone when there are none yet) rather than reading as
-   a separate control below the row. */
-.image-preview-add {
-  width: 2.5rem;
-  height: 6rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.btn.icon.image-preview-add-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.8rem;
-  pointer-events: none;
-}
-
-/* Hovering anywhere over the (larger) add-image button should glow the
-   icon, not just the icon's own small hit area — and more noticeably than
-   the plain add-card-btn hover it's otherwise identical to. */
-.image-preview-add:hover .btn.secondary.add-card-btn {
-  text-shadow:
-    0 0 8px var(--blue),
-    0 0 20px var(--blue),
-    0 0 32px var(--blue);
 }
 
 .compare {

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  Link,
   useMatch,
   useNavigate,
   useParams,
@@ -16,10 +15,6 @@ import { CARD_KIND_LABELS } from '../../domain/types';
 import { detectGapMarker } from '../../domain/grammarGaps';
 import { isKanaOnly } from '../../domain/vocabularyContent';
 import { isSingleSided } from '../../domain/grammarContent';
-import type {
-  GrammarValidationField,
-  VocabularyValidationField,
-} from '../../services/cards';
 import {
   applyDuplicateVerdicts,
   createGrammarCard,
@@ -39,8 +34,6 @@ import {
 } from '../../services/cards';
 import { deleteImageBlob, saveImageBlob } from '../../services/media';
 import { db } from '../../lib/db/schema';
-import { CardImage } from '../../ui/CardImage';
-import { PasteImageButton } from './PasteImageButton';
 import { toHiragana } from 'wanakana';
 import {
   finalizeReadingAnswer,
@@ -58,6 +51,9 @@ import { PageHeading } from '../../ui/PageHeading';
 import { LabeledToggle } from '../../ui/LabeledToggle';
 import { Switch } from '../../ui/Switch';
 import { LoadingScreen } from '../../ui/LoadingScreen';
+import { ImagePreviewList } from './ImagePreviewList';
+import { FieldError, type FormError, type FormErrorField } from './FieldError';
+import { DuplicateJapaneseWarning } from './DuplicateJapaneseWarning';
 import {
   addMissingKanjiLines,
   parseReadingsMapText,
@@ -79,106 +75,6 @@ function imageFilesFromClipboard(data: DataTransfer): File[] {
 
   return Array.from(data.files).filter((file) =>
     file.type.startsWith('image/'),
-  );
-}
-
-function ImagePreviewList({
-  imageIds,
-  onRemove,
-  onAdd,
-  onPasteImages,
-  onPasteFailed,
-}: {
-  imageIds: string[];
-  onRemove: (id: string) => void;
-  onAdd: () => void;
-  onPasteImages: (files: File[]) => void;
-  onPasteFailed: (message: string) => void;
-}) {
-  return (
-    <div className="image-preview-list">
-      {imageIds.map((id) => (
-        <div key={id} className="image-preview-item">
-          <CardImage mediaId={id} />
-          <button
-            type="button"
-            className="image-preview-remove"
-            aria-label="画像を削除"
-            onClick={() => onRemove(id)}
-          >
-            ✕
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        className="image-preview-add"
-        onClick={onAdd}
-        aria-label="画像を追加"
-      >
-        <span
-          className="btn secondary icon add-card-btn image-preview-add-icon"
-          aria-hidden="true"
-        >
-          +
-        </span>
-      </button>
-      <PasteImageButton
-        onPasteImages={onPasteImages}
-        onPasteFailed={onPasteFailed}
-      />
-    </div>
-  );
-}
-
-type FormErrorField = VocabularyValidationField | GrammarValidationField;
-type FormError = { field: FormErrorField | null; message: string };
-
-function FieldError({
-  err,
-  field,
-}: {
-  err: FormError | null;
-  field: FormErrorField;
-}) {
-  if (err?.field !== field) return null;
-  return <p className="error">{err.message}</p>;
-}
-
-/** Short English gloss to tell same-word cards apart in a link. */
-function cardMeaning(card: Card): string {
-  const meaning =
-    card.kind === 'vocabulary'
-      ? card.content.definitionsEn.find((d) => d.trim())
-      : card.content.translationEn;
-  return meaning?.trim() || japaneseWordForCard(card);
-}
-
-function DuplicateJapaneseWarning({
-  cards,
-  fieldName,
-}: {
-  cards: Card[];
-  fieldName: string;
-}) {
-  return (
-    <p className="warn small" role="status">
-      警告: 同じ{fieldName}を持つカードが既に{cards.length}件あります（
-      {cards.map((card, i) => (
-        <span key={card.id}>
-          {i > 0 && '、'}
-          {/* New tab, so following the link doesn't throw away this draft. */}
-          <Link
-            to={`/decks/${card.deckId}/cards/${encodeURIComponent(card.id)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {cardMeaning(card)}
-          </Link>
-        </span>
-      ))}
-      ）。このまま重複カードとして保存することもできます。
-    </p>
   );
 }
 
