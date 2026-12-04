@@ -3,8 +3,8 @@ import { KanjiWarning } from './KanjiWarning';
 import { CardImageRow } from '../../ui/CardImageRow';
 import { RubySentence } from '../../ui/KanjiRuby';
 import {
-  clueExampleSentences,
-  vocabExampleReadings,
+  getClueExampleSentences,
+  getVocabExampleReadings,
 } from './reviewFlowHelpers';
 import type { PromptModeProps } from './PromptModeProps';
 import './VocabWordFromCluePrompt.css';
@@ -27,8 +27,8 @@ export function VocabWordFromCluePrompt({
 }: PromptModeProps<'vocabulary'>) {
   if (column === 'question') {
     const definitions = card.content.definitionsEn.filter((s) => s.trim());
-    const examples = clueExampleSentences(card.content);
-    const exampleReadings = vocabExampleReadings(card.content);
+    const examples = getClueExampleSentences(card.content);
+    const exampleReadings = getVocabExampleReadings(card.content);
     return (
       <div className="stack">
         {definitions.length > 0 && (

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultVocabulary } from './cards';
+import { createDefaultVocabulary } from './cards';
 import { saveCard, deleteCard, mergeCards } from './cards';
 import { db } from '../lib/db/schema';
 import { resetDatabase } from '../test/db';
@@ -20,7 +20,11 @@ function vocabCard(id: string): Card {
     id,
     deckId: 'deck-1',
     kind: 'vocabulary',
-    content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
+    content: {
+      ...createDefaultVocabulary(),
+      wordJa: '猫',
+      definitionsEn: ['cat'],
+    },
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }

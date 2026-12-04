@@ -39,7 +39,7 @@ export function normalizeForCompare(value: unknown): unknown {
   return sorted;
 }
 
-export function stableCompareJson(a: unknown, b: unknown): boolean {
+export function compareJsonStably(a: unknown, b: unknown): boolean {
   return (
     JSON.stringify(normalizeForCompare(a)) ===
     JSON.stringify(normalizeForCompare(b))

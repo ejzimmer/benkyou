@@ -1,6 +1,6 @@
 import { db } from '../db/schema';
 import type { SyncEntityType, Tombstone } from './syncTypes';
-import { tombstoneId } from './syncCompare';
+import { buildTombstoneId } from './syncCompare';
 
 export async function recordTombstone(
   entityType: SyncEntityType,
@@ -8,7 +8,7 @@ export async function recordTombstone(
   deletedAt = Temporal.Now.instant().epochMilliseconds,
 ): Promise<Tombstone> {
   const row: Tombstone = {
-    id: tombstoneId(entityType, entityId),
+    id: buildTombstoneId(entityType, entityId),
     entityType,
     entityId,
     deletedAt,
@@ -25,14 +25,16 @@ export async function isTombstoned(
   entityType: SyncEntityType,
   entityId: string,
 ): Promise<boolean> {
-  return Boolean(await db.tombstones.get(tombstoneId(entityType, entityId)));
+  return Boolean(
+    await db.tombstones.get(buildTombstoneId(entityType, entityId)),
+  );
 }
 
 export async function clearTombstone(
   entityType: SyncEntityType,
   entityId: string,
 ): Promise<void> {
-  await db.tombstones.delete(tombstoneId(entityType, entityId));
+  await db.tombstones.delete(buildTombstoneId(entityType, entityId));
 }
 
 /** Drop media tombstones that no card references and have no local blob left. */

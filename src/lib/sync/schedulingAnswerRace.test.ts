@@ -59,7 +59,7 @@ import { getFakeBackend, resetFakeBackend } from '../../test/fakeFirebase';
 import { getFirebaseStorage, getFirestoreDb } from '../firebase';
 import { applyBulkImport } from '../../services/bulkImport';
 import { runFullSync, writeLastSyncedAt } from './runSync';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import type { BulkImportPayload } from '../import/types';
 
 const FAKE_USER = {
@@ -69,7 +69,7 @@ const SCHED_ID = 'card-X:vocab_oral_en';
 
 function tinyDeckPayload(): BulkImportPayload {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
     cards: [
@@ -141,7 +141,7 @@ describe('runFullSync when a card is answered mid-sync', () => {
       id: SCHED_ID,
       cardId: 'card-X',
       modeId: 'vocab_oral_en' as const,
-      fsrs: serializeFsrs(emptyFsrs()),
+      fsrs: serializeFsrs(createEmptyFsrsCard()),
       due: farFuture,
       updatedAt: Temporal.Now.instant().epochMilliseconds + 1000,
     };
@@ -204,7 +204,7 @@ describe('runFullSync when a card is answered mid-sync', () => {
       id: SCHED_ID,
       cardId: 'card-X',
       modeId: 'vocab_oral_en' as const,
-      fsrs: serializeFsrs(emptyFsrs()),
+      fsrs: serializeFsrs(createEmptyFsrsCard()),
       due: farFuture,
       updatedAt: snapshotUpdatedAt,
     };

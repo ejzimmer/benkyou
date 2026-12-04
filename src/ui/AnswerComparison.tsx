@@ -205,7 +205,7 @@ function DiffLine({
  * a furigana group across two rows (unless one group alone is wider than a
  * row) — so a reading always floats over its own characters.
  */
-export function rowRanges(
+export function computeRowRanges(
   total: number,
   perRow: number,
   groups: FuriganaGroup[],
@@ -226,7 +226,7 @@ export function rowRanges(
 }
 
 /** `groups` narrowed to the columns [start, end), re-based to start at 0. */
-function groupsInRange(
+function sliceGroupsToRange(
   groups: FuriganaGroup[],
   start: number,
   end: number,
@@ -328,7 +328,7 @@ export function AnswerComparison({
       segments,
     );
     const description = showRuby ? flatReading?.trim() : undefined;
-    const rows = rowRanges(diff.correct.length, perRow, groups);
+    const rows = computeRowRanges(diff.correct.length, perRow, groups);
     return (
       <div
         ref={comparisonRef}
@@ -337,7 +337,7 @@ export function AnswerComparison({
         aria-label="答えの比較"
       >
         {rows.map(([start, end], i) => {
-          const rowGroups = groupsInRange(groups, start, end);
+          const rowGroups = sliceGroupsToRange(groups, start, end);
           // Only the first row carries the marks — on later rows they'd
           // read as grading each row separately.
           const first = i === 0;

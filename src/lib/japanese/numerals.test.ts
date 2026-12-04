@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { arabicToKanjiNumerals } from './numerals';
+import { convertArabicToKanjiNumerals } from './numerals';
 
-describe('arabicToKanjiNumerals', () => {
+describe('convertArabicToKanjiNumerals', () => {
   it.each([
     ['1時', '一時'],
     ['11', '十一'],
@@ -18,10 +18,10 @@ describe('arabicToKanjiNumerals', () => {
     ['05分', '五分'],
     ['３月１５日', '三月十五日'],
   ])('%s → %s', (input, expected) => {
-    expect(arabicToKanjiNumerals(input)).toBe(expected);
+    expect(convertArabicToKanjiNumerals(input)).toBe(expected);
   });
 
   it('leaves text without Arabic numerals unchanged', () => {
-    expect(arabicToKanjiNumerals('一一時')).toBe('一一時');
+    expect(convertArabicToKanjiNumerals('一一時')).toBe('一一時');
   });
 });

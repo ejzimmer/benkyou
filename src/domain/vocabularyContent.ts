@@ -93,7 +93,7 @@ export function hasVocabularyImage(content: VocabularyCardContent): boolean {
  * over the text, never quizzed) — the tested reading has to be its own
  * separator-less line, which lands in `reading`/`readingParts` instead.
  */
-export function phraseReadingSegments(
+export function getPhraseReadingSegments(
   content: VocabularyCardContent,
 ): ReadingSegment[] | undefined {
   if (content.reading?.trim()) return undefined;
@@ -112,7 +112,7 @@ export function hasVocabularyPronunciation(
   if (containsKanji(content.wordJa) && Boolean(content.reading?.trim())) {
     return true;
   }
-  return Boolean(phraseReadingSegments(content));
+  return Boolean(getPhraseReadingSegments(content));
 }
 
 /**
@@ -127,11 +127,11 @@ export function hasVocabularyPronunciation(
  * (結論に至った against a 至る part) would otherwise produce "けつろんに至った",
  * a mixture of reading and surface text that is not this word's reading.
  */
-export function wordJaReading(
+export function getWordJaReading(
   content: VocabularyCardContent,
 ): string | undefined {
   if (content.reading?.trim()) return content.reading;
-  const segments = phraseReadingSegments(content);
+  const segments = getPhraseReadingSegments(content);
   if (!segments) return undefined;
   const byLabel = Object.fromEntries(
     segments.map((s) => [s.text, s.reading ?? '']),

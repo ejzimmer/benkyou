@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../lib/db/schema';
 import { resetDatabase } from '../test/db';
 import {
-  defaultVocabulary,
+  createDefaultVocabulary,
   markCardsNotDuplicates,
   mergeCardContent,
   unmarkCardsNotDuplicates,
@@ -24,7 +24,7 @@ function vocabCard(id: string, wordJa: string, updatedAt = 1_000): Card {
     id,
     deckId: 'deck-1',
     kind: 'vocabulary',
-    content: { ...defaultVocabulary(), wordJa, definitionsEn: [wordJa] },
+    content: { ...createDefaultVocabulary(), wordJa, definitionsEn: [wordJa] },
     updatedAt,
   };
 }

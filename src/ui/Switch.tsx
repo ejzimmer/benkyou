@@ -36,7 +36,7 @@ export function Switch<T extends string>({
   tone = 'blue',
 }: Props<T>) {
   const uid = useId();
-  const idFor = (option: Option<T>) => `${uid}-${option.value}`;
+  const buildOptionId = (option: Option<T>) => `${uid}-${option.value}`;
   const selectedIndex =
     value === options[1].value ? 1 : value === options[0].value ? 0 : null;
   const selectedSide =
@@ -85,10 +85,10 @@ export function Switch<T extends string>({
                 ? 'switch-option switch-option-selected'
                 : 'switch-option'
             }
-            htmlFor={idFor(option)}
+            htmlFor={buildOptionId(option)}
           >
             <input
-              id={idFor(option)}
+              id={buildOptionId(option)}
               type="radio"
               name={name}
               checked={value === option.value}

@@ -148,7 +148,7 @@ export const CARD_KIND_LABELS: Record<Card['kind'], string> = {
   grammar: '穴埋めカード',
 };
 
-export function reviewModesForCard(card: Card): ReviewModeId[] {
+export function getReviewModesForCard(card: Card): ReviewModeId[] {
   if (card.kind === 'vocabulary') {
     const c = card.content;
     const modes: ReviewModeId[] = [];

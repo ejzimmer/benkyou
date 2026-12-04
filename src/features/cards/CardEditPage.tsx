@@ -17,10 +17,10 @@ import {
   applyDuplicateVerdicts,
   createGrammarCard,
   createVocabularyCard,
-  defaultGrammar,
-  defaultVocabulary,
+  createDefaultGrammar,
+  createDefaultVocabulary,
   deleteCard,
-  grammarFromVocabularyContent,
+  convertVocabularyToGrammarContent,
   isMediaReferencedByOtherCards,
   normalizeGrammarContent,
   saveCard,
@@ -28,7 +28,7 @@ import {
   validateVocabulary,
   switchFormToGrammar,
   switchFormToVocabulary,
-  vocabularyFromGrammarContent,
+  convertGrammarToVocabularyContent,
 } from '../../services/cards';
 import { deleteImageBlob, saveImageBlob } from '../../services/media';
 import { db } from '../../lib/db/schema';
@@ -36,7 +36,7 @@ import {
   finalizeReadingAnswer,
   normalizeJapanese,
 } from '../../lib/japanese/normalize';
-import { japaneseWordForCard } from '../../domain/duplicates';
+import { getJapaneseWordForCard } from '../../domain/duplicates';
 import {
   DuplicateCardsModal,
   type DuplicateChanges,
@@ -50,15 +50,15 @@ import { VocabularyFields } from './VocabularyFields';
 import { GrammarFields } from './GrammarFields';
 import type { FormError, FormErrorField } from './FieldError';
 import { DuplicateJapaneseWarning } from './DuplicateJapaneseWarning';
-import { readingsMapToText } from '../../domain/readingsMap';
+import { formatReadingsMapAsText } from '../../domain/readingsMap';
 import './CardEditPage.css';
 
-function safeReturnTo(raw: string | null): string | null {
+function sanitizeReturnTo(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
   return raw;
 }
 
-function imageFilesFromClipboard(data: DataTransfer): File[] {
+function getImageFilesFromClipboard(data: DataTransfer): File[] {
   const itemFiles = Array.from(data.items)
     .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
     .map((item) => item.getAsFile())
@@ -79,7 +79,7 @@ export function CardEditPage() {
   const cardId = cardIdParam ? decodeURIComponent(cardIdParam) : '';
   const isNew = Boolean(isNewRoute) || cardId === 'new' || !cardId;
   const vocabNew = searchParams.get('vocab') !== '0';
-  const returnTo = safeReturnTo(searchParams.get('returnTo'));
+  const returnTo = sanitizeReturnTo(searchParams.get('returnTo'));
   const backTo = returnTo ?? '/cards';
 
   const loadedCard = useLiveQuery(async () => {
@@ -91,8 +91,11 @@ export function CardEditPage() {
   const [kind, setKind] = useState<'vocabulary' | 'grammar'>(
     vocabNew ? 'vocabulary' : 'grammar',
   );
-  const [vocab, setVocab] = useState<VocabularyCardContent>(defaultVocabulary);
-  const [grammar, setGrammar] = useState<GrammarCardContent>(defaultGrammar);
+  const [vocab, setVocab] = useState<VocabularyCardContent>(
+    createDefaultVocabulary,
+  );
+  const [grammar, setGrammar] =
+    useState<GrammarCardContent>(createDefaultGrammar);
   /** Controlled draft so incomplete `kanji=` lines are not dropped on each
    * keystroke — shared by both card kinds' Furigana field. */
   const [furiganaDraft, setFuriganaDraft] = useState('');
@@ -127,7 +130,7 @@ export function CardEditPage() {
       forWord: normalizedCurrentJapanese,
       cards: cards.filter(
         (card) =>
-          normalizeJapanese(japaneseWordForCard(card)) ===
+          normalizeJapanese(getJapaneseWordForCard(card)) ===
           normalizedCurrentJapanese,
       ),
     };
@@ -183,19 +186,21 @@ export function CardEditPage() {
     setKind(loadedCard.kind);
     if (loadedCard.kind === 'vocabulary') {
       setVocab(loadedCard.content);
-      setFuriganaDraft(readingsMapToText(loadedCard.content.readings ?? {}));
+      setFuriganaDraft(
+        formatReadingsMapAsText(loadedCard.content.readings ?? {}),
+      );
     } else {
       setGrammar({
         ...loadedCard.content,
         singleSided: isSingleSided(loadedCard.content),
       });
-      setFuriganaDraft(readingsMapToText(loadedCard.content.readings));
+      setFuriganaDraft(formatReadingsMapAsText(loadedCard.content.readings));
     }
   }, [cardId, deckId, isNew, loadedCard]);
 
   function resetNewCardForm() {
-    setVocab(defaultVocabulary());
-    setGrammar(defaultGrammar());
+    setVocab(createDefaultVocabulary());
+    setGrammar(createDefaultGrammar());
     setFuriganaDraft('');
     formRef.current?.reset();
     firstFieldRef.current?.focus();
@@ -206,15 +211,15 @@ export function CardEditPage() {
    * here is a whole-row `db.cards.put`, so anything left out of the literal
    * is silently wiped — carry them across from the stored card instead.
    */
-  function preservedCardFields() {
+  function pickPreservedCardFields() {
     const stored = loadedCard?.id === cardId ? loadedCard : null;
     return { notDuplicateOf: stored?.notDuplicateOf, meta: stored?.meta };
   }
 
-  function currentCardDraft(): Card {
+  function buildCardDraft(): Card {
     return kind === 'vocabulary'
       ? {
-          ...preservedCardFields(),
+          ...pickPreservedCardFields(),
           id: cardId,
           deckId,
           kind: 'vocabulary',
@@ -222,7 +227,7 @@ export function CardEditPage() {
           updatedAt: Temporal.Now.instant().epochMilliseconds,
         }
       : {
-          ...preservedCardFields(),
+          ...pickPreservedCardFields(),
           id: cardId,
           deckId,
           kind: 'grammar',
@@ -239,7 +244,7 @@ export function CardEditPage() {
     );
   }
 
-  function inputClass(field: FormErrorField) {
+  function getInputClass(field: FormErrorField) {
     return err?.field === field ? 'input error' : 'input';
   }
 
@@ -259,16 +264,16 @@ export function CardEditPage() {
     }
 
     if (nextKind === 'vocabulary') {
-      const nextVocab = vocabularyFromGrammarContent(grammar);
+      const nextVocab = convertGrammarToVocabularyContent(grammar);
       setVocab(nextVocab);
-      setFuriganaDraft(readingsMapToText(nextVocab.readings ?? {}));
+      setFuriganaDraft(formatReadingsMapAsText(nextVocab.readings ?? {}));
       setKind('vocabulary');
       return;
     }
 
-    const nextGrammar = grammarFromVocabularyContent(vocab);
+    const nextGrammar = convertVocabularyToGrammarContent(vocab);
     setGrammar(nextGrammar);
-    setFuriganaDraft(readingsMapToText(nextGrammar.readings));
+    setFuriganaDraft(formatReadingsMapAsText(nextGrammar.readings));
     setKind('grammar');
   }
 
@@ -288,7 +293,7 @@ export function CardEditPage() {
           resetNewCardForm();
           return;
         } else {
-          await saveCard(currentCardDraft());
+          await saveCard(buildCardDraft());
         }
       } else {
         const normalizedGrammar = normalizeGrammarContent(
@@ -305,7 +310,7 @@ export function CardEditPage() {
           return;
         } else {
           await saveCard({
-            ...preservedCardFields(),
+            ...pickPreservedCardFields(),
             id: cardId,
             deckId,
             kind: 'grammar',
@@ -347,14 +352,16 @@ export function CardEditPage() {
       // Merging into the in-progress draft, not the stored card, so unsaved
       // edits aren't lost — and the merged fields land back in the form,
       // where concatenated text can be tidied before saving.
-      const merged = await applyDuplicateVerdicts(currentCardDraft(), changes);
+      const merged = await applyDuplicateVerdicts(buildCardDraft(), changes);
       if (changes.merge.length > 0) {
         if (merged.kind === 'vocabulary') {
           setVocab(merged.content);
-          setFuriganaDraft(readingsMapToText(merged.content.readings ?? {}));
+          setFuriganaDraft(
+            formatReadingsMapAsText(merged.content.readings ?? {}),
+          );
         } else {
           setGrammar(merged.content);
-          setFuriganaDraft(readingsMapToText(merged.content.readings));
+          setFuriganaDraft(formatReadingsMapAsText(merged.content.readings));
         }
       }
       setShowDuplicatesModal(false);
@@ -408,7 +415,7 @@ export function CardEditPage() {
         };
         if (!isNew) {
           await saveCard({
-            ...preservedCardFields(),
+            ...pickPreservedCardFields(),
             id: cardId,
             deckId,
             kind: 'vocabulary',
@@ -424,7 +431,7 @@ export function CardEditPage() {
         };
         if (!isNew) {
           await saveCard({
-            ...preservedCardFields(),
+            ...pickPreservedCardFields(),
             id: cardId,
             deckId,
             kind: 'grammar',
@@ -457,7 +464,7 @@ export function CardEditPage() {
   }
 
   function onPaste(e: React.ClipboardEvent<HTMLFormElement>) {
-    const files = imageFilesFromClipboard(e.clipboardData);
+    const files = getImageFilesFromClipboard(e.clipboardData);
     if (files.length === 0) return;
 
     e.preventDefault();
@@ -465,7 +472,7 @@ export function CardEditPage() {
   }
 
   const sharedFieldProps = {
-    errors: { err, inputClass, clearField: clearFieldErr },
+    errors: { err, inputClass: getInputClass, clearField: clearFieldErr },
     firstFieldRef,
     duplicateWarning: duplicateJapaneseWarning,
     furiganaDraft,
@@ -604,7 +611,7 @@ export function CardEditPage() {
 function finalizeVocabReading(v: VocabularyCardContent): VocabularyCardContent {
   const withAnswers = {
     ...v,
-    alternateAnswers: nonBlankAnswers(v.alternateAnswers, v.wordJa),
+    alternateAnswers: dropBlankAnswers(v.alternateAnswers, v.wordJa),
   };
   return v.reading
     ? { ...withAnswers, reading: finalizeReadingAnswer(v.reading) }
@@ -614,7 +621,7 @@ function finalizeVocabReading(v: VocabularyCardContent): VocabularyCardContent {
 function finalizeGrammarReading(g: GrammarCardContent): GrammarCardContent {
   const withAnswers = {
     ...g,
-    alternateAnswers: nonBlankAnswers(g.alternateAnswers, g.construction),
+    alternateAnswers: dropBlankAnswers(g.alternateAnswers, g.construction),
   };
   return g.constructionReading
     ? {
@@ -626,7 +633,7 @@ function finalizeGrammarReading(g: GrammarCardContent): GrammarCardContent {
 
 /** Extra answers as saved: trimmed, without inputs left empty (added with +
  * but never filled in), repeats, or a copy of the main answer itself. */
-function nonBlankAnswers(
+function dropBlankAnswers(
   answers: string[] | undefined,
   primary: string,
 ): string[] {

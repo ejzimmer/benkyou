@@ -61,7 +61,7 @@ import { deleteDeckRemote } from './firestoreSync';
 import { runFullSync, writeLastSyncedAt } from './runSync';
 import { clearSyncLog, getSyncLogEntries } from './syncLog';
 import { LAST_FULL_SYNC_AT_KEY } from './syncTypes';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import type { BulkImportPayload } from '../import/types';
 
 const FAKE_USER = {
@@ -71,7 +71,7 @@ const FAKE_USER = {
 function tinyDeckPayload(
   now = Temporal.Now.instant().epochMilliseconds,
 ): BulkImportPayload {
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
     cards: [

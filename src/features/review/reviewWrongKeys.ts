@@ -1,5 +1,5 @@
 /**
- * Persists which queue items (`dueItemKey` — `${cardId}:${modeId}`) have been
+ * Persists which queue items (`buildDueItemKey` — `${cardId}:${modeId}`) have been
  * judged incorrect this session and are awaiting a correcting redo, keyed by
  * `scopeKey` (currently always "all"). Backed by `sessionStorage` rather than
  * component state so it survives the remount that happens when the user
@@ -11,13 +11,13 @@
 
 const STORAGE_PREFIX = 'benkyou:reviewWrongKeys:';
 
-function storageKey(scopeKey: string): string {
+function buildStorageKey(scopeKey: string): string {
   return `${STORAGE_PREFIX}${scopeKey}`;
 }
 
 export function readWrongKeys(scopeKey: string): Set<string> {
   try {
-    const raw = sessionStorage.getItem(storageKey(scopeKey));
+    const raw = sessionStorage.getItem(buildStorageKey(scopeKey));
     return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
   } catch {
     return new Set();
@@ -26,7 +26,10 @@ export function readWrongKeys(scopeKey: string): Set<string> {
 
 export function writeWrongKeys(scopeKey: string, keys: Set<string>) {
   try {
-    sessionStorage.setItem(storageKey(scopeKey), JSON.stringify([...keys]));
+    sessionStorage.setItem(
+      buildStorageKey(scopeKey),
+      JSON.stringify([...keys]),
+    );
   } catch {
     // Storage unavailable (private browsing, quota) — the redo split just
     // won't survive a remount, same as the rest of the page's in-memory state.

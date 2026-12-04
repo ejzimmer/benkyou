@@ -60,7 +60,7 @@ import {
   deleteSchedulingRemote,
 } from './firestoreSync';
 import { runFullSync, writeLastSyncedAt } from './runSync';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import type { BulkImportPayload } from '../import/types';
 
 const FAKE_USER = {
@@ -69,7 +69,7 @@ const FAKE_USER = {
 
 function tinyDeckPayload(): BulkImportPayload {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   return {
     deck: { id: 'deck-X', name: 'Test deck', updatedAt: now },
     cards: [

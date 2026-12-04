@@ -6,12 +6,12 @@ import { serializeFsrs } from '../../src/lib/srs/schedule';
 import {
   isAgentRating,
   isDueForTranslation,
-  japaneseWordForCard,
-  ratingToGrade,
-  schedulingPriorityWeight,
+  getJapaneseWordForCard,
+  convertRatingToGrade,
+  computeSchedulingPriorityWeight,
   toAgentCard,
-  translationModeForCard,
-  weightedSampleWithoutReplacement,
+  pickTranslationModeForCard,
+  sampleWeightedWithoutReplacement,
 } from './agentCore';
 
 const vocabCard: Card = {
@@ -48,9 +48,9 @@ function rowFor(
   overrides: Partial<SchedulingRow> = {},
 ): SchedulingRow {
   return {
-    id: `${card.id}:${translationModeForCard(card)}`,
+    id: `${card.id}:${pickTranslationModeForCard(card)}`,
     cardId: card.id,
-    modeId: translationModeForCard(card),
+    modeId: pickTranslationModeForCard(card),
     fsrs: serializeFsrs(createEmptyCard()),
     due: 0,
     updatedAt: 0,
@@ -58,17 +58,19 @@ function rowFor(
   };
 }
 
-describe('translationModeForCard / japaneseWordForCard', () => {
+describe('pickTranslationModeForCard / getJapaneseWordForCard', () => {
   it('picks the supply-the-word mode for vocabulary and the gap-fill mode for grammar', () => {
-    expect(translationModeForCard(vocabCard)).toBe('vocab_type_word_from_clue');
-    expect(translationModeForCard(grammarCard)).toBe(
+    expect(pickTranslationModeForCard(vocabCard)).toBe(
+      'vocab_type_word_from_clue',
+    );
+    expect(pickTranslationModeForCard(grammarCard)).toBe(
       'grammar_type_construction',
     );
   });
 
   it('returns the japanese word / construction', () => {
-    expect(japaneseWordForCard(vocabCard)).toBe('本');
-    expect(japaneseWordForCard(grammarCard)).toBe('学生');
+    expect(getJapaneseWordForCard(vocabCard)).toBe('本');
+    expect(getJapaneseWordForCard(grammarCard)).toBe('学生');
   });
 });
 
@@ -122,14 +124,14 @@ describe('isDueForTranslation', () => {
   });
 });
 
-describe('schedulingPriorityWeight', () => {
+describe('computeSchedulingPriorityWeight', () => {
   it('increases with how many days overdue the row is', () => {
     const now = 10 * DAY;
-    const barelyOverdue = schedulingPriorityWeight(
+    const barelyOverdue = computeSchedulingPriorityWeight(
       rowFor(vocabCard, { due: now - 1 * DAY }),
       now,
     );
-    const veryOverdue = schedulingPriorityWeight(
+    const veryOverdue = computeSchedulingPriorityWeight(
       rowFor(vocabCard, { due: now - 10 * DAY }),
       now,
     );
@@ -143,25 +145,25 @@ describe('schedulingPriorityWeight', () => {
       due: 0,
       fsrs: serializeFsrs({ ...createEmptyCard(), state: State.Relearning }),
     });
-    expect(schedulingPriorityWeight(relearning, now)).toBeGreaterThan(
-      schedulingPriorityWeight(fresh, now),
+    expect(computeSchedulingPriorityWeight(relearning, now)).toBeGreaterThan(
+      computeSchedulingPriorityWeight(fresh, now),
     );
   });
 });
 
 const DAY = 86_400_000;
 
-describe('weightedSampleWithoutReplacement', () => {
+describe('sampleWeightedWithoutReplacement', () => {
   it('returns at most `count` items with no duplicates', () => {
     const items = [1, 2, 3, 4, 5].map((n) => ({ item: n, weight: 1 }));
-    const picked = weightedSampleWithoutReplacement(items, 3, () => 0.999);
+    const picked = sampleWeightedWithoutReplacement(items, 3, () => 0.999);
     expect(picked).toHaveLength(3);
     expect(new Set(picked).size).toBe(3);
   });
 
   it('returns everything when count exceeds the pool size', () => {
     const items = [1, 2].map((n) => ({ item: n, weight: 1 }));
-    const picked = weightedSampleWithoutReplacement(items, 5, Math.random);
+    const picked = sampleWeightedWithoutReplacement(items, 5, Math.random);
     expect(picked.sort()).toEqual([1, 2]);
   });
 
@@ -171,9 +173,9 @@ describe('weightedSampleWithoutReplacement', () => {
       { item: 'common', weight: 1000 },
     ];
     // random() close to 0 always lands in the first slot scanned by cumulative weight
-    const picked = weightedSampleWithoutReplacement(items, 1, () => 0);
+    const picked = sampleWeightedWithoutReplacement(items, 1, () => 0);
     expect(picked).toEqual(['rare']);
-    const pickedHigh = weightedSampleWithoutReplacement(
+    const pickedHigh = sampleWeightedWithoutReplacement(
       items,
       1,
       () => 0.9999999,
@@ -182,7 +184,7 @@ describe('weightedSampleWithoutReplacement', () => {
   });
 });
 
-describe('isAgentRating / ratingToGrade', () => {
+describe('isAgentRating / convertRatingToGrade', () => {
   it('accepts the four known ratings and rejects anything else', () => {
     expect(isAgentRating('easy')).toBe(true);
     expect(isAgentRating('ok')).toBe(true);
@@ -193,9 +195,9 @@ describe('isAgentRating / ratingToGrade', () => {
   });
 
   it('maps ratings to FSRS grades', () => {
-    expect(ratingToGrade('easy')).toBe(Rating.Easy);
-    expect(ratingToGrade('ok')).toBe(Rating.Good);
-    expect(ratingToGrade('hard')).toBe(Rating.Hard);
-    expect(ratingToGrade('incorrect')).toBe(Rating.Again);
+    expect(convertRatingToGrade('easy')).toBe(Rating.Easy);
+    expect(convertRatingToGrade('ok')).toBe(Rating.Good);
+    expect(convertRatingToGrade('hard')).toBe(Rating.Hard);
+    expect(convertRatingToGrade('incorrect')).toBe(Rating.Again);
   });
 });

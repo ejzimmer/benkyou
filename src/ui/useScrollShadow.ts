@@ -13,7 +13,7 @@ const SHADOW_COLOR = 'rgba(0, 0, 0, 0.55)';
 // fully scrolled — a 1px tolerance avoids a shadow that never quite goes away.
 const TOLERANCE = 1;
 
-function boxShadowFor(el: HTMLElement): string {
+function buildBoxShadow(el: HTMLElement): string {
   const shadows: string[] = [];
   if (el.scrollTop > TOLERANCE) {
     shadows.push(
@@ -60,7 +60,7 @@ export function useScrollShadow<T extends HTMLElement>() {
 
   const update = useCallback(() => {
     if (!el) return;
-    el.style.boxShadow = boxShadowFor(el);
+    el.style.boxShadow = buildBoxShadow(el);
   }, [el]);
 
   useEffect(() => {

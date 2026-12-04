@@ -117,7 +117,7 @@ function isIchidanStemEnd(ch: string | undefined): boolean {
 }
 
 /** Verb classes a dictionary-form verb ending in る could belong to. */
-function ruVerbClasses(word: string): ('ichidan' | 'godan')[] {
+function classifyRuVerb(word: string): ('ichidan' | 'godan')[] {
   if (GODAN_OKURIGANA_RU.some((v) => word.endsWith(v))) return ['godan'];
   if (GODAN_KANA_RU.has(word)) return ['godan'];
   if (AMBIGUOUS_KANA_RU.has(word)) return ['ichidan', 'godan'];
@@ -137,14 +137,14 @@ function endsWithKuru(word: string, kanaKuru: string): boolean {
 }
 
 /** Masu-stems (食べ, 書き, し) a dictionary-form verb conjugates from. */
-function masuStems(verb: string): string[] {
+function getMasuStems(verb: string): string[] {
   if (verb.endsWith('する')) return [verb.slice(0, -2) + 'し'];
   if (verb.endsWith('来る')) return [verb.slice(0, -1)];
   if (endsWithKuru(verb, 'くる')) return [verb.slice(0, -2) + 'き'];
   const last = verb.at(-1)!;
   const base = verb.slice(0, -1);
   if (last === 'る') {
-    return ruVerbClasses(verb).map((c) =>
+    return classifyRuVerb(verb).map((c) =>
       c === 'ichidan' ? base : base + 'り',
     );
   }
@@ -152,7 +152,7 @@ function masuStems(verb: string): string[] {
 }
 
 /** Masu-stem from a ない/なかった stem (書か → 書き, 食べ → 食べ, こ → き). */
-function masuStemsFromNai(naiStem: string): string[] {
+function getMasuStemsFromNai(naiStem: string): string[] {
   const last = naiStem.at(-1);
   if (!last) return [];
   if (
@@ -166,7 +166,7 @@ function masuStemsFromNai(naiStem: string): string[] {
 }
 
 /** ない-stems a masu-stem could negate from (書き → 書か / 書き). */
-function naiStemsFromMasu(stem: string): string[] {
+function getNaiStemsFromMasu(stem: string): string[] {
   const last = stem.at(-1);
   if (!last) return [];
   const out: string[] = [];
@@ -177,7 +177,7 @@ function naiStemsFromMasu(stem: string): string[] {
   return out;
 }
 
-function plainToPolite(w: string): string[] {
+function convertPlainToPolite(w: string): string[] {
   const out: string[] = [];
   const strip = (suffix: string) => w.slice(0, -suffix.length);
 
@@ -208,10 +208,10 @@ function plainToPolite(w: string): string[] {
 
   // Verbs.
   if (w.endsWith('なかった')) {
-    for (const s of masuStemsFromNai(strip('なかった')))
+    for (const s of getMasuStemsFromNai(strip('なかった')))
       out.push(s + 'ませんでした');
   } else if (w.endsWith('ない')) {
-    for (const s of masuStemsFromNai(strip('ない'))) out.push(s + 'ません');
+    for (const s of getMasuStemsFromNai(strip('ない'))) out.push(s + 'ません');
   } else if (w.endsWith('よう')) {
     const stem = strip('よう');
     if (stem === 'こ' || endsWithKuru(stem + 'る', 'こる'))
@@ -232,13 +232,13 @@ function plainToPolite(w: string): string[] {
   }
 
   if (U_TO_I[w.at(-1) ?? '']) {
-    for (const s of masuStems(w)) out.push(s + 'ます');
+    for (const s of getMasuStems(w)) out.push(s + 'ます');
   }
 
   return out;
 }
 
-function politeToPlain(w: string): string[] {
+function convertPoliteToPlain(w: string): string[] {
   const out: string[] = [];
   const strip = (suffix: string) => w.slice(0, -suffix.length);
 
@@ -271,10 +271,10 @@ function politeToPlain(w: string): string[] {
   }
 
   if (w.endsWith('ませんでした')) {
-    for (const s of naiStemsFromMasu(strip('ませんでした')))
+    for (const s of getNaiStemsFromMasu(strip('ませんでした')))
       out.push(s + 'なかった');
   } else if (w.endsWith('ません')) {
-    for (const s of naiStemsFromMasu(strip('ません'))) out.push(s + 'ない');
+    for (const s of getNaiStemsFromMasu(strip('ません'))) out.push(s + 'ない');
   } else if (w.endsWith('ました')) {
     const stem = strip('ました');
     const last = stem.at(-1);
@@ -309,11 +309,11 @@ function politeToPlain(w: string): string[] {
  * plain one (both, de-duplicated, never including `answer` itself). Empty
  * when the answer doesn't end in a recognisable conjugation.
  */
-export function politenessCounterparts(answer: string): string[] {
+export function getPolitenessCounterparts(answer: string): string[] {
   const w = answer.trim();
   if (!w) return [];
   const polite =
     /(です|でした|でしょう|ます|ません|ませんでした|ました|ましょう)$/.test(w);
-  const forms = polite ? politeToPlain(w) : plainToPolite(w);
+  const forms = polite ? convertPoliteToPlain(w) : convertPlainToPolite(w);
   return [...new Set(forms)].filter((f) => f && f !== w);
 }

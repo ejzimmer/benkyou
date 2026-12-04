@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  constructionReadingSegments,
+  getConstructionReadingSegments,
   hasConstructionReading,
   isSingleSided,
 } from './grammarContent';
@@ -15,14 +15,14 @@ const base: GrammarCardContent = {
   images: [],
 };
 
-describe('constructionReadingSegments', () => {
+describe('getConstructionReadingSegments', () => {
   it('is undefined when there are no reading parts', () => {
-    expect(constructionReadingSegments(base)).toBeUndefined();
+    expect(getConstructionReadingSegments(base)).toBeUndefined();
   });
 
   it("is undefined for a single reading part — that's what constructionReading is for", () => {
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         constructionReadingParts: { 学生: 'がくせい' },
       }),
@@ -31,7 +31,7 @@ describe('constructionReadingSegments', () => {
 
   it('defers to the explicit constructionReading field when set', () => {
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         constructionReading: 'がくせい',
         constructionReadingParts: { 結論: 'けつろん', 至る: 'いたる' },
@@ -41,7 +41,7 @@ describe('constructionReadingSegments', () => {
 
   it('splits a multi-cluster construction into ordered segments, independent of the literal construction text', () => {
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         construction: '結論に至る',
         constructionReadingParts: { 結論: 'けつろん', 至る: 'いたる' },
@@ -57,7 +57,7 @@ describe('constructionReadingSegments', () => {
     // independent of the literal construction text, so segments/labels
     // don't need to be substrings of `construction` at all.
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         construction: '芳しく',
         constructionReadingParts: {
@@ -73,13 +73,13 @@ describe('constructionReadingSegments', () => {
 
   it('does not derive segments from the readings furigana map — those lines are furigana only, never quizzed', () => {
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         readings: { 学生: 'がくせい' },
       }),
     ).toBeUndefined();
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         construction: '結論に至る',
         readings: { 結論: 'けつろん', 至る: 'いたる' },
@@ -89,7 +89,7 @@ describe('constructionReadingSegments', () => {
 
   it('stays undefined with a single constructionReadingParts entry, even with a readings furigana map present', () => {
     expect(
-      constructionReadingSegments({
+      getConstructionReadingSegments({
         ...base,
         constructionReadingParts: { 学生: 'がくせい' },
         readings: { 学生: 'がくせい' },

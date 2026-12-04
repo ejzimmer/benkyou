@@ -7,7 +7,7 @@ import { SyncProvider } from '../../lib/sync/SyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
-import { defaultVocabulary } from '../../services/cards';
+import { createDefaultVocabulary } from '../../services/cards';
 
 vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -40,7 +40,7 @@ async function seedPair() {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
-        ...defaultVocabulary(),
+        ...createDefaultVocabulary(),
         wordJa: '結論',
         definitionsEn: ['conclusion'],
       },
@@ -51,7 +51,7 @@ async function seedPair() {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
-        ...defaultVocabulary(),
+        ...createDefaultVocabulary(),
         wordJa: '結論に至る',
         definitionsEn: ['come to a conclusion'],
       },
@@ -160,7 +160,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論',
           definitionsEn: ['conclusion, again'],
         },
@@ -225,7 +225,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論',
           definitionsEn: ['conclusion, again'],
         },

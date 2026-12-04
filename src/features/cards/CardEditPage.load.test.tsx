@@ -7,7 +7,10 @@ import { SyncProvider } from '../../lib/sync/SyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
-import { defaultGrammar, defaultVocabulary } from '../../services/cards';
+import {
+  createDefaultGrammar,
+  createDefaultVocabulary,
+} from '../../services/cards';
 import { CARD_KIND_LABELS } from '../../domain/types';
 
 vi.mock('../../lib/firebase', () => ({
@@ -26,7 +29,11 @@ describe('CardEditPage opening an existing card', () => {
       id: 'card-1',
       deckId: 'deck-1',
       kind: 'vocabulary' as const,
-      content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
+      content: {
+        ...createDefaultVocabulary(),
+        wordJa: '猫',
+        definitionsEn: ['cat'],
+      },
       updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await db.cards.put(card);
@@ -61,7 +68,7 @@ describe('CardEditPage opening an existing card', () => {
         id: 'card-1',
         deckId: 'deck-other',
         kind: 'vocabulary',
-        content: { ...defaultVocabulary(), wordJa: '猫' },
+        content: { ...createDefaultVocabulary(), wordJa: '猫' },
         updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
@@ -98,7 +105,7 @@ describe('CardEditPage opening an existing card', () => {
         deckId: 'deck-1',
         kind: 'grammar',
         content: {
-          ...defaultGrammar(),
+          ...createDefaultGrammar(),
           sentenceWithGap: '私は___です',
           construction: '学生',
           constructionReading: 'がくせい',
@@ -163,7 +170,7 @@ describe('CardEditPage opening an existing card', () => {
         deckId: 'deck-1',
         kind: 'grammar',
         content: {
-          ...defaultGrammar(),
+          ...createDefaultGrammar(),
           sentenceWithGap: '___です',
           construction: 'でも',
           constructionReadingParts: { で: 'で' },
@@ -213,7 +220,7 @@ describe('CardEditPage opening an existing card', () => {
         deckId: 'deck-1',
         kind: 'grammar' as const,
         content: {
-          ...defaultGrammar(),
+          ...createDefaultGrammar(),
           sentenceWithGap: '私は___です',
           construction: '学生',
           translationEn: 'student',

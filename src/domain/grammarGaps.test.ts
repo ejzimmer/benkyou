@@ -4,7 +4,7 @@ import {
   detectGapMarker,
   normalizeGapAnswers,
   splitGapAnswers,
-  typedGapValues,
+  splitTypedGapValues,
 } from './grammarGaps';
 
 describe('detectGapMarker', () => {
@@ -59,17 +59,17 @@ describe('normalizeGapAnswers', () => {
   });
 });
 
-describe('typedGapValues', () => {
+describe('splitTypedGapValues', () => {
   it('splits a partially-typed answer into positional slots', () => {
-    expect(typedGapValues('が, の', 2)).toEqual(['が', 'の']);
+    expect(splitTypedGapValues('が, の', 2)).toEqual(['が', 'の']);
   });
 
   it('pads with empty strings when fewer gaps have been typed', () => {
-    expect(typedGapValues('が', 2)).toEqual(['が', '']);
-    expect(typedGapValues('', 2)).toEqual(['', '']);
+    expect(splitTypedGapValues('が', 2)).toEqual(['が', '']);
+    expect(splitTypedGapValues('', 2)).toEqual(['', '']);
   });
 
   it('keeps an empty first gap when the user starts typing the second', () => {
-    expect(typedGapValues(', の', 2)).toEqual(['', 'の']);
+    expect(splitTypedGapValues(', の', 2)).toEqual(['', 'の']);
   });
 });

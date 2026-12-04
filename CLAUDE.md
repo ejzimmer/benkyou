@@ -47,15 +47,15 @@ The app is three tabs under one top bar: **Media** at `/` (journal's language me
 
 ### Data model (`src/domain/types.ts`, `src/lib/db/schema.ts`)
 
-`Card` is a discriminated union: `{ kind: "vocabulary", content: VocabularyCardContent } | { kind: "grammar", content: GrammarCardContent }` — vocabulary and grammar cards are structurally different content shapes, not a shared base type. `REVIEW_MODES` (`domain/types.ts`) is the single source of truth for the 6 `ReviewModeId`s (3 per card kind, e.g. `vocab_type_reading`, `vocab_type_word_from_clue`, `grammar_type_construction`); `reviewModesForCard(card)` derives which modes actually apply to a given card from which optional content fields are filled in.
+`Card` is a discriminated union: `{ kind: "vocabulary", content: VocabularyCardContent } | { kind: "grammar", content: GrammarCardContent }` — vocabulary and grammar cards are structurally different content shapes, not a shared base type. `REVIEW_MODES` (`domain/types.ts`) is the single source of truth for the 6 `ReviewModeId`s (3 per card kind, e.g. `vocab_type_reading`, `vocab_type_word_from_clue`, `grammar_type_construction`); `getReviewModesForCard(card)` derives which modes actually apply to a given card from which optional content fields are filled in.
 
 Dexie DB `benkyou` has tables: `decks`, `cards`, `scheduling` (one row per card × `ReviewModeId`, so each mode has its own independent FSRS schedule), `reviewEvents` (judgement audit log, used for grading heuristics and undo), `reviewUndo` (single-slot "undo last judgement" snapshot), `media` (blobs + cached digest for sync comparisons), `tombstones`, and `syncOutbox`. FSRS card state is stored serialized (dates as epoch ms) since Dexie doesn't index `Date` well across sync JSON.
 
-Adding a new review mode touches: `REVIEW_MODES`/`reviewModesForCard` (`domain/types.ts`), latency-to-grade thresholds (`lib/srs/time-to-rating.ts`), UI labels (`REVIEW_MODE_LABELS` in `reviewFlowHelpers.ts`), and the per-mode expected-answer/typing logic in `reviewFlowHelpers.ts`.
+Adding a new review mode touches: `REVIEW_MODES`/`getReviewModesForCard` (`domain/types.ts`), latency-to-grade thresholds (`lib/srs/time-to-rating.ts`), UI labels (`REVIEW_MODE_LABELS` in `reviewFlowHelpers.ts`), and the per-mode expected-answer/typing logic in `reviewFlowHelpers.ts`.
 
 ### Services (`src/services/`)
 
-- `cards.ts` — CRUD + validation, creates the initial `scheduling` rows for whichever modes `reviewModesForCard` returns, marks the card as edited this session (`lib/sync/sessionEdits.ts`).
+- `cards.ts` — CRUD + validation, creates the initial `scheduling` rows for whichever modes `getReviewModesForCard` returns, marks the card as edited this session (`lib/sync/sessionEdits.ts`).
 - `decks.ts` — deck CRUD; deleting a deck cascades tombstones across its cards/scheduling/media. Also holds the single-doc push helpers (`pushCardRemote`/`pushSchedulingRemote`/`pushAllSchedulingForCard`) and `pushSessionEditsNow`.
 - `review.ts` — the due-queue and grading engine. `getDueQueue(now)` loads due `scheduling` rows, bulk-fetches only the referenced cards, filters to modes still valid for the card, and shuffles while keeping two due items for the same card non-adjacent. Judging: `prepareJudgement` snapshots the row for undo → `commitJudgement` converts response latency to an FSRS grade (`lib/srs/time-to-rating.ts`; a wrong answer is always "Again") → `applyGrade` (`lib/srs/schedule.ts`, via `ts-fsrs`) computes the next due date.
 - `bulkImport.ts` — persists a parsed `BulkImportPayload` into Dexie and pushes it to remote in batches.
@@ -72,7 +72,7 @@ Every mutation writes to Dexie first and is immediately usable offline. There is
 
 ### Review session UI (`src/features/review/`)
 
-`ReviewSessionPage.tsx` orchestrates a session: builds the queue, runs a `"prompt" | "answer"` phase state machine, times prompt→reveal latency for grading, and supports resuming mid-session via `resumeCardId`/`resumeModeId`/`resumePhase` URL params (e.g. returning from editing a card). `ReviewSessionPromptBody.tsx` renders the mode-specific question/typing input; `ReviewSessionAnswerPanel.tsx` renders the revealed answer and Correct/Incorrect controls. `reviewFlowHelpers.ts` is the shared pure-logic layer: `expectedAnswer()` (correct answer per mode/card), `answersMatch()` (comma vs 、 tolerant comparison for multi-gap answers), and per-mode display predicates.
+`ReviewSessionPage.tsx` orchestrates a session: builds the queue, runs a `"prompt" | "answer"` phase state machine, times prompt→reveal latency for grading, and supports resuming mid-session via `resumeCardId`/`resumeModeId`/`resumePhase` URL params (e.g. returning from editing a card). `ReviewSessionPromptBody.tsx` renders the mode-specific question/typing input; `ReviewSessionAnswerPanel.tsx` renders the revealed answer and Correct/Incorrect controls. `reviewFlowHelpers.ts` is the shared pure-logic layer: `getExpectedAnswer()` (correct answer per mode/card), `answersMatch()` (comma vs 、 tolerant comparison for multi-gap answers), and per-mode display predicates.
 
 ### Japanese-text domain logic
 

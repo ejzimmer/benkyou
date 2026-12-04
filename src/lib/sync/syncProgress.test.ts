@@ -49,7 +49,7 @@ import { getFirebaseStorage, getFirestoreDb } from '../firebase';
 import { applyBulkImport } from '../../services/bulkImport';
 import { runFullSync, runPushOnly, writeLastSyncedAt } from './runSync';
 import type { SyncProgress, SyncStage } from './syncTypes';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import type { BulkImportPayload } from '../import/types';
 
 const FAKE_USER = {
@@ -59,7 +59,7 @@ const FAKE_USER = {
 function pictureCardPayload(
   now = Temporal.Now.instant().epochMilliseconds,
 ): BulkImportPayload {
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   return {
     deck: { id: 'deck-P', name: 'Test deck', updatedAt: now },
     cards: [

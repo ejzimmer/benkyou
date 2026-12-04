@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  grammarFromVocabularyContent,
+  convertVocabularyToGrammarContent,
   mergeCardContent,
   normalizeGrammarContent,
   validateGrammar,
   validateVocabulary,
-  vocabularyFromGrammarContent,
-  defaultGrammar,
-  defaultVocabulary,
+  convertGrammarToVocabularyContent,
+  createDefaultGrammar,
+  createDefaultVocabulary,
   switchFormToGrammar,
   switchFormToVocabulary,
 } from './cards';
@@ -224,7 +224,7 @@ describe('normalizeGrammarContent', () => {
 describe('card type conversions', () => {
   it('converts grammar content to vocabulary content', () => {
     expect(
-      vocabularyFromGrammarContent({
+      convertGrammarToVocabularyContent({
         sentenceWithGap: '私は___です',
         gapMarker: '___',
         construction: '学生',
@@ -248,7 +248,7 @@ describe('card type conversions', () => {
 
   it('converts vocabulary content to grammar content', () => {
     expect(
-      grammarFromVocabularyContent({
+      convertVocabularyToGrammarContent({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat', 'feline', ''],
@@ -271,7 +271,7 @@ describe('card type conversions', () => {
 
   it('does not derive a reading from a readings furigana map with no constructionReading — those lines are furigana only', () => {
     expect(
-      vocabularyFromGrammarContent({
+      convertGrammarToVocabularyContent({
         sentenceWithGap: '私は___です',
         gapMarker: '___',
         construction: '学生',
@@ -288,7 +288,7 @@ describe('card type conversions', () => {
 
   it('does not derive readingParts from a readings furigana map when converting to vocabulary', () => {
     expect(
-      vocabularyFromGrammarContent({
+      convertGrammarToVocabularyContent({
         sentenceWithGap: '___',
         gapMarker: '___',
         construction: '結論に至る',
@@ -305,7 +305,7 @@ describe('card type conversions', () => {
 
   it('does not set a reading when converting a kana-only construction, even with a stale constructionReading', () => {
     expect(
-      vocabularyFromGrammarContent({
+      convertGrammarToVocabularyContent({
         sentenceWithGap: '___',
         gapMarker: '___',
         construction: 'です',
@@ -319,7 +319,7 @@ describe('card type conversions', () => {
 
   it('does not derive constructionReadingParts from a readings furigana map when converting to grammar', () => {
     expect(
-      grammarFromVocabularyContent({
+      convertVocabularyToGrammarContent({
         wordJa: '結論に至る',
         readings: { 結論: 'けつろん', 至る: 'いたる' },
         definitionsEn: [],
@@ -335,7 +335,7 @@ describe('card type conversions', () => {
 
   it('preserves an explicit per-word reading override when converting to grammar', () => {
     expect(
-      grammarFromVocabularyContent({
+      convertVocabularyToGrammarContent({
         wordJa: '猫',
         reading: 'ねこ',
         readings: { 猫: 'みょう' },
@@ -575,10 +575,13 @@ describe('mergeCardContent', () => {
 
 describe("switching the form's card type", () => {
   it("keeps each field's text in place when switching a gap card to a word card", () => {
-    const draft = { ...defaultVocabulary(), exampleSentences: ['前の例文'] };
+    const draft = {
+      ...createDefaultVocabulary(),
+      exampleSentences: ['前の例文'],
+    };
     const next = switchFormToVocabulary(
       {
-        ...defaultGrammar(),
+        ...createDefaultGrammar(),
         sentenceWithGap: '雰囲気',
         construction: '答え',
         translationEn: 'atmosphere',
@@ -599,10 +602,10 @@ describe("switching the form's card type", () => {
   });
 
   it("keeps each field's text in place when switching a word card to a gap card", () => {
-    const draft = { ...defaultGrammar(), construction: 'のに' };
+    const draft = { ...createDefaultGrammar(), construction: 'のに' };
     const next = switchFormToGrammar(
       {
-        ...defaultVocabulary(),
+        ...createDefaultVocabulary(),
         wordJa: '雨が降っている＿＿、出かけた。',
         definitionsEn: ['even though'],
         exampleSentences: ['例文'],
@@ -618,9 +621,12 @@ describe("switching the form's card type", () => {
   });
 
   it('keeps separate definitions through a word → gap → word switch', () => {
-    const vocab = { ...defaultVocabulary(), definitionsEn: ['eat', 'consume'] };
+    const vocab = {
+      ...createDefaultVocabulary(),
+      definitionsEn: ['eat', 'consume'],
+    };
     const back = switchFormToVocabulary(
-      switchFormToGrammar(vocab, defaultGrammar()),
+      switchFormToGrammar(vocab, createDefaultGrammar()),
       vocab,
     );
     expect(back.definitionsEn).toEqual(['eat', 'consume']);

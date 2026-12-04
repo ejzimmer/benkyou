@@ -43,7 +43,7 @@ export function segmentText(
  * says nothing about this text, so the caller should fall back to a
  * whole-string reading if it has one.
  */
-export function annotatedSegments(
+export function annotateTextWithReadings(
   text: string,
   readings: Record<string, string>,
 ): ReadingSegment[] | undefined {
@@ -89,7 +89,9 @@ export function furiganaSegments(
   readings: Record<string, string> | undefined,
   reading: string | undefined,
 ): ReadingSegment[] | undefined {
-  const segments = readings ? annotatedSegments(text, readings) : undefined;
+  const segments = readings
+    ? annotateTextWithReadings(text, readings)
+    : undefined;
   if (!segments) return undefined;
   if (joinSegmentReadings(segments)) return segments;
   return reading?.trim() ? undefined : segments;
@@ -137,7 +139,9 @@ export function deriveFurigana(
 const KEY_VALUE_SEPARATOR = /[=＝]/;
 
 /** Serialize a phrase→reading map for a card editor (one `key=value` per line). */
-export function readingsMapToText(readings: Record<string, string>): string {
+export function formatReadingsMapAsText(
+  readings: Record<string, string>,
+): string {
   return Object.entries(readings)
     .filter(([k]) => k.trim().length > 0)
     .map(([k, v]) => `${k}=${v}`)
@@ -190,7 +194,7 @@ export function addMissingKanjiLines(
  * Add `word => reading` to a phrase map as a fallback, without overwriting
  * an explicit entry the map already has for that word.
  */
-export function withWordReadingFallback(
+export function addWordReadingFallback(
   readings: Record<string, string>,
   word: string,
   reading: string | undefined,

@@ -9,7 +9,7 @@ import type { SerializedFsrsCard } from '../db/schema';
 
 const scheduler = fsrs();
 
-export function emptyFsrs(): FsrsCard {
+export function createEmptyFsrsCard(): FsrsCard {
   return createEmptyCard();
 }
 

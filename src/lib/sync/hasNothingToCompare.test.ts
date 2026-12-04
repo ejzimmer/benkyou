@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nothingToCompare } from './runSync';
+import { hasNothingToCompare } from './runSync';
 import type {
   CardSyncConflict,
   DeckSyncConflict,
@@ -7,7 +7,7 @@ import type {
   SchedulingSyncConflict,
 } from './syncTypes';
 
-describe('nothingToCompare', () => {
+describe('hasNothingToCompare', () => {
   it('is true for a card conflict with an empty diff', () => {
     const conflict: CardSyncConflict = {
       key: 'card:1',
@@ -21,7 +21,7 @@ describe('nothingToCompare', () => {
       local: {} as CardSyncConflict['local'],
       remote: {} as CardSyncConflict['remote'],
     };
-    expect(nothingToCompare(conflict)).toBe(true);
+    expect(hasNothingToCompare(conflict)).toBe(true);
   });
 
   it(
@@ -43,7 +43,7 @@ describe('nothingToCompare', () => {
         local: {} as CardSyncConflict['local'],
         remote: {} as CardSyncConflict['remote'],
       };
-      expect(nothingToCompare(conflict)).toBe(false);
+      expect(hasNothingToCompare(conflict)).toBe(false);
     },
   );
 
@@ -60,7 +60,7 @@ describe('nothingToCompare', () => {
       local: {} as SchedulingSyncConflict['local'],
       remote: {} as SchedulingSyncConflict['remote'],
     };
-    expect(nothingToCompare(conflict)).toBe(true);
+    expect(hasNothingToCompare(conflict)).toBe(true);
   });
 
   it('is true for a deck conflict whose summaries (names) match', () => {
@@ -75,7 +75,7 @@ describe('nothingToCompare', () => {
       local: { id: '1', name: 'N3', updatedAt: 2 },
       remote: { id: '1', name: 'N3', updatedAt: 1 },
     };
-    expect(nothingToCompare(conflict)).toBe(true);
+    expect(hasNothingToCompare(conflict)).toBe(true);
   });
 
   it(
@@ -96,7 +96,7 @@ describe('nothingToCompare', () => {
         localPreviewUrl: 'blob:local',
         remotePreviewUrl: 'blob:remote',
       };
-      expect(nothingToCompare(conflict)).toBe(false);
+      expect(hasNothingToCompare(conflict)).toBe(false);
     },
   );
 });

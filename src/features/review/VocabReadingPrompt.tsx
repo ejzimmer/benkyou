@@ -3,8 +3,8 @@ import { CardImageRow } from '../../ui/CardImageRow';
 import { PromptExtrasToggle } from './PromptExtrasToggle';
 import { PromptExtrasContent } from './PromptExtrasContent';
 import { RubySentence } from '../../ui/KanjiRuby';
-import { GAP_ANSWER_JOIN, typedGapValues } from '../../domain/grammarGaps';
-import { phraseReadingSegments } from '../../domain/vocabularyContent';
+import { GAP_ANSWER_JOIN, splitTypedGapValues } from '../../domain/grammarGaps';
+import { getPhraseReadingSegments } from '../../domain/vocabularyContent';
 import { deriveFurigana, type LabeledReading } from '../../domain/readingsMap';
 import type { PromptModeProps } from './PromptModeProps';
 import './VocabReadingPrompt.css';
@@ -27,7 +27,7 @@ export function VocabReadingPrompt({
 }: PromptModeProps<'vocabulary'>) {
   const wordSegments = card.content.reading?.trim()
     ? []
-    : (phraseReadingSegments(card.content) ?? []);
+    : (getPhraseReadingSegments(card.content) ?? []);
   const kanjiSegments = wordSegments.filter((s) => s.reading?.trim());
   const usesPerSegmentInputs = kanjiSegments.length > 1;
 
@@ -104,9 +104,9 @@ export function VocabReadingPrompt({
 
   if (revealed) return null;
 
-  function segInputValue(i: number) {
+  function getSegmentInputValue(i: number) {
     return usesPerSegmentInputs
-      ? (typedGapValues(typed, kanjiSegments.length)[i] ?? '')
+      ? (splitTypedGapValues(typed, kanjiSegments.length)[i] ?? '')
       : typed;
   }
   function onSegInputChange(i: number, value: string) {
@@ -114,7 +114,7 @@ export function VocabReadingPrompt({
       onTypedChange(value);
       return;
     }
-    const parts = typedGapValues(typed, kanjiSegments.length);
+    const parts = splitTypedGapValues(typed, kanjiSegments.length);
     parts[i] = value;
     onTypedChange(parts.join(GAP_ANSWER_JOIN));
   }
@@ -130,7 +130,7 @@ export function VocabReadingPrompt({
                   {seg.text}（ひらがなで）
                 </span>
                 <TypingAnswerInput
-                  value={segInputValue(i)}
+                  value={getSegmentInputValue(i)}
                   onChange={(value) => onSegInputChange(i, value)}
                   onSubmit={onTypedSubmit}
                   focusKey={focusKey}

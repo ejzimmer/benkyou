@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { politenessCounterparts } from './politeness';
+import { getPolitenessCounterparts } from './politeness';
 
-describe('politenessCounterparts', () => {
+describe('getPolitenessCounterparts', () => {
   it.each([
     ['食べる', '食べます'],
     ['帰る', '帰ります'],
@@ -36,19 +36,19 @@ describe('politenessCounterparts', () => {
     ['雨だろう', '雨でしょう'],
     ['ない', 'ありません'],
   ])('%s ↔ %s', (plain, polite) => {
-    expect(politenessCounterparts(plain)).toContain(polite);
-    expect(politenessCounterparts(polite)).toContain(plain);
+    expect(getPolitenessCounterparts(plain)).toContain(polite);
+    expect(getPolitenessCounterparts(polite)).toContain(plain);
   });
 
   it("doesn't conjugate a godan る verb as ichidan, or vice versa", () => {
-    expect(politenessCounterparts('帰る')).not.toContain('帰ます');
-    expect(politenessCounterparts('食べる')).not.toContain('食べります');
-    expect(politenessCounterparts('見る')).not.toContain('見ります');
+    expect(getPolitenessCounterparts('帰る')).not.toContain('帰ます');
+    expect(getPolitenessCounterparts('食べる')).not.toContain('食べります');
+    expect(getPolitenessCounterparts('見る')).not.toContain('見ります');
   });
 
   it("has nothing for an answer that isn't a conjugated predicate", () => {
-    expect(politenessCounterparts('猫')).toEqual([]);
-    expect(politenessCounterparts('ねこ')).toEqual([]);
-    expect(politenessCounterparts('')).toEqual([]);
+    expect(getPolitenessCounterparts('猫')).toEqual([]);
+    expect(getPolitenessCounterparts('ねこ')).toEqual([]);
+    expect(getPolitenessCounterparts('')).toEqual([]);
   });
 });

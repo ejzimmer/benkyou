@@ -12,18 +12,18 @@ import {
 import {
   joinSegmentReadings,
   segmentText,
-  withWordReadingFallback,
+  addWordReadingFallback,
 } from '../../domain/readingsMap';
-import { phraseReadingSegments } from '../../domain/vocabularyContent';
-import { constructionReadingSegments } from '../../domain/grammarContent';
+import { getPhraseReadingSegments } from '../../domain/vocabularyContent';
+import { getConstructionReadingSegments } from '../../domain/grammarContent';
 import {
   foldKatakanaToHiragana,
   hasNonHiraganaKana,
   isMissingDoubledN,
   stripAffixMarkers,
 } from '../../lib/japanese/normalize';
-import { arabicToKanjiNumerals } from '../../lib/japanese/numerals';
-import { politenessCounterparts } from '../../lib/japanese/politeness';
+import { convertArabicToKanjiNumerals } from '../../lib/japanese/numerals';
+import { getPolitenessCounterparts } from '../../lib/japanese/politeness';
 
 /** Marker used to blank out the target word in an example sentence. */
 export const EXAMPLE_PLACEHOLDER = '___';
@@ -33,7 +33,9 @@ export const EXAMPLE_PLACEHOLDER = '___';
  * sentences that contain the blank placeholder, and never one that already
  * spells out the answer word.
  */
-export function clueExampleSentences(content: VocabularyCardContent): string[] {
+export function getClueExampleSentences(
+  content: VocabularyCardContent,
+): string[] {
   const answer = content.wordJa.trim();
   return content.exampleSentences
     .map((s) => s.trim())
@@ -62,12 +64,12 @@ export function differsOnlyByPunctuation(a: string, b: string): boolean {
  * reading so the word itself is annotated where it appears in a sentence
  * without needing a duplicate entry in the map.
  */
-export function vocabExampleReadings(
+export function getVocabExampleReadings(
   content: VocabularyCardContent,
 ): Record<string, string> {
   const readings = content.readings ?? {};
   if (!containsKanji(content.wordJa)) return { ...readings };
-  return withWordReadingFallback(readings, content.wordJa, content.reading);
+  return addWordReadingFallback(readings, content.wordJa, content.reading);
 }
 
 export const REVIEW_MODE_LABELS: Record<ReviewModeId, string> = {
@@ -109,7 +111,7 @@ export function warnsNonHiraganaReading(
 ): boolean {
   if (!isReadingTypingMode(mode) || !typed) return false;
   if (!hasNonHiraganaReadingAnswer(typed)) return false;
-  return !answersMatch(mode, typed, expectedAnswer(card, mode));
+  return !answersMatch(mode, typed, getExpectedAnswer(card, mode));
 }
 
 /**
@@ -157,7 +159,7 @@ export function answerMissingKanji(typed: string, expected: string): boolean {
  * existing lenient comma-vs-、 grading applies uniformly. A word/construction
  * with a single reading (the common case) comes back as one un-joined part.
  */
-function segmentedReadingAnswer(
+function getSegmentedReadingAnswer(
   segments: { reading?: string }[] | undefined,
 ): string {
   return (segments ?? [])
@@ -166,7 +168,7 @@ function segmentedReadingAnswer(
     .join(GAP_ANSWER_JOIN);
 }
 
-export function readingForConstruction(
+export function getReadingForConstruction(
   construction: string,
   readings: Record<string, string>,
 ): string | undefined {
@@ -219,11 +221,11 @@ export function requiresTyping(mode: ReviewModeId): boolean {
   );
 }
 
-export function expectedAnswer(card: Card, mode: ReviewModeId): string {
+export function getExpectedAnswer(card: Card, mode: ReviewModeId): string {
   if (mode === 'vocab_type_reading') {
     if (card.kind !== 'vocabulary') return '';
     if (card.content.reading?.trim()) return card.content.reading;
-    return segmentedReadingAnswer(phraseReadingSegments(card.content));
+    return getSegmentedReadingAnswer(getPhraseReadingSegments(card.content));
   }
   if (mode === 'vocab_type_word_from_clue')
     return card.kind === 'vocabulary' ? card.content.wordJa : '';
@@ -233,7 +235,9 @@ export function expectedAnswer(card: Card, mode: ReviewModeId): string {
     if (card.kind !== 'grammar') return '';
     if (card.content.constructionReading?.trim())
       return card.content.constructionReading;
-    return segmentedReadingAnswer(constructionReadingSegments(card.content));
+    return getSegmentedReadingAnswer(
+      getConstructionReadingSegments(card.content),
+    );
   }
   return '';
 }
@@ -243,15 +247,18 @@ export function expectedAnswer(card: Card, mode: ReviewModeId): string {
  * only for the modes that type the word/construction itself, where kana vs
  * kanji spellings of the same answer come up — plus the plain/polite
  * counterpart of each accepted answer (食べます for 食べる, and vice versa;
- * see `politenessAlternates`). Blank entries are dropped.
+ * see `getPolitenessAlternates`). Blank entries are dropped.
  */
-export function alternateAnswersFor(card: Card, mode: ReviewModeId): string[] {
+export function getAlternateAnswersFor(
+  card: Card,
+  mode: ReviewModeId,
+): string[] {
   const own = acceptsAlternateAnswers(mode)
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
     : [];
-  const expected = expectedAnswer(card, mode);
+  const expected = getExpectedAnswer(card, mode);
   const accepted = [expected, ...splitAlternates(expected), ...own];
-  const polite = politenessAlternates(card, mode, accepted).filter(
+  const polite = getPolitenessAlternates(card, mode, accepted).filter(
     (s) => !accepted.includes(s),
   );
   return [...own, ...new Set(polite)];
@@ -270,7 +277,7 @@ const SENTENCE_END_AFTER_GAP =
  * last gap ends the sentence: mid-sentence the form is usually fixed by the
  * grammar (行くと思います, never 行きますと思います), so it's left exact.
  */
-function politenessAlternates(
+function getPolitenessAlternates(
   card: Card,
   mode: ReviewModeId,
   answers: string[],
@@ -285,11 +292,11 @@ function politenessAlternates(
     if (!SENTENCE_END_AFTER_GAP.test(after)) return [];
   }
   return answers.flatMap((answer) => {
-    if (!comparesByGap(mode)) return politenessCounterparts(answer);
+    if (!comparesByGap(mode)) return getPolitenessCounterparts(answer);
     const parts = splitGapAnswers(answer);
     const last = parts.pop();
     if (last === undefined) return [];
-    return politenessCounterparts(last).map((swapped) =>
+    return getPolitenessCounterparts(last).map((swapped) =>
       [...parts, swapped].join(GAP_ANSWER_JOIN),
     );
   });
@@ -331,7 +338,7 @@ function candidateMatches(
   candidate: string,
 ): boolean {
   const fold = (s: string) =>
-    foldKatakanaToHiragana(arabicToKanjiNumerals(stripAffixMarkers(s)));
+    foldKatakanaToHiragana(convertArabicToKanjiNumerals(stripAffixMarkers(s)));
   if (comparesByGap(mode)) {
     return (
       fold(normalizeGapAnswers(typed)) === fold(normalizeGapAnswers(candidate))
@@ -355,7 +362,7 @@ function candidateMatches(
  * literal, un-split `expected` is always tried too, so a field whose "/" is
  * ordinary text (not an alternate list, e.g. a literal "1/2") still matches
  * itself exactly. `alternates` (the card's `alternateAnswers`, see
- * `alternateAnswersFor`) are accepted the same way.
+ * `getAlternateAnswersFor`) are accepted the same way.
  */
 export function answersMatch(
   mode: ReviewModeId,
@@ -411,7 +418,7 @@ function matchesAsNumeralVariant(
  * politeness swap of one of the card's own `alternateAnswers` matched
  * (たべます, via the alternate たべる), the typed answer is shown as is.
  */
-export function displayedCorrectAnswer(
+export function getDisplayedCorrectAnswer(
   mode: ReviewModeId,
   typed: string,
   expected: string,
@@ -427,7 +434,7 @@ export function displayedCorrectAnswer(
       : matched;
   }
   if (!card || !typed.trim()) return expected;
-  const swapped = politenessAlternates(card, mode, [
+  const swapped = getPolitenessAlternates(card, mode, [
     expected,
     ...alternates,
   ]).find((form) => candidateMatches(mode, typed, form));
@@ -440,7 +447,7 @@ export function displayedCorrectAnswer(
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
     : [];
   if (own.some((alt) => candidateMatches(mode, typed, alt))) return expected;
-  const viaOwnSwap = politenessAlternates(card, mode, own).some((form) =>
+  const viaOwnSwap = getPolitenessAlternates(card, mode, own).some((form) =>
     candidateMatches(mode, typed, form),
   );
   return viaOwnSwap ? typed.trim() : expected;
@@ -448,13 +455,13 @@ export function displayedCorrectAnswer(
 
 /**
  * The whole-word `reading` to show over `displayed` (see
- * `displayedCorrectAnswer`). When the shown answer's kana ending differs
+ * `getDisplayedCorrectAnswer`). When the shown answer's kana ending differs
  * from the reading's because it's the other politeness level — 食べます shown
  * for a card whose reading is たべる — the reading's own plain/polite
  * counterpart with that ending is used instead. Anything else (no kana
  * ending, or no counterpart that fits) keeps `reading` as it is.
  */
-export function readingForDisplayedAnswer(
+export function getReadingForDisplayedAnswer(
   reading: string | undefined,
   displayed: string,
 ): string | undefined {
@@ -468,7 +475,7 @@ export function readingForDisplayedAnswer(
   if (!ending || !containsKanji(displayed)) return reading;
   if (foldKatakanaToHiragana(r).endsWith(ending)) return reading;
   return (
-    politenessCounterparts(r).find((c) =>
+    getPolitenessCounterparts(r).find((c) =>
       foldKatakanaToHiragana(c).endsWith(ending),
     ) ?? reading
   );

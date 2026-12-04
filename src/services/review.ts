@@ -1,19 +1,19 @@
 import type { Card, ReviewModeId } from '../domain/types';
-import { reviewModesForCard } from '../domain/types';
+import { getReviewModesForCard } from '../domain/types';
 import {
   db,
   type ReviewEventRow,
   type ReviewUndoRow,
   type SchedulingRow,
 } from '../lib/db/schema';
-import { newId } from '../lib/db/id';
+import { createId } from '../lib/db/id';
 import {
   applyGrade,
   deserializeFsrs,
   serializeFsrs,
 } from '../lib/srs/schedule';
 import { crossedLeechThreshold, LEECH_CLEAR_STREAK } from '../lib/srs/leech';
-import { responseTimeToGrade } from '../lib/srs/time-to-rating';
+import { convertResponseTimeToGrade } from '../lib/srs/time-to-rating';
 import { recordTimingSample } from '../lib/srs/timingSamples';
 import { markCardEdited } from '../lib/sync/sessionEdits';
 import type { Grade } from 'ts-fsrs';
@@ -113,7 +113,7 @@ export function requeueAfterIncorrect(
  * card due at any point today is included, whatever time of day the review
  * session is started.
  */
-export const endOfLocalDay = (timestamp: number) => {
+export const getEndOfLocalDay = (timestamp: number) => {
   const timeZone = Temporal.Now.timeZoneId();
   const nextDayStart = Temporal.Instant.fromEpochMilliseconds(timestamp)
     .toZonedDateTimeISO(timeZone)
@@ -135,7 +135,7 @@ async function loadDueItems(now: number): Promise<DueItem[]> {
   for (const r of rows) {
     const card = byId.get(r.cardId);
     if (!card) continue;
-    const allowed = new Set(reviewModesForCard(card));
+    const allowed = new Set(getReviewModesForCard(card));
     if (!allowed.has(r.modeId)) continue;
     list.push({
       card,
@@ -148,7 +148,7 @@ async function loadDueItems(now: number): Promise<DueItem[]> {
 }
 
 export async function getDueQueue(
-  now = endOfLocalDay(Temporal.Now.instant().epochMilliseconds),
+  now = getEndOfLocalDay(Temporal.Now.instant().epochMilliseconds),
 ): Promise<DueItem[]> {
   return randomizeDueQueue(await loadDueItems(now));
 }
@@ -181,7 +181,7 @@ export async function commitJudgement(
     await recordTimingSample(modeId, promptToRevealMs, selfCorrect);
   }
 
-  const grade = responseTimeToGrade(
+  const grade = convertResponseTimeToGrade(
     modeId,
     promptToRevealMs,
     selfCorrect,
@@ -220,7 +220,7 @@ export async function commitJudgement(
   markCardEdited(cardId);
 
   const card = await db.cards.get(cardId);
-  const eventId = newId();
+  const eventId = createId();
   const event: ReviewEventRow = {
     id: eventId,
     ts: Temporal.Now.instant().epochMilliseconds,
@@ -236,7 +236,7 @@ export async function commitJudgement(
 
   if (snapshot) {
     const undo: ReviewUndoRow = {
-      id: newId(),
+      id: createId(),
       ts: Temporal.Now.instant().epochMilliseconds,
       cardId,
       modeId,

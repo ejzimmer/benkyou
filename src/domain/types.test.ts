@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   containsKanji,
-  reviewModesForCard,
+  getReviewModesForCard,
   type Card,
   type GrammarCardContent,
 } from './types';
@@ -16,7 +16,7 @@ describe('containsKanji', () => {
   });
 });
 
-describe('reviewModesForCard', () => {
+describe('getReviewModesForCard', () => {
   it('vocabulary without kanji omits reading mode', () => {
     const card: Card = {
       id: '1',
@@ -30,7 +30,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'vocab_oral_en',
       'vocab_type_word_from_clue',
     ]);
@@ -50,7 +50,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'vocab_oral_en',
       'vocab_type_reading',
       'vocab_type_word_from_clue',
@@ -71,7 +71,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual(['vocab_type_reading']);
+    expect(getReviewModesForCard(card)).toEqual(['vocab_type_reading']);
   });
 
   it('image-only card omits oral and reading modes', () => {
@@ -87,7 +87,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual(['vocab_type_word_from_clue']);
+    expect(getReviewModesForCard(card)).toEqual(['vocab_type_word_from_clue']);
   });
 
   it('grammar has construction + oral modes', () => {
@@ -105,7 +105,7 @@ describe('reviewModesForCard', () => {
         images: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'grammar_type_construction',
       'grammar_oral_meaning',
     ]);
@@ -127,7 +127,7 @@ describe('reviewModesForCard', () => {
         images: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'grammar_type_construction',
       'grammar_type_reading',
       'grammar_oral_meaning',
@@ -153,7 +153,7 @@ describe('reviewModesForCard', () => {
         singleSided: true,
       },
     };
-    expect(reviewModesForCard(card)).toEqual(['grammar_type_construction']);
+    expect(getReviewModesForCard(card)).toEqual(['grammar_type_construction']);
   });
 
   it('grammar with a still-unmigrated legacy grammarPoint stays single-sided', () => {
@@ -179,7 +179,7 @@ describe('reviewModesForCard', () => {
         grammarPoint: 'conjugation',
       } as GrammarCardContent,
     };
-    expect(reviewModesForCard(card)).toEqual(['grammar_type_construction']);
+    expect(getReviewModesForCard(card)).toEqual(['grammar_type_construction']);
   });
 
   it('grammar with no working gap marker gets no review modes at all', () => {
@@ -201,7 +201,7 @@ describe('reviewModesForCard', () => {
         images: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([]);
+    expect(getReviewModesForCard(card)).toEqual([]);
   });
 
   it('vocabulary phrase word gets a reading mode from readingParts', () => {
@@ -218,7 +218,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'vocab_oral_en',
       'vocab_type_reading',
       'vocab_type_word_from_clue',
@@ -239,7 +239,7 @@ describe('reviewModesForCard', () => {
         exampleSentences: [],
       },
     };
-    expect(reviewModesForCard(card)).toEqual([
+    expect(getReviewModesForCard(card)).toEqual([
       'vocab_oral_en',
       'vocab_type_word_from_clue',
     ]);

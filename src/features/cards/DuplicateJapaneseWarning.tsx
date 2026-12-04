@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
 import type { Card } from '../../domain/types';
-import { japaneseWordForCard } from '../../domain/duplicates';
+import { getJapaneseWordForCard } from '../../domain/duplicates';
 import './DuplicateJapaneseWarning.css';
 
 /** Short English gloss to tell same-word cards apart in a link. */
-function cardMeaning(card: Card): string {
+function getCardMeaning(card: Card): string {
   const meaning =
     card.kind === 'vocabulary'
       ? card.content.definitionsEn.find((d) => d.trim())
       : card.content.translationEn;
-  return meaning?.trim() || japaneseWordForCard(card);
+  return meaning?.trim() || getJapaneseWordForCard(card);
 }
 
 export function DuplicateJapaneseWarning({
@@ -31,7 +31,7 @@ export function DuplicateJapaneseWarning({
             target="_blank"
             rel="noreferrer"
           >
-            {cardMeaning(card)}
+            {getCardMeaning(card)}
           </Link>
         </span>
       ))}

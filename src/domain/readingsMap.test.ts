@@ -2,20 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   addMissingKanjiLines,
   deriveFurigana,
-  annotatedSegments,
+  annotateTextWithReadings,
   furiganaSegments,
   joinSegmentReadings,
   kanjiOnlyEntry,
   parseReadingsMapText,
-  readingsMapToText,
+  formatReadingsMapAsText,
   segmentText,
-  withWordReadingFallback,
+  addWordReadingFallback,
 } from './readingsMap';
 
-describe('readingsMapToText / parseReadingsMapText', () => {
+describe('formatReadingsMapAsText / parseReadingsMapText', () => {
   it('round-trips completed lines', () => {
     const r = { 私: 'わたし', 学生: 'がくせい' };
-    expect(parseReadingsMapText(readingsMapToText(r))).toEqual(r);
+    expect(parseReadingsMapText(formatReadingsMapAsText(r))).toEqual(r);
   });
 
   it('parse ignores incomplete lines without equals', () => {
@@ -69,25 +69,23 @@ describe('addMissingKanjiLines', () => {
   });
 });
 
-describe('withWordReadingFallback', () => {
+describe('addWordReadingFallback', () => {
   it("adds the word's reading when the map has no entry for it", () => {
-    expect(withWordReadingFallback({ 学生: 'がくせい' }, '猫', 'ねこ')).toEqual(
-      {
-        学生: 'がくせい',
-        猫: 'ねこ',
-      },
-    );
+    expect(addWordReadingFallback({ 学生: 'がくせい' }, '猫', 'ねこ')).toEqual({
+      学生: 'がくせい',
+      猫: 'ねこ',
+    });
   });
 
   it('does not overwrite an existing explicit entry for the word', () => {
-    expect(withWordReadingFallback({ 猫: 'みょう' }, '猫', 'ねこ')).toEqual({
+    expect(addWordReadingFallback({ 猫: 'みょう' }, '猫', 'ねこ')).toEqual({
       猫: 'みょう',
     });
   });
 
   it('leaves the map unchanged when there is no fallback reading', () => {
     expect(
-      withWordReadingFallback({ 学生: 'がくせい' }, '猫', undefined),
+      addWordReadingFallback({ 学生: 'がくせい' }, '猫', undefined),
     ).toEqual({
       学生: 'がくせい',
     });
@@ -129,9 +127,11 @@ describe('segmentText', () => {
   });
 });
 
-describe('annotatedSegments', () => {
+describe('annotateTextWithReadings', () => {
   it('returns every entry the map matches, leaving the rest bare', () => {
-    expect(annotatedSegments('結論に至る', { 結論: 'けつろん' })).toEqual([
+    expect(
+      annotateTextWithReadings('結論に至る', { 結論: 'けつろん' }),
+    ).toEqual([
       { text: '結論', reading: 'けつろん' },
       { text: 'に' },
       { text: '至' },
@@ -140,12 +140,14 @@ describe('annotatedSegments', () => {
   });
 
   it('returns undefined when the map annotates nothing in the text', () => {
-    expect(annotatedSegments('学生', { 結論: 'けつろん' })).toBeUndefined();
-    expect(annotatedSegments('学生', {})).toBeUndefined();
+    expect(
+      annotateTextWithReadings('学生', { 結論: 'けつろん' }),
+    ).toBeUndefined();
+    expect(annotateTextWithReadings('学生', {})).toBeUndefined();
   });
 
   it('ignores entries with a blank reading', () => {
-    expect(annotatedSegments('学生', { 学生: '  ' })).toBeUndefined();
+    expect(annotateTextWithReadings('学生', { 学生: '  ' })).toBeUndefined();
   });
 });
 

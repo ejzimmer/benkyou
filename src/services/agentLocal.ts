@@ -7,7 +7,7 @@
 import type { Card, ReviewModeId } from '../domain/types';
 import { deserializeFsrs } from '../lib/srs/schedule';
 import { db } from '../lib/db/schema';
-import { endOfLocalDay, getDueQueue, type DueItem } from './review';
+import { getEndOfLocalDay, getDueQueue, type DueItem } from './review';
 
 export type TroubleCard = {
   card: Card;
@@ -17,13 +17,13 @@ export type TroubleCard = {
   stability: number;
 };
 
-export async function agentListDue(now?: number): Promise<DueItem[]> {
+export async function listDueItemsForAgent(now?: number): Promise<DueItem[]> {
   return getDueQueue(
-    now ?? endOfLocalDay(Temporal.Now.instant().epochMilliseconds),
+    now ?? getEndOfLocalDay(Temporal.Now.instant().epochMilliseconds),
   );
 }
 
-export async function agentListTrouble(
+export async function listTroubleCardsForAgent(
   maxResults = 50,
 ): Promise<TroubleCard[]> {
   const rows = await db.scheduling.toArray();
