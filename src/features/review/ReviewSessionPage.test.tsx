@@ -117,6 +117,46 @@ describe('ReviewSessionPage', () => {
       expect(headerCount('残り2枚')).toBeInTheDocument();
     });
 
+    it('grades a double-clicked answer only once', async () => {
+      await resetDatabase();
+      const user = userEvent.setup();
+      const deck = await createDeck('T');
+      await createVocabularyCard(deck.id, {
+        wordJa: '猫',
+        reading: 'ねこ',
+        definitionsEn: ['cat'],
+        images: [],
+        exampleSentences: [],
+      });
+
+      render(
+        <MemoryRouter initialEntries={['/review']}>
+          <AuthProvider>
+            <SyncProvider>
+              <Routes>
+                <Route path="/review" element={<ReviewSessionPage />} />
+              </Routes>
+            </SyncProvider>
+          </AuthProvider>
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: /答えを見る/ }),
+        ).toBeEnabled();
+      });
+      await user.click(screen.getByRole('button', { name: /答えを見る/ }));
+      const correct = await screen.findByRole('button', { name: /^正解$/ });
+      fireEvent.click(correct);
+      fireEvent.click(correct);
+
+      await waitFor(() => {
+        expect(headerCount('残り2枚')).toBeInTheDocument();
+      });
+      expect(await db.reviewEvents.count()).toBe(1);
+    });
+
     it('splits the header count into remaining and needs-correction', async () => {
       await resetDatabase();
       const user = userEvent.setup();
