@@ -27,7 +27,6 @@ export type ReviewSessionAnswerPanelProps = {
   item: DueItem;
   typed: string;
   expected: string;
-  pendingIncorrectDelay: boolean;
   onJudge: (correct: boolean) => void;
   onUndoAnswer: () => void;
   /**
@@ -61,7 +60,6 @@ export function ReviewSessionAnswerPanel({
   item,
   typed,
   expected,
-  pendingIncorrectDelay,
   onJudge,
   onUndoAnswer,
   showFlipBack = false,
@@ -132,7 +130,7 @@ export function ReviewSessionAnswerPanel({
       ).length ?? 0) > 1);
 
   useEffect(() => {
-    if (!active || pendingIncorrectDelay) return;
+    if (!active) return;
     // Typed answers default focus to Correct when right (or only punctuation is
     // off); otherwise Incorrect. Oral answers always default to Correct.
     const focusCorrect =
@@ -149,7 +147,6 @@ export function ReviewSessionAnswerPanel({
     typingMode,
     answeredCorrectly,
     isMultiPartAnswer,
-    pendingIncorrectDelay,
     typed,
     expected,
     refocusToken,
@@ -162,7 +159,6 @@ export function ReviewSessionAnswerPanel({
         type="button"
         className="btn good"
         aria-label="正解"
-        disabled={pendingIncorrectDelay}
         onClick={() => onJudge(true)}
       >
         <span className="maru-mark" aria-hidden="true" />
@@ -172,7 +168,6 @@ export function ReviewSessionAnswerPanel({
         type="button"
         className="btn bad"
         aria-label="不正解"
-        disabled={pendingIncorrectDelay}
         onClick={() => onJudge(false)}
       >
         <span className="cross-mark" aria-hidden="true" />
@@ -182,7 +177,6 @@ export function ReviewSessionAnswerPanel({
           type="button"
           className="btn secondary"
           aria-label="やり直す"
-          disabled={pendingIncorrectDelay}
           onClick={() => onUndoAnswer()}
         >
           やり直す

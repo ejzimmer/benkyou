@@ -88,7 +88,6 @@ function renderBoth(item: DueItem) {
         item={item}
         typed=""
         expected=""
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />
