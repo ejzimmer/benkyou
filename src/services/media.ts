@@ -1,14 +1,14 @@
 import { db, type MediaRow } from '../lib/db/schema';
-import { newId } from '../lib/db/id';
+import { createId } from '../lib/db/id';
 import { downloadMediaFromRemote } from '../lib/sync/mediaSync';
-import { mediaBlobDigest } from '../lib/sync/syncCompare';
+import { digestMediaBlob } from '../lib/sync/syncCompare';
 import { recordTombstone } from '../lib/sync/tombstones';
 import type { User } from 'firebase/auth';
 
 export async function saveImageBlob(blob: Blob): Promise<string> {
-  const id = newId();
+  const id = createId();
   const now = Temporal.Now.instant().epochMilliseconds;
-  const digest = await mediaBlobDigest(blob);
+  const digest = await digestMediaBlob(blob);
   const row = {
     id,
     blob,

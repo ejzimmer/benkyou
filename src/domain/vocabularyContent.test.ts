@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   hasVocabularyEnglishDefinition,
   hasVocabularyPronunciation,
-  phraseReadingSegments,
+  getPhraseReadingSegments,
   PLACEHOLDER_DEFINITION,
-  wordJaReading,
+  getWordJaReading,
 } from './vocabularyContent';
 import type { VocabularyCardContent } from './types';
 
@@ -51,10 +51,10 @@ describe('vocabularyContent helpers', () => {
   });
 });
 
-describe('phraseReadingSegments', () => {
+describe('getPhraseReadingSegments', () => {
   it('returns ordered segments from readingParts', () => {
     expect(
-      phraseReadingSegments({
+      getPhraseReadingSegments({
         ...base,
         wordJa: '結論に至る',
         readingParts: { 結論: 'けつろん', 至る: 'いたる' },
@@ -69,7 +69,7 @@ describe('phraseReadingSegments', () => {
     // The label doesn't need to be a literal substring of wordJa — it's
     // freely authored, so a conjugated word can test a different form.
     expect(
-      phraseReadingSegments({
+      getPhraseReadingSegments({
         ...base,
         wordJa: '芳しく',
         readingParts: { 芳しい: 'かんばしい', もう一つ: 'もうひとつ' },
@@ -82,7 +82,7 @@ describe('phraseReadingSegments', () => {
 
   it('defers to the explicit reading field when set, even with readingParts present', () => {
     expect(
-      phraseReadingSegments({
+      getPhraseReadingSegments({
         ...base,
         wordJa: '陣',
         reading: 'じん',
@@ -92,18 +92,18 @@ describe('phraseReadingSegments', () => {
   });
 
   it('is undefined with no reading parts', () => {
-    expect(phraseReadingSegments(base)).toBeUndefined();
+    expect(getPhraseReadingSegments(base)).toBeUndefined();
   });
 
   it('is undefined for a single reading part', () => {
     expect(
-      phraseReadingSegments({ ...base, readingParts: { 陣: 'じん' } }),
+      getPhraseReadingSegments({ ...base, readingParts: { 陣: 'じん' } }),
     ).toBeUndefined();
   });
 
   it('does not derive segments from the readings furigana map — those lines are furigana only, never quizzed', () => {
     expect(
-      phraseReadingSegments({
+      getPhraseReadingSegments({
         ...base,
         wordJa: '結論に至る',
         readings: { 結論: 'けつろん', 至る: 'いたる' },
@@ -113,7 +113,7 @@ describe('phraseReadingSegments', () => {
 
   it('a single readingParts entry stays undefined even with a readings furigana map present', () => {
     expect(
-      phraseReadingSegments({
+      getPhraseReadingSegments({
         ...base,
         wordJa: '結論に至る',
         readingParts: { 結論: 'けつろん' },
@@ -123,16 +123,16 @@ describe('phraseReadingSegments', () => {
   });
 });
 
-describe('wordJaReading', () => {
+describe('getWordJaReading', () => {
   it('returns the explicit reading field when set', () => {
-    expect(wordJaReading({ ...base, wordJa: '陣', reading: 'じん' })).toBe(
+    expect(getWordJaReading({ ...base, wordJa: '陣', reading: 'じん' })).toBe(
       'じん',
     );
   });
 
   it("concatenates phrase segments into one flat reading when there's no reading field", () => {
     expect(
-      wordJaReading({
+      getWordJaReading({
         ...base,
         wordJa: '結論に至る',
         readingParts: { 結論: 'けつろん', 至る: 'いたる' },
@@ -141,14 +141,14 @@ describe('wordJaReading', () => {
   });
 
   it('is undefined when neither a reading field nor 2+ reading parts are available', () => {
-    expect(wordJaReading(base)).toBeUndefined();
+    expect(getWordJaReading(base)).toBeUndefined();
   });
 
   it('is undefined when re-matching the parts leaves kanji unread', () => {
     // 至る doesn't match the conjugated 至った, so the flat string would be
     // "けつろんに至った" — surface kanji passed off as a reading.
     expect(
-      wordJaReading({
+      getWordJaReading({
         ...base,
         wordJa: '結論に至った',
         readingParts: { 結論: 'けつろん', 至る: 'いたる' },

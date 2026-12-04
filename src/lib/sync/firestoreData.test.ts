@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stableCompareJson, stripUndefinedDeep } from './firestoreData';
+import { compareJsonStably, stripUndefinedDeep } from './firestoreData';
 
 describe('stripUndefinedDeep', () => {
   it('removes undefined top-level and nested fields', () => {
@@ -20,10 +20,10 @@ describe('stripUndefinedDeep', () => {
   });
 });
 
-describe('stableCompareJson', () => {
+describe('compareJsonStably', () => {
   it('treats key order and undefined as equal', () => {
     expect(
-      stableCompareJson(
+      compareJsonStably(
         { b: 1, a: 2, nested: { z: undefined, y: 3 } },
         { a: 2, b: 1, nested: { y: 3 } },
       ),

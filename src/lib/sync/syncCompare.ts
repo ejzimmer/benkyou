@@ -1,24 +1,24 @@
 import type { Card, Deck } from '../../domain/types';
 import type { MediaRow, SchedulingRow } from '../db/schema';
-import { stableCompareJson } from './firestoreData';
+import { compareJsonStably } from './firestoreData';
 import type {
   RemoteMediaMeta,
   SyncConflictChoice,
   Tombstone,
 } from './syncTypes';
 
-export function tombstoneId(
+export function buildTombstoneId(
   entityType: Tombstone['entityType'],
   entityId: string,
 ): string {
   return `${entityType}:${entityId}`;
 }
 
-function deckPayload(deck: Deck) {
+function buildDeckPayload(deck: Deck) {
   return { name: deck.name };
 }
 
-function cardPayload(card: Card) {
+function buildCardPayload(card: Card) {
   return {
     deckId: card.deckId,
     kind: card.kind,
@@ -30,7 +30,7 @@ function cardPayload(card: Card) {
   };
 }
 
-function schedulingPayload(row: SchedulingRow) {
+function buildSchedulingPayload(row: SchedulingRow) {
   return {
     cardId: row.cardId,
     modeId: row.modeId,
@@ -44,20 +44,20 @@ function schedulingPayload(row: SchedulingRow) {
 }
 
 export function deckChanged(local: Deck, remote: Deck): boolean {
-  return !stableCompareJson(deckPayload(local), deckPayload(remote));
+  return !compareJsonStably(buildDeckPayload(local), buildDeckPayload(remote));
 }
 
 export function cardChanged(local: Card, remote: Card): boolean {
-  return !stableCompareJson(cardPayload(local), cardPayload(remote));
+  return !compareJsonStably(buildCardPayload(local), buildCardPayload(remote));
 }
 
 export function schedulingChanged(
   local: SchedulingRow,
   remote: SchedulingRow,
 ): boolean {
-  return !stableCompareJson(
-    schedulingPayload(local),
-    schedulingPayload(remote),
+  return !compareJsonStably(
+    buildSchedulingPayload(local),
+    buildSchedulingPayload(remote),
   );
 }
 
@@ -101,11 +101,11 @@ export function summariesLookIdentical(
   return localSummary.trim() === remoteSummary.trim();
 }
 
-export function deckSummary(deck: Deck): string {
+export function summarizeDeck(deck: Deck): string {
   return `Deck “${deck.name}”`;
 }
 
-export function cardSummary(card: Card): string {
+export function summarizeCard(card: Card): string {
   if (card.kind === 'vocabulary') {
     const w = card.content.wordJa || '(empty)';
     const defs = card.content.definitionsEn.filter(Boolean).join('; ');
@@ -136,7 +136,7 @@ export function preferNonEmptyCard(
   return localEmpty ? 'remote' : 'local';
 }
 
-export function schedulingSummary(row: SchedulingRow): string {
+export function summarizeScheduling(row: SchedulingRow): string {
   const due = Temporal.Instant.fromEpochMilliseconds(row.due).toLocaleString();
   return `Review mode ${row.modeId} · due ${due}`;
 }
@@ -144,7 +144,7 @@ export function schedulingSummary(row: SchedulingRow): string {
 /** FSRS card states, in the order a card progresses through them. */
 export const FSRS_STATE_ORDER = ['新規', '学習中', '復習中', '再学習中'];
 
-export function fsrsStateLabel(state: number): string {
+export function getFsrsStateLabel(state: number): string {
   return FSRS_STATE_ORDER[state];
 }
 
@@ -165,7 +165,7 @@ export type DiffRow = {
 /** Per-field breakdown of what differs between two scheduling rows, for the
  *  conflict modal's table — only fields that actually differ, so the table
  *  doesn't repeat values both sides already agree on. */
-export function schedulingDiffRows(
+export function buildSchedulingDiffRows(
   local: SchedulingRow,
   remote: SchedulingRow,
 ): DiffRow[] {
@@ -299,7 +299,7 @@ function formatMap(map: Record<string, string> = {}): string {
  *  repeat values both sides already agree on. Falls back to the coarse
  *  summary in the (very rare) case a card's `kind` itself differs between
  *  local and remote, since there's no shared field set to diff in that case. */
-export function cardDiffRows(
+export function buildCardDiffRows(
   local: Card,
   remote: Card,
   /** Card id → the Japanese word to show for it. Ids alone are meaningless
@@ -486,22 +486,22 @@ export function cardDiffRows(
     rows.push({
       label: '内容',
       kind: 'text',
-      local: cardSummary(local),
-      remote: cardSummary(remote),
+      local: summarizeCard(local),
+      remote: summarizeCard(remote),
     });
   }
 
   return rows;
 }
 
-export function mediaSummary(meta: {
+export function summarizeMedia(meta: {
   mimeType: string;
   updatedAt: number;
 }): string {
   return `${meta.mimeType} · ${Temporal.Instant.fromEpochMilliseconds(meta.updatedAt).toLocaleString()}`;
 }
 
-export async function mediaBlobDigest(blob: Blob): Promise<string> {
+export async function digestMediaBlob(blob: Blob): Promise<string> {
   const buf = await blob.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', buf);
   return [...new Uint8Array(hash)]

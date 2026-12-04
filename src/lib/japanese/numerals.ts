@@ -29,7 +29,7 @@ function groupToKanji(group: string): string {
 
 /** Kanji numeral for a run of ASCII digits, e.g. "11" → 十一, "2024" → 二千二十四,
  * "10000" → 一万. Too large for 京 → left as is. */
-function digitsToKanji(digits: string): string {
+function convertDigitsToKanji(digits: string): string {
   const trimmed = digits.replace(/^0+/, '');
   if (!trimmed) return KANJI_DIGITS[0];
   const groups: string[] = [];
@@ -50,8 +50,8 @@ function digitsToKanji(digits: string): string {
  * numeral for the whole number, so 1時 and 一時 compare equal. The run is read
  * as one number: 11 becomes 十一, never 一一.
  */
-export function arabicToKanjiNumerals(s: string): string {
+export function convertArabicToKanjiNumerals(s: string): string {
   return s.replace(/[0-9０-９]+/g, (run) =>
-    digitsToKanji(run.normalize('NFKC')),
+    convertDigitsToKanji(run.normalize('NFKC')),
   );
 }

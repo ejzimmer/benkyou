@@ -4,7 +4,7 @@ import { countGaps } from './grammarGaps';
 
 /**
  * Ordered per-cluster readings for a grammar card's construction, from the
- * card's own `constructionReadingParts` — mirrors `phraseReadingSegments`
+ * card's own `constructionReadingParts` — mirrors `getPhraseReadingSegments`
  * for vocab words. Only produced when `constructionReading` is unset (that
  * field wins for a single-reading construction) and there are at least two
  * parts — a single part is what `constructionReading` is for.
@@ -15,7 +15,7 @@ import { countGaps } from './grammarGaps';
  * separator-less line, which lands in `constructionReading`/
  * `constructionReadingParts` instead.
  */
-export function constructionReadingSegments(
+export function getConstructionReadingSegments(
   content: GrammarCardContent,
 ): ReadingSegment[] | undefined {
   if (content.constructionReading?.trim()) return undefined;
@@ -30,7 +30,7 @@ export function constructionReadingSegments(
 /** True when the construction has a reading to test — whole or per-cluster. */
 export function hasConstructionReading(content: GrammarCardContent): boolean {
   if (content.constructionReading?.trim()) return true;
-  return Boolean(constructionReadingSegments(content));
+  return Boolean(getConstructionReadingSegments(content));
 }
 
 /**

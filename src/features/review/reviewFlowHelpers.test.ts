@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alternateAnswersFor,
+  getAlternateAnswersFor,
   answerMissingKanji,
   answersMatch,
   appliesConfusedWordCheck,
-  displayedCorrectAnswer,
-  readingForDisplayedAnswer,
-  expectedAnswer,
+  getDisplayedCorrectAnswer,
+  getReadingForDisplayedAnswer,
+  getExpectedAnswer,
   hasMissingDoubledN,
   hasNonHiraganaReadingAnswer,
   isReadingTypingMode,
-  readingForConstruction,
+  getReadingForConstruction,
   requiresTyping,
-  vocabExampleReadings,
+  getVocabExampleReadings,
   warnsNonHiraganaReading,
 } from './reviewFlowHelpers';
 import type { Card } from '../../domain/types';
@@ -57,11 +57,11 @@ describe('reviewFlowHelpers', () => {
     });
   });
 
-  describe('expectedAnswer', () => {
+  describe('getExpectedAnswer', () => {
     it("gives the card's main answer for each mode", () => {
       const c = vocabCard();
-      expect(expectedAnswer(c, 'vocab_type_reading')).toBe('ねこ');
-      expect(expectedAnswer(c, 'vocab_type_word_from_clue')).toBe('猫');
+      expect(getExpectedAnswer(c, 'vocab_type_reading')).toBe('ねこ');
+      expect(getExpectedAnswer(c, 'vocab_type_word_from_clue')).toBe('猫');
     });
 
     it("joins a phrase word's segment readings in the reading mode", () => {
@@ -78,7 +78,9 @@ describe('reviewFlowHelpers', () => {
           exampleSentences: [],
         },
       };
-      expect(expectedAnswer(c, 'vocab_type_reading')).toBe('けつろん, いたる');
+      expect(getExpectedAnswer(c, 'vocab_type_reading')).toBe(
+        'けつろん, いたる',
+      );
     });
 
     it("joins a gap answer's segment readings in the gap reading mode", () => {
@@ -97,7 +99,7 @@ describe('reviewFlowHelpers', () => {
           images: [],
         },
       };
-      expect(expectedAnswer(c, 'grammar_type_reading')).toBe(
+      expect(getExpectedAnswer(c, 'grammar_type_reading')).toBe(
         'けつろん, いたる',
       );
     });
@@ -118,22 +120,22 @@ describe('reviewFlowHelpers', () => {
           images: [],
         },
       };
-      expect(expectedAnswer(c, 'grammar_type_reading')).toBe('かんばしい');
+      expect(getExpectedAnswer(c, 'grammar_type_reading')).toBe('かんばしい');
     });
   });
 
-  describe('vocabExampleReadings', () => {
+  describe('getVocabExampleReadings', () => {
     it('combines the furigana map with the whole-word reading', () => {
       const c = vocabCard().content;
       expect(
-        vocabExampleReadings({ ...c, readings: { 大好き: 'だいすき' } }),
+        getVocabExampleReadings({ ...c, readings: { 大好き: 'だいすき' } }),
       ).toEqual({ 大好き: 'だいすき', 猫: 'ねこ' });
     });
 
     it("keeps the map's own entry for the word", () => {
       const c = vocabCard().content;
       expect(
-        vocabExampleReadings({ ...c, readings: { 猫: 'みょう' } }),
+        getVocabExampleReadings({ ...c, readings: { 猫: 'みょう' } }),
       ).toEqual({
         猫: 'みょう',
       });
@@ -141,7 +143,7 @@ describe('reviewFlowHelpers', () => {
 
     it('leaves out the word reading for a kana-only word', () => {
       expect(
-        vocabExampleReadings({
+        getVocabExampleReadings({
           wordJa: 'ねこ',
           reading: 'ねこ',
           definitionsEn: [],
@@ -252,32 +254,40 @@ describe('reviewFlowHelpers', () => {
     });
   });
 
-  describe('displayedCorrectAnswer', () => {
+  describe('getDisplayedCorrectAnswer', () => {
     it("keeps the card's 〜 when only the marker was left off", () => {
       expect(
-        displayedCorrectAnswer('vocab_type_word_from_clue', '旧', '旧〜'),
+        getDisplayedCorrectAnswer('vocab_type_word_from_clue', '旧', '旧〜'),
       ).toBe('旧〜');
     });
 
     it('shows a typed numeral variant', () => {
       expect(
-        displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一回'),
+        getDisplayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一回'),
       ).toBe('1回');
       expect(
-        displayedCorrectAnswer('vocab_type_word_from_clue', '1回', '一度/一回'),
+        getDisplayedCorrectAnswer(
+          'vocab_type_word_from_clue',
+          '1回',
+          '一度/一回',
+        ),
       ).toBe('1回');
       // Exact, kana-script-only and wrong answers keep the card's spelling.
       expect(
-        displayedCorrectAnswer('vocab_type_word_from_clue', '一回', '一回'),
+        getDisplayedCorrectAnswer('vocab_type_word_from_clue', '一回', '一回'),
       ).toBe('一回');
       expect(
-        displayedCorrectAnswer('vocab_type_reading', 'こーひー', 'コーヒー'),
+        getDisplayedCorrectAnswer('vocab_type_reading', 'こーひー', 'コーヒー'),
       ).toBe('コーヒー');
       expect(
-        displayedCorrectAnswer('vocab_type_word_from_clue', '2回', '一回'),
+        getDisplayedCorrectAnswer('vocab_type_word_from_clue', '2回', '一回'),
       ).toBe('一回');
       expect(
-        displayedCorrectAnswer('grammar_type_construction', 'は、が', 'は, が'),
+        getDisplayedCorrectAnswer(
+          'grammar_type_construction',
+          'は、が',
+          'は, が',
+        ),
       ).toBe('は, が');
     });
   });
@@ -385,10 +395,10 @@ describe('reviewFlowHelpers', () => {
     });
   });
 
-  describe('readingForConstruction', () => {
+  describe('getReadingForConstruction', () => {
     it('joins the furigana map when it covers every kanji', () => {
       expect(
-        readingForConstruction('結論に至る', {
+        getReadingForConstruction('結論に至る', {
           結論: 'けつろん',
           至る: 'いたる',
         }),
@@ -399,9 +409,9 @@ describe('reviewFlowHelpers', () => {
       // "けつろん" is not the reading of 結論に至る — the phrase is annotated
       // cluster by cluster instead.
       expect(
-        readingForConstruction('結論に至る', { 結論: 'けつろん' }),
+        getReadingForConstruction('結論に至る', { 結論: 'けつろん' }),
       ).toBeUndefined();
-      expect(readingForConstruction('結論に至る', {})).toBeUndefined();
+      expect(getReadingForConstruction('結論に至る', {})).toBeUndefined();
     });
   });
 });
@@ -410,10 +420,10 @@ describe('reviewFlowHelpers with alternate accepted answers', () => {
   it("accepts any of the card's alternate answers in the word modes only", () => {
     const card = vocabCard();
     card.content.alternateAnswers = ['ねこ', ' '];
-    expect(alternateAnswersFor(card, 'vocab_type_word_from_clue')).toEqual([
+    expect(getAlternateAnswersFor(card, 'vocab_type_word_from_clue')).toEqual([
       'ねこ',
     ]);
-    expect(alternateAnswersFor(card, 'vocab_type_reading')).toEqual([]);
+    expect(getAlternateAnswersFor(card, 'vocab_type_reading')).toEqual([]);
     expect(
       answersMatch('vocab_type_word_from_clue', 'ねこ', '猫', ['ねこ']),
     ).toBe(true);
@@ -422,7 +432,7 @@ describe('reviewFlowHelpers with alternate accepted answers', () => {
 
   it("still shows the card's own spelling when an alternate matched", () => {
     expect(
-      displayedCorrectAnswer('vocab_type_word_from_clue', 'ねこ', '猫'),
+      getDisplayedCorrectAnswer('vocab_type_word_from_clue', 'ねこ', '猫'),
     ).toBe('猫');
   });
 });
@@ -454,8 +464,8 @@ describe('reviewFlowHelpers with plain and polite forms', () => {
     answersMatch(
       mode,
       typed,
-      expectedAnswer(card, mode),
-      alternateAnswersFor(card, mode),
+      getExpectedAnswer(card, mode),
+      getAlternateAnswersFor(card, mode),
     );
 
   it('accepts the polite form of a plain word, and the reverse', () => {
@@ -510,7 +520,8 @@ describe('reviewFlowHelpers with plain and polite forms', () => {
     card: Card,
     mode: Parameters<typeof answersMatch>[0],
     typed: string,
-  ) => displayedCorrectAnswer(mode, typed, expectedAnswer(card, mode), card);
+  ) =>
+    getDisplayedCorrectAnswer(mode, typed, getExpectedAnswer(card, mode), card);
 
   it("shows the form the learner typed, not the card's stored form", () => {
     const card = vocabCard();
@@ -553,15 +564,15 @@ describe('reviewFlowHelpers with plain and polite forms', () => {
   });
 
   it('swaps the whole-word reading to match the shown form', () => {
-    expect(readingForDisplayedAnswer('たべる', '食べます')).toBe('たべます');
-    expect(readingForDisplayedAnswer('たべます', '食べる')).toBe('たべる');
-    expect(readingForDisplayedAnswer('たべる', '食べる')).toBe('たべる');
-    expect(readingForDisplayedAnswer('ねこ', '猫')).toBe('ねこ');
-    expect(readingForDisplayedAnswer(undefined, '食べます')).toBeUndefined();
+    expect(getReadingForDisplayedAnswer('たべる', '食べます')).toBe('たべます');
+    expect(getReadingForDisplayedAnswer('たべます', '食べる')).toBe('たべる');
+    expect(getReadingForDisplayedAnswer('たべる', '食べる')).toBe('たべる');
+    expect(getReadingForDisplayedAnswer('ねこ', '猫')).toBe('ねこ');
+    expect(getReadingForDisplayedAnswer(undefined, '食べます')).toBeUndefined();
     // Punctuation or an ending that isn't a politeness swap keeps the reading.
-    expect(readingForDisplayedAnswer('けっこう', '結構〜')).toBe('けっこう');
+    expect(getReadingForDisplayedAnswer('けっこう', '結構〜')).toBe('けっこう');
     expect(
-      readingForDisplayedAnswer('たべる/たべます', '食べる/食べます'),
+      getReadingForDisplayedAnswer('たべる/たべます', '食べる/食べます'),
     ).toBe('たべる/たべます');
   });
 });

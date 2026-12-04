@@ -46,11 +46,11 @@ import {
 } from './reviewSessionTimer';
 import { readWrongKeys, writeWrongKeys } from './reviewWrongKeys';
 import {
-  alternateAnswersFor,
+  getAlternateAnswersFor,
   answerMissingKanji,
   answersMatch,
   appliesConfusedWordCheck,
-  expectedAnswer,
+  getExpectedAnswer,
   hasMissingDoubledN,
   isReadingTypingMode,
   REVIEW_MODE_LABELS,
@@ -68,7 +68,7 @@ const INCORRECT_ADVANCE_DELAY_MS = 550;
 
 type Phase = 'prompt' | 'answer';
 
-function dueItemKey(item: DueItem): string {
+function buildDueItemKey(item: DueItem): string {
   return `${item.card.id}:${item.modeId}`;
 }
 
@@ -134,7 +134,7 @@ export function ReviewSessionPage() {
   const { conflictResolutionVersion } = useSync();
   const [sessionQueue, setSessionQueue] = useState<DueItem[]>([]);
   /**
-   * Keys (`dueItemKey`) of items currently in `sessionQueue` that were
+   * Keys (`buildDueItemKey`) of items currently in `sessionQueue` that were
    * judged incorrect at least once this session and are waiting on a
    * correct retry. Mirrored to sessionStorage (`reviewWrongKeys.ts`) so it
    * survives the remount that happens when the user edits a card mid-session
@@ -263,7 +263,7 @@ export function ReviewSessionPage() {
     // narrow it to keys still actually present in the reloaded queue (a
     // card edit can remove the mode that was marked wrong). A genuinely
     // fresh session (no resumeCardId) always starts empty.
-    const validKeys = new Set(q.map(dueItemKey));
+    const validKeys = new Set(q.map(buildDueItemKey));
     const restoredWrongKeys = resumeCardId
       ? new Set([...readWrongKeys(scopeKey)].filter((k) => validKeys.has(k)))
       : new Set<string>();
@@ -445,7 +445,9 @@ export function ReviewSessionPage() {
   }, [loading, current, backTo, navigate]);
 
   const wrongCount = useMemo(
-    () => sessionQueue.filter((item) => wrongKeys.has(dueItemKey(item))).length,
+    () =>
+      sessionQueue.filter((item) => wrongKeys.has(buildDueItemKey(item)))
+        .length,
     [sessionQueue, wrongKeys],
   );
   const remainingCount = sessionQueue.length - wrongCount;
@@ -540,8 +542,8 @@ export function ReviewSessionPage() {
       answersMatch(
         m,
         typedValue,
-        expectedAnswer(c, m),
-        alternateAnswersFor(c, m),
+        getExpectedAnswer(c, m),
+        getAlternateAnswersFor(c, m),
       )
     ) {
       return true;
@@ -550,7 +552,7 @@ export function ReviewSessionPage() {
       (m === 'vocab_type_word_from_clue' ||
         m === 'grammar_type_construction') &&
       hasLatinScript(typedValue) &&
-      !hasLatinScript(expectedAnswer(c, m))
+      !hasLatinScript(getExpectedAnswer(c, m))
     ) {
       setLatinWarn(true);
       return false;
@@ -567,7 +569,7 @@ export function ReviewSessionPage() {
         m === 'grammar_type_construction') &&
       typedValue.trim()
     ) {
-      if (answerMissingKanji(typedValue, expectedAnswer(c, m))) {
+      if (answerMissingKanji(typedValue, getExpectedAnswer(c, m))) {
         setKanjiWarn(true);
         return false;
       }
@@ -579,7 +581,7 @@ export function ReviewSessionPage() {
     if (
       isReadingTypingMode(m) &&
       typedValue &&
-      hasMissingDoubledN(typedValue, expectedAnswer(c, m))
+      hasMissingDoubledN(typedValue, getExpectedAnswer(c, m))
     ) {
       setNWarn(true);
       return false;
@@ -665,7 +667,7 @@ export function ReviewSessionPage() {
   async function onJudge(correct: boolean) {
     if (!current || pendingIncorrectDelay) return;
     const item = current;
-    const key = dueItemKey(item);
+    const key = buildDueItemKey(item);
     const wasWrong = wrongKeys.has(key);
     // Remember the answer entered so undoing this judgement can show it again.
     judgedTypedHistoryRef.current.push({
@@ -837,7 +839,7 @@ export function ReviewSessionPage() {
       decrementReviewedCount(scopeKey);
     }
     if (matchesUndone) {
-      const key = dueItemKey(undone);
+      const key = buildDueItemKey(undone);
       updateWrongKeys((prev) => {
         const has = prev.has(key);
         if (lastTyped.wasWrong === has) return prev;
@@ -884,7 +886,7 @@ export function ReviewSessionPage() {
   }
 
   const item = current;
-  const exp = expectedAnswer(item.card, item.modeId);
+  const exp = getExpectedAnswer(item.card, item.modeId);
   const buttonOnQuestionSide =
     isPhoneLayout || showAnswerOnQuestionSide(item.card, item.modeId);
   const frontFaceHidden = isPhoneLayout && phase === 'answer';

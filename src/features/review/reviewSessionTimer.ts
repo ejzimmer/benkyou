@@ -19,13 +19,13 @@ type TimerState = {
 
 const STORAGE_PREFIX = 'benkyou:reviewSessionTimer:';
 
-function storageKey(scopeKey: string): string {
+function buildStorageKey(scopeKey: string): string {
   return `${STORAGE_PREFIX}${scopeKey}`;
 }
 
 function readState(scopeKey: string): TimerState | null {
   try {
-    const raw = sessionStorage.getItem(storageKey(scopeKey));
+    const raw = sessionStorage.getItem(buildStorageKey(scopeKey));
     return raw ? (JSON.parse(raw) as TimerState) : null;
   } catch {
     return null;
@@ -34,7 +34,7 @@ function readState(scopeKey: string): TimerState | null {
 
 function writeState(scopeKey: string, state: TimerState) {
   try {
-    sessionStorage.setItem(storageKey(scopeKey), JSON.stringify(state));
+    sessionStorage.setItem(buildStorageKey(scopeKey), JSON.stringify(state));
   } catch {
     // Storage unavailable (private browsing, quota) — the session just
     // won't have a duration/count to show at the end.
@@ -126,7 +126,7 @@ export function getReviewedCount(scopeKey: string): number {
 /** Ends this scope's session — the next mount will start a fresh timer instead of resuming this one. */
 export function clearReviewSessionTimer(scopeKey: string) {
   try {
-    sessionStorage.removeItem(storageKey(scopeKey));
+    sessionStorage.removeItem(buildStorageKey(scopeKey));
   } catch {
     // ignore
   }

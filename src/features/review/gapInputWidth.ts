@@ -24,7 +24,7 @@ const KANA_CH_WIDTH = 1.8;
 // rather than the kanji. A kanji answer with no reading available has no
 // hiragana length to go on, so it falls back to a rougher kanji-count-based
 // estimate.
-export function gapInputWidthStyle(
+export function computeGapInputWidthStyle(
   answerText: string,
   reading?: string,
 ): CSSProperties {

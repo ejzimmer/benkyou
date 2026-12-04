@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDatabase } from '../test/db';
 import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
-import { agentListDue, agentListTrouble } from './agentLocal';
+import { listDueItemsForAgent, listTroubleCardsForAgent } from './agentLocal';
 import { db } from '../lib/db/schema';
 import { deserializeFsrs, serializeFsrs } from '../lib/srs/schedule';
 
@@ -36,11 +36,11 @@ describe('agentLocal', () => {
     });
   }
 
-  describe('agentListDue', () => {
+  describe('listDueItemsForAgent', () => {
     it('includes a card whose scheduling is due', async () => {
       const card = await createBookCard();
 
-      const due = await agentListDue(
+      const due = await listDueItemsForAgent(
         Temporal.Now.instant().epochMilliseconds + 7 * 24 * 60 * 60 * 1000,
       );
 
@@ -48,7 +48,7 @@ describe('agentLocal', () => {
     });
   });
 
-  describe('agentListTrouble', () => {
+  describe('listTroubleCardsForAgent', () => {
     it('lists a card that has lapsed twice as high lapses', async () => {
       const card = await createBookCard();
       const [row] = await db.scheduling
@@ -60,7 +60,7 @@ describe('agentLocal', () => {
         fsrs: serializeFsrs({ ...fsrs, lapses: 2 }),
       });
 
-      const trouble = await agentListTrouble(10);
+      const trouble = await listTroubleCardsForAgent(10);
 
       expect(trouble).toEqual([
         expect.objectContaining({

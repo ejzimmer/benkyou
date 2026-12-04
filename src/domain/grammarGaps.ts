@@ -41,7 +41,7 @@ export function normalizeGapAnswers(construction: string): string {
  * empty strings. Used to give each gap its own input while the card is being
  * answered, without losing which slot the user has started typing into.
  */
-export function typedGapValues(typed: string, gapCount: number): string[] {
+export function splitTypedGapValues(typed: string, gapCount: number): string[] {
   const parts = typed
     .split(ANSWER_SEPARATOR)
     .map((part) => part.replace(/^\s+/, ''));

@@ -1,6 +1,6 @@
 import type { Card, Deck } from '../domain/types';
 import { db } from '../lib/db/schema';
-import { newId } from '../lib/db/id';
+import { createId } from '../lib/db/id';
 import {
   upsertCardRemote,
   upsertSchedulingRemote,
@@ -16,7 +16,7 @@ import type { User } from 'firebase/auth';
 
 export async function createDeck(name: string): Promise<Deck> {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const deck: Deck = { id: newId(), name, updatedAt: now };
+  const deck: Deck = { id: createId(), name, updatedAt: now };
   await db.decks.put(deck);
   return deck;
 }

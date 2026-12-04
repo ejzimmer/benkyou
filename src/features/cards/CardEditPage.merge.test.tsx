@@ -7,7 +7,7 @@ import { SyncProvider } from '../../lib/sync/SyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
-import { defaultVocabulary } from '../../services/cards';
+import { createDefaultVocabulary } from '../../services/cards';
 
 vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -45,7 +45,7 @@ describe('CardEditPage finding duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論',
           definitionsEn: ['conclusion'],
         },
@@ -56,7 +56,7 @@ describe('CardEditPage finding duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論に至る',
           definitionsEn: ['come to a conclusion'],
         },
@@ -112,7 +112,7 @@ describe('CardEditPage finding duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論に至る',
           reading: 'けつろんにいたる',
           definitionsEn: ['conclusion'],
@@ -124,7 +124,7 @@ describe('CardEditPage finding duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '結論に至る',
           readingParts: { 結論: 'けつろん', 至る: 'いたる' },
           definitionsEn: ['arrive at a conclusion'],
@@ -178,7 +178,7 @@ describe('CardEditPage finding duplicates', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '猫',
           definitionsEn: ['cat'],
         },

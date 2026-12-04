@@ -6,21 +6,21 @@ import { furiganaSegments } from '../../domain/readingsMap';
 import { useScrollShadow } from '../../ui/useScrollShadow';
 import { ReviewFooter } from './ReviewFooter';
 import {
-  alternateAnswersFor,
+  getAlternateAnswersFor,
   answersMatch,
   differsOnlyByPunctuation,
-  displayedCorrectAnswer,
-  readingForConstruction,
-  readingForDisplayedAnswer,
+  getDisplayedCorrectAnswer,
+  getReadingForConstruction,
+  getReadingForDisplayedAnswer,
   requiresTyping,
 } from './reviewFlowHelpers';
 import { countGaps } from '../../domain/grammarGaps';
 import {
   containsKanji,
-  phraseReadingSegments,
-  wordJaReading,
+  getPhraseReadingSegments,
+  getWordJaReading,
 } from '../../domain/vocabularyContent';
-import { constructionReadingSegments } from '../../domain/grammarContent';
+import { getConstructionReadingSegments } from '../../domain/grammarContent';
 import './ReviewSessionAnswerPanel.css';
 
 export type ReviewSessionAnswerPanelProps = {
@@ -77,7 +77,7 @@ export function ReviewSessionAnswerPanel({
     m,
     typed,
     expected,
-    alternateAnswersFor(card, m),
+    getAlternateAnswersFor(card, m),
   );
   // When `expected` lists "/"-separated alternates, show just the one the
   // learner actually matched — the raw "A/B" isn't itself an answer anyone
@@ -85,10 +85,13 @@ export function ReviewSessionAnswerPanel({
   // shown stacked over both.
   // An answer accepted as the other politeness level (食べます for 食べる)
   // is shown in the form the learner used, with its reading to match.
-  const displayExpected = displayedCorrectAnswer(m, typed, expected, card);
+  const displayExpected = getDisplayedCorrectAnswer(m, typed, expected, card);
   const wordFromClueReading =
     m === 'vocab_type_word_from_clue' && card.kind === 'vocabulary'
-      ? readingForDisplayedAnswer(wordJaReading(card.content), displayExpected)
+      ? getReadingForDisplayedAnswer(
+          getWordJaReading(card.content),
+          displayExpected,
+        )
       : undefined;
   // The furigana map alone is enough to annotate the word — a card with no
   // pronunciation field (e.g. 特殊な製法, furigana 特殊/製法) has no
@@ -121,10 +124,10 @@ export function ReviewSessionAnswerPanel({
       countGaps(card.content.sentenceWithGap, card.content.gapMarker) > 1) ||
     (m === 'vocab_type_reading' &&
       card.kind === 'vocabulary' &&
-      Boolean(phraseReadingSegments(card.content))) ||
+      Boolean(getPhraseReadingSegments(card.content))) ||
     (m === 'grammar_type_reading' &&
       card.kind === 'grammar' &&
-      (constructionReadingSegments(card.content)?.filter((s) =>
+      (getConstructionReadingSegments(card.content)?.filter((s) =>
         s.reading?.trim(),
       ).length ?? 0) > 1);
 
@@ -266,8 +269,8 @@ export function ReviewSessionAnswerPanel({
           <AnswerComparison
             typed={typed}
             expected={displayExpected}
-            reading={readingForDisplayedAnswer(
-              readingForConstruction(
+            reading={getReadingForDisplayedAnswer(
+              getReadingForConstruction(
                 card.content.construction,
                 card.content.readings,
               ),

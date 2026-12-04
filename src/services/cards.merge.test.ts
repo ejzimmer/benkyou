@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { defaultVocabulary, mergeCards } from './cards';
+import { createDefaultVocabulary, mergeCards } from './cards';
 import { db } from '../lib/db/schema';
 import { resetDatabase } from '../test/db';
 import type { Card } from '../domain/types';
@@ -27,7 +27,11 @@ describe('mergeCards', () => {
       id: 'card-target',
       deckId: 'deck-1',
       kind: 'vocabulary',
-      content: { ...defaultVocabulary(), wordJa: '猫', definitionsEn: ['cat'] },
+      content: {
+        ...createDefaultVocabulary(),
+        wordJa: '猫',
+        definitionsEn: ['cat'],
+      },
       updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     const source: Card = {
@@ -35,7 +39,7 @@ describe('mergeCards', () => {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
-        ...defaultVocabulary(),
+        ...createDefaultVocabulary(),
         wordJa: '猫',
         definitionsEn: ['feline'],
         images: ['img-source'],
@@ -57,14 +61,22 @@ describe('mergeCards', () => {
       id: 'card-target',
       deckId: 'deck-1',
       kind: 'vocabulary',
-      content: { ...defaultVocabulary(), wordJa: '猫', images: ['img-1'] },
+      content: {
+        ...createDefaultVocabulary(),
+        wordJa: '猫',
+        images: ['img-1'],
+      },
       updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     const source: Card = {
       id: 'card-source',
       deckId: 'deck-1',
       kind: 'vocabulary',
-      content: { ...defaultVocabulary(), wordJa: '猫', images: ['img-1'] },
+      content: {
+        ...createDefaultVocabulary(),
+        wordJa: '猫',
+        images: ['img-1'],
+      },
       updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
     await db.cards.put(target);

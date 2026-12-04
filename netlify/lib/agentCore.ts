@@ -5,7 +5,7 @@
  */
 import { Rating, State, type Grade } from 'ts-fsrs';
 import type { Card, ReviewModeId } from '../../src/domain/types';
-import { reviewModesForCard } from '../../src/domain/types';
+import { getReviewModesForCard } from '../../src/domain/types';
 import type { SchedulingRow } from '../../src/lib/db/schema';
 import { deserializeFsrs } from '../../src/lib/srs/schedule';
 
@@ -20,11 +20,11 @@ const TRANSLATION_MODE_FOR_KIND: Record<Card['kind'], ReviewModeId> = {
   grammar: 'grammar_type_construction',
 };
 
-export function translationModeForCard(card: Card): ReviewModeId {
+export function pickTranslationModeForCard(card: Card): ReviewModeId {
   return TRANSLATION_MODE_FOR_KIND[card.kind];
 }
 
-export function japaneseWordForCard(card: Card): string {
+export function getJapaneseWordForCard(card: Card): string {
   return card.kind === 'vocabulary'
     ? card.content.wordJa
     : card.content.construction;
@@ -67,8 +67,8 @@ export function isDueForTranslation(
   now: number,
 ): boolean {
   if (row.due > now) return false;
-  if (row.modeId !== translationModeForCard(card)) return false;
-  return reviewModesForCard(card).includes(row.modeId);
+  if (row.modeId !== pickTranslationModeForCard(card)) return false;
+  return getReviewModesForCard(card).includes(row.modeId);
 }
 
 const DAY_MS = 86_400_000;
@@ -81,7 +81,7 @@ const DAY_MS = 86_400_000;
  * lifetime lapse count means it's chronically shaky, and low stability means
  * it's about to be forgotten again regardless of lapse history.
  */
-export function schedulingPriorityWeight(
+export function computeSchedulingPriorityWeight(
   row: SchedulingRow,
   now: number,
 ): number {
@@ -95,7 +95,7 @@ export function schedulingPriorityWeight(
 }
 
 /** Weighted random pick, without replacement, biggest weights most likely but never guaranteed. */
-export function weightedSampleWithoutReplacement<T>(
+export function sampleWeightedWithoutReplacement<T>(
   items: readonly { item: T; weight: number }[],
   count: number,
   random: () => number = Math.random,
@@ -129,7 +129,7 @@ export function isAgentRating(value: unknown): value is AgentRating {
   );
 }
 
-export function ratingToGrade(rating: AgentRating): Grade {
+export function convertRatingToGrade(rating: AgentRating): Grade {
   switch (rating) {
     case 'easy':
       return Rating.Easy;

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cardIdentity,
+  getCardIdentity,
   isMarkedNotDuplicate,
   partitionDuplicateCards,
 } from './duplicates';
 import type { Card } from './types';
-import { defaultGrammar, defaultVocabulary } from '../services/cards';
+import {
+  createDefaultGrammar,
+  createDefaultVocabulary,
+} from '../services/cards';
 
 function vocab(id: string, deckId: string, overrides = {}): Card {
   return {
     id,
     deckId,
     kind: 'vocabulary',
-    content: { ...defaultVocabulary(), ...overrides },
+    content: { ...createDefaultVocabulary(), ...overrides },
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
@@ -22,7 +25,7 @@ function grammar(id: string, deckId: string, overrides = {}): Card {
     id,
     deckId,
     kind: 'grammar',
-    content: { ...defaultGrammar(), ...overrides },
+    content: { ...createDefaultGrammar(), ...overrides },
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
@@ -103,7 +106,7 @@ describe('partitionDuplicateCards', () => {
         readingParts: { 頻繁: 'ひんぱん' },
       });
       const other = vocab('b', 'deck-1', { wordJa: 'toString' });
-      expect(cardIdentity(weird)).toEqual({
+      expect(getCardIdentity(weird)).toEqual({
         headwords: ['toString'],
         readings: [],
       });
@@ -267,7 +270,7 @@ describe('partitionDuplicateCards', () => {
         constructionReading: 'たべたりのんだり',
         sentenceWithGap: 'パーティーで___した',
       });
-      expect(cardIdentity(tari)).toEqual({
+      expect(getCardIdentity(tari)).toEqual({
         headwords: ['食べたり、飲んだり'],
         readings: ['たべたりのんだり'],
       });

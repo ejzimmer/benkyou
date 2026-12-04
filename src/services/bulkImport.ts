@@ -4,7 +4,7 @@ import type { BulkImportPayload } from '../lib/import/types';
 import { pushLocalMediaToRemote } from '../lib/sync/mediaSync';
 import { getFirestoreDb } from '../lib/firebase';
 import { pushImportedDeckBatched } from '../lib/sync/firestoreSync';
-import { tombstoneId } from '../lib/sync/syncCompare';
+import { buildTombstoneId } from '../lib/sync/syncCompare';
 
 /** Coarse import progress for the UI. "reading" is emitted by the caller. */
 export type ImportProgress =
@@ -15,7 +15,7 @@ export type ImportProgress =
 
 export type ImportProgressFn = (progress: ImportProgress) => void;
 
-function mediaItemBytes(
+function decodeMediaItemBytes(
   item: BulkImportPayload['media'][number],
 ): Uint8Array<ArrayBuffer> {
   if (item.bytes) return new Uint8Array(item.bytes);
@@ -35,20 +35,20 @@ function mediaItemBytes(
  * place would let `runSync.collectEntityConflicts` skip these entities on
  * any other device the next time it pulls.
  */
-function tombstoneIdsToClear(payload: BulkImportPayload): string[] {
+function findTombstoneIdsToClear(payload: BulkImportPayload): string[] {
   const ids = new Set<string>();
-  ids.add(tombstoneId('deck', payload.deck.id));
+  ids.add(buildTombstoneId('deck', payload.deck.id));
   for (const card of payload.cards) {
-    ids.add(tombstoneId('card', card.id));
+    ids.add(buildTombstoneId('card', card.id));
     for (const imgId of card.content.images) {
-      ids.add(tombstoneId('media', imgId));
+      ids.add(buildTombstoneId('media', imgId));
     }
   }
   for (const row of payload.scheduling) {
-    ids.add(tombstoneId('scheduling', row.id));
+    ids.add(buildTombstoneId('scheduling', row.id));
   }
   for (const item of payload.media) {
-    ids.add(tombstoneId('media', item.id));
+    ids.add(buildTombstoneId('media', item.id));
   }
   return [...ids];
 }
@@ -59,7 +59,7 @@ export async function applyBulkImport(
   onProgress?: ImportProgressFn,
 ): Promise<void> {
   const report = onProgress ?? (() => {});
-  const tombstonesToClear = tombstoneIdsToClear(payload);
+  const tombstonesToClear = findTombstoneIdsToClear(payload);
 
   const savingTotal = payload.cards.length;
   report({ phase: 'saving', current: 0, total: savingTotal });
@@ -72,7 +72,7 @@ export async function applyBulkImport(
       }
       await db.decks.put(payload.deck);
       for (const item of payload.media) {
-        const bytes = mediaItemBytes(item);
+        const bytes = decodeMediaItemBytes(item);
         await db.media.put({
           id: item.id,
           blob: new Blob([bytes], { type: item.mimeType }),

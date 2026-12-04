@@ -46,7 +46,7 @@ vi.mock('../lib/firebase', () => {
 import { resetDatabase } from '../test/db';
 import { resetFakeBackend } from '../test/fakeFirebase';
 import { applyBulkImport, type ImportProgress } from './bulkImport';
-import { emptyFsrs, serializeFsrs } from '../lib/srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../lib/srs/schedule';
 import type { BulkImportPayload } from '../lib/import/types';
 
 const FAKE_USER = {
@@ -55,7 +55,7 @@ const FAKE_USER = {
 
 function deckWithMediaPayload(mediaCount: number): BulkImportPayload {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   const mediaIds = Array.from({ length: mediaCount }, (_, i) => `media-${i}`);
   return {
     deck: { id: 'deck-M', name: 'Media deck', updatedAt: now },

@@ -1,6 +1,6 @@
 import type { ReviewModeId } from '../../domain/types';
 import { db } from '../db/schema';
-import { newId } from '../db/id';
+import { createId } from '../db/id';
 
 /**
  * Logs a raw prompt→reveal timing sample for later threshold calibration
@@ -14,7 +14,7 @@ export async function recordTimingSample(
   correct: boolean,
 ): Promise<void> {
   await db.timingSamples.put({
-    id: newId(),
+    id: createId(),
     ts: Temporal.Now.instant().epochMilliseconds,
     modeId,
     responseMs,

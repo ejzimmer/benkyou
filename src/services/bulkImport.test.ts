@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDatabase } from '../test/db';
 import { applyBulkImport, type ImportProgress } from './bulkImport';
-import { emptyFsrs, serializeFsrs } from '../lib/srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../lib/srs/schedule';
 import type { BulkImportPayload } from '../lib/import/types';
 import type { Card } from '../domain/types';
 import { getFirestoreDb } from '../lib/firebase';
@@ -39,7 +39,7 @@ function vocabularyCard(id: string): Card {
 }
 
 function payload(cardIds: string[]): BulkImportPayload {
-  const fsrs = serializeFsrs(emptyFsrs());
+  const fsrs = serializeFsrs(createEmptyFsrsCard());
   return {
     deck: { id: 'deck', name: 'Deck', updatedAt: 1 },
     cards: cardIds.map(vocabularyCard),

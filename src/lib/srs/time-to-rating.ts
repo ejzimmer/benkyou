@@ -31,7 +31,7 @@ export const REVEAL_THRESHOLDS_SEC: Record<ReviewModeId, RevealThresholdsSec> =
  * mean the card was forgotten — Hard is the floor. Phase B: calibrate
  * thresholds from review logs per user/mode.
  */
-export function responseTimeToGrade(
+export function convertResponseTimeToGrade(
   modeId: ReviewModeId,
   promptToRevealMs: number | null,
   selfCorrect: boolean,

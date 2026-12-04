@@ -1,4 +1,4 @@
-import { FSRS_STATE_ORDER, fsrsStateLabel } from '../lib/sync/syncCompare';
+import { FSRS_STATE_ORDER, getFsrsStateLabel } from '../lib/sync/syncCompare';
 import './SrsStageDiagram.css';
 
 type Props = {
@@ -38,7 +38,7 @@ export function SrsStageDiagram({ state, className }: Props) {
         className ? `srs-stage-diagram ${className}` : 'srs-stage-diagram'
       }
       role="img"
-      aria-label={`復習ステージ: ${fsrsStateLabel(state)}`}
+      aria-label={`復習ステージ: ${getFsrsStateLabel(state)}`}
     >
       <svg
         viewBox={`0 0 ${width} 16`}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CARD_KIND_LABELS, type Card } from '../../domain/types';
-import { japaneseWordForCard } from '../../domain/duplicates';
+import { getJapaneseWordForCard } from '../../domain/duplicates';
 import { Switch } from '../../ui/Switch';
 import { useModalPanelRef } from '../../ui/useModalPanelRef';
 import './DuplicateCardsModal.css';
@@ -70,14 +70,14 @@ export function DuplicateCardsModal({
   // Only the rows the user has touched: a match with no entry is unanswered,
   // a dismissed candidate with no entry keeps its 違う.
   const [picked, setPicked] = useState<Record<string, DuplicateVerdict>>({});
-  const verdictFor = (card: Card, isDismissed: boolean) =>
+  const getVerdictFor = (card: Card, isDismissed: boolean) =>
     picked[card.id] ?? (isDismissed ? 'different' : null);
 
   const verdicts: Record<string, DuplicateVerdict | undefined> = {};
   for (const match of matches)
-    verdicts[match.id] = verdictFor(match, false) ?? undefined;
+    verdicts[match.id] = getVerdictFor(match, false) ?? undefined;
   for (const match of dismissed)
-    verdicts[match.id] = verdictFor(match, true) ?? undefined;
+    verdicts[match.id] = getVerdictFor(match, true) ?? undefined;
   const changes = duplicateChanges(matches, dismissed, verdicts);
   const hasChanges = changes.merge.length + changes.markNotDuplicate.length > 0;
 
@@ -106,7 +106,7 @@ export function DuplicateCardsModal({
         ) : (
           <ul className="card-list duplicate-card-list">
             {rows.map(({ card, isDismissed }) => {
-              const word = japaneseWordForCard(card);
+              const word = getJapaneseWordForCard(card);
               return (
                 <li key={card.id}>
                   <div className="duplicate-card-label">
@@ -125,7 +125,7 @@ export function DuplicateCardsModal({
                     legend={`${word}は同じカードですか？`}
                     name={`duplicate-${card.id}`}
                     tone="orange"
-                    value={verdictFor(card, isDismissed)}
+                    value={getVerdictFor(card, isDismissed)}
                     onChange={(verdict) =>
                       setPicked((prev) => ({ ...prev, [card.id]: verdict }))
                     }

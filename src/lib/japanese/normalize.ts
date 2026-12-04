@@ -75,7 +75,7 @@ const N_MERGE_TARGETS: Record<string, string> = {
 
 /** Indices of ん in `s` that would be swallowed into the next mora unless a
  * doubled "nn" is typed before it. */
-function mergeableNIndices(s: string): number[] {
+function findMergeableNIndices(s: string): number[] {
   const indices: number[] = [];
   for (let i = 0; i < s.length - 1; i++) {
     if (s[i] === 'ん' && N_MERGE_TARGETS[s[i + 1]]) indices.push(i);
@@ -105,7 +105,7 @@ function mergeNAt(s: string, indices: number[]): string {
  */
 export function isMissingDoubledN(typed: string, expected: string): boolean {
   if (!typed || typed === expected) return false;
-  const indices = mergeableNIndices(expected);
+  const indices = findMergeableNIndices(expected);
   if (indices.length === 0) return false;
   for (let mask = 1; mask < 1 << indices.length; mask++) {
     const subset = indices.filter((_, bit) => mask & (1 << bit));

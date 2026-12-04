@@ -4,7 +4,7 @@ import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
 import {
   commitJudgement,
-  endOfLocalDay,
+  getEndOfLocalDay,
   getDueQueue,
   prepareJudgement,
   randomizeDueQueue,
@@ -14,7 +14,11 @@ import {
 } from './review';
 import { loadSchedulingRow } from './cards';
 import { db, type SchedulingRow } from '../lib/db/schema';
-import { deserializeFsrs, emptyFsrs, serializeFsrs } from '../lib/srs/schedule';
+import {
+  deserializeFsrs,
+  createEmptyFsrsCard,
+  serializeFsrs,
+} from '../lib/srs/schedule';
 import type { Card, ReviewModeId } from '../domain/types';
 import {
   clearSessionEdits,
@@ -41,7 +45,7 @@ async function seedDueCard(
     id: `${id}:${modeId}`,
     cardId: id,
     modeId,
-    fsrs: serializeFsrs(emptyFsrs()),
+    fsrs: serializeFsrs(createEmptyFsrsCard()),
     due,
     updatedAt: 1,
   };
@@ -479,20 +483,20 @@ describe('review (IndexedDB)', () => {
   });
 });
 
-describe('endOfLocalDay', () => {
+describe('getEndOfLocalDay', () => {
   it('returns the final instant of the day in the local timezone', () => {
     const morning = Temporal.PlainDateTime.from(
       '2026-06-27T09:15:00',
     ).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds;
 
-    const eod = toLocalDateTime(endOfLocalDay(morning));
+    const eod = toLocalDateTime(getEndOfLocalDay(morning));
 
     expect(eod.toPlainDateTime().toString()).toBe('2026-06-27T23:59:59.999');
   });
 
   it('stays on the same local calendar day and never moves backwards', () => {
     const now = Temporal.Now.instant().epochMilliseconds;
-    const eod = endOfLocalDay(now);
+    const eod = getEndOfLocalDay(now);
     expect(eod).toBeGreaterThanOrEqual(now);
     expect(toLocalDateTime(eod).toPlainDate()).toEqual(
       toLocalDateTime(now).toPlainDate(),
@@ -511,7 +515,7 @@ describe('getDueQueue day window', () => {
     // should all be surfaced together regardless of the current time of day.
     await seedDueCard('morning', 'vocab_oral_en', startOfLocalDay(now));
     await seedDueCard('now', 'vocab_oral_en', now);
-    await seedDueCard('evening', 'vocab_oral_en', endOfLocalDay(now));
+    await seedDueCard('evening', 'vocab_oral_en', getEndOfLocalDay(now));
 
     const queue = await getDueQueue();
     const ids = new Set(queue.map((item) => item.card.id));
@@ -523,8 +527,8 @@ describe('getDueQueue day window', () => {
 
   it('excludes cards that only become due tomorrow', async () => {
     const now = Temporal.Now.instant().epochMilliseconds;
-    await seedDueCard('today', 'vocab_oral_en', endOfLocalDay(now));
-    await seedDueCard('tomorrow', 'vocab_oral_en', endOfLocalDay(now) + 1);
+    await seedDueCard('today', 'vocab_oral_en', getEndOfLocalDay(now));
+    await seedDueCard('tomorrow', 'vocab_oral_en', getEndOfLocalDay(now) + 1);
 
     const queue = await getDueQueue();
     const ids = new Set(queue.map((item) => item.card.id));

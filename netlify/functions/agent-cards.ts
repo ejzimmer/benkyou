@@ -3,12 +3,12 @@ import type { Card } from '../../src/domain/types';
 import type { SchedulingRow } from '../../src/lib/db/schema';
 import {
   isDueForTranslation,
-  schedulingPriorityWeight,
+  computeSchedulingPriorityWeight,
   toAgentCard,
-  weightedSampleWithoutReplacement,
+  sampleWeightedWithoutReplacement,
 } from '../lib/agentCore';
 import { getAdminFirestore, requireAgentUid } from '../lib/firebaseAdmin';
-import { isAuthorized, json } from '../lib/http';
+import { isAuthorized, createJsonResponse } from '../lib/http';
 
 const DEFAULT_COUNT = 10;
 const MAX_COUNT = 50;
@@ -21,10 +21,10 @@ function parseCount(raw: string | undefined): number {
 
 export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'GET') {
-    return json(405, { error: 'Method not allowed' });
+    return createJsonResponse(405, { error: 'Method not allowed' });
   }
   if (!isAuthorized(event.headers)) {
-    return json(401, { error: 'Unauthorized' });
+    return createJsonResponse(401, { error: 'Unauthorized' });
   }
 
   const count = parseCount(event.queryStringParameters?.count);
@@ -55,16 +55,16 @@ export const handler: Handler = async (event) => {
       if (!card || !isDueForTranslation(card, row, now)) continue;
       candidates.push({
         item: { card, row },
-        weight: schedulingPriorityWeight(row, now),
+        weight: computeSchedulingPriorityWeight(row, now),
       });
     }
 
-    const picked = weightedSampleWithoutReplacement(candidates, count);
+    const picked = sampleWeightedWithoutReplacement(candidates, count);
     const cards = picked.map(({ card, row }) => toAgentCard(card, row.due));
 
-    return json(200, { cards });
+    return createJsonResponse(200, { cards });
   } catch (err) {
-    return json(500, {
+    return createJsonResponse(500, {
       error: err instanceof Error ? err.message : 'Unknown error',
     });
   }

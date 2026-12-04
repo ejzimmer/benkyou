@@ -8,13 +8,13 @@ import {
   hasVocabularyImage,
   hasVocabularyPronunciation,
   isKanaOnly,
-  phraseReadingSegments,
+  getPhraseReadingSegments,
 } from '../domain/vocabularyContent';
 import {
-  constructionReadingSegments,
+  getConstructionReadingSegments,
   isSingleSided,
 } from '../domain/grammarContent';
-import { containsKanji, reviewModesForCard } from '../domain/types';
+import { containsKanji, getReviewModesForCard } from '../domain/types';
 import {
   countGaps,
   detectGapMarker,
@@ -22,10 +22,10 @@ import {
   splitGapAnswers,
 } from '../domain/grammarGaps';
 import { db, type SchedulingRow } from '../lib/db/schema';
-import { newId } from '../lib/db/id';
+import { createId } from '../lib/db/id';
 import {
   deserializeFsrs,
-  emptyFsrs,
+  createEmptyFsrsCard,
   isSuspendedDue,
   serializeFsrs,
 } from '../lib/srs/schedule';
@@ -123,12 +123,12 @@ export function normalizeGrammarContent(
   };
 }
 
-function schedulingId(cardId: string, modeId: string) {
+function buildSchedulingId(cardId: string, modeId: string) {
   return `${cardId}:${modeId}`;
 }
 
 export async function ensureSchedulingForCard(card: Card): Promise<void> {
-  const modes = new Set(reviewModesForCard(card));
+  const modes = new Set(getReviewModesForCard(card));
   const now = Temporal.Now.instant().epochMilliseconds;
   const existingRows = await db.scheduling
     .where('cardId')
@@ -140,14 +140,14 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
     } else if (r.isLeech) {
       // Editing the card is the user's intervention on a leech — clear the
       // flag so it doesn't keep showing the badge indefinitely.
-      await db.scheduling.put(clearedLeechRow(r, now));
+      await db.scheduling.put(clearLeechFromRow(r, now));
     }
   }
   for (const modeId of modes) {
-    const id = schedulingId(card.id, modeId);
+    const id = buildSchedulingId(card.id, modeId);
     const existing = await db.scheduling.get(id);
     if (!existing) {
-      const fsrsCard = emptyFsrs();
+      const fsrsCard = createEmptyFsrsCard();
       const row: SchedulingRow = {
         id,
         cardId: card.id,
@@ -331,7 +331,7 @@ export function mergeCardContent(target: Card, source: Card): Card {
     const sourceVocab =
       source.kind === 'vocabulary'
         ? source.content
-        : vocabularyFromGrammarContent(source.content);
+        : convertGrammarToVocabularyContent(source.content);
     return {
       ...target,
       notDuplicateOf,
@@ -341,7 +341,7 @@ export function mergeCardContent(target: Card, source: Card): Card {
   const sourceGrammar =
     source.kind === 'grammar'
       ? source.content
-      : grammarFromVocabularyContent(source.content);
+      : convertVocabularyToGrammarContent(source.content);
   return {
     ...target,
     notDuplicateOf,
@@ -444,7 +444,7 @@ export async function deleteCard(
   removeSessionEditedCardIds([cardId]);
 }
 
-export function defaultVocabulary(): VocabularyCardContent {
+export function createDefaultVocabulary(): VocabularyCardContent {
   return {
     wordJa: '',
     reading: '',
@@ -458,7 +458,7 @@ export function defaultVocabulary(): VocabularyCardContent {
   };
 }
 
-export function defaultGrammar(): GrammarCardContent {
+export function createDefaultGrammar(): GrammarCardContent {
   return {
     sentenceWithGap: '',
     gapMarker: '___',
@@ -475,17 +475,17 @@ export function defaultGrammar(): GrammarCardContent {
 }
 
 /** {结论: けつろん, 至る: いたる} segments -> a readingParts-shaped map. */
-function segmentsToReadingParts(
-  segments: ReturnType<typeof constructionReadingSegments>,
+function convertSegmentsToReadingParts(
+  segments: ReturnType<typeof getConstructionReadingSegments>,
 ): Record<string, string> {
   if (!segments) return {};
   return Object.fromEntries(segments.map((s) => [s.text, s.reading ?? '']));
 }
 
-export function vocabularyFromGrammarContent(
+export function convertGrammarToVocabularyContent(
   content: GrammarCardContent,
 ): VocabularyCardContent {
-  const segments = constructionReadingSegments(content);
+  const segments = getConstructionReadingSegments(content);
   // A reading only makes sense for a construction with kanji — matches
   // validateVocabulary's rule for the resulting card's `reading` field.
   const reading = containsKanji(content.construction)
@@ -495,7 +495,7 @@ export function vocabularyFromGrammarContent(
     wordJa: content.construction,
     reading,
     readingParts: segments
-      ? segmentsToReadingParts(segments)
+      ? convertSegmentsToReadingParts(segments)
       : { ...(content.constructionReadingParts ?? {}) },
     readings: { ...content.readings },
     definitionsEn: [content.translationEn],
@@ -506,7 +506,7 @@ export function vocabularyFromGrammarContent(
   };
 }
 
-export function grammarFromVocabularyContent(
+export function convertVocabularyToGrammarContent(
   content: VocabularyCardContent,
 ): GrammarCardContent {
   const gapMarker = '___';
@@ -516,7 +516,7 @@ export function grammarFromVocabularyContent(
       ? exampleSentence.replace(content.wordJa, gapMarker)
       : exampleSentence;
 
-  const segments = phraseReadingSegments(content);
+  const segments = getPhraseReadingSegments(content);
 
   return {
     sentenceWithGap,
@@ -524,7 +524,7 @@ export function grammarFromVocabularyContent(
     construction: content.wordJa,
     constructionReading: content.reading,
     constructionReadingParts: segments
-      ? segmentsToReadingParts(segments)
+      ? convertSegmentsToReadingParts(segments)
       : { ...(content.readingParts ?? {}) },
     translationEn: content.definitionsEn.filter((s) => s.trim()).join('; '),
     readings: { ...(content.readings ?? {}) },
@@ -587,7 +587,7 @@ export async function createVocabularyCard(
   if (err) throw new Error(err.message);
   const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
-    id: newId(),
+    id: createId(),
     deckId,
     kind: 'vocabulary',
     content,
@@ -606,7 +606,7 @@ export async function createGrammarCard(
   if (err) throw new Error(err.message);
   const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
-    id: newId(),
+    id: createId(),
     deckId,
     kind: 'grammar',
     content: normalized,
@@ -620,7 +620,7 @@ export async function loadSchedulingRow(
   cardId: string,
   modeId: string,
 ): Promise<SchedulingRow | undefined> {
-  return db.scheduling.get(schedulingId(cardId, modeId));
+  return db.scheduling.get(buildSchedulingId(cardId, modeId));
 }
 
 export async function updateSchedulingRow(row: SchedulingRow): Promise<void> {
@@ -662,7 +662,7 @@ export async function markLeech(cardId: string, modeId: string): Promise<void> {
 /** A leeched row with its flag cleared by hand. Lapses start over too, like
  *  the automatic clear in `commitJudgement` — otherwise the row could never
  *  cross `LEECH_LAPSE_THRESHOLD` again and be offered up as a leech. */
-function clearedLeechRow(row: SchedulingRow, now: number): SchedulingRow {
+function clearLeechFromRow(row: SchedulingRow, now: number): SchedulingRow {
   return {
     ...row,
     isLeech: false,
@@ -689,13 +689,13 @@ export async function clearLeech(
   let cleared = false;
   for (const row of rows) {
     if (!row.isLeech) continue;
-    await updateSchedulingRow(clearedLeechRow(row, now));
+    await updateSchedulingRow(clearLeechFromRow(row, now));
     cleared = true;
   }
   if (cleared) markCardEdited(cardId);
 }
 
 /** Deserialize FSRS card from scheduling row */
-export function fsrsFromRow(row: SchedulingRow) {
+export function parseFsrsFromRow(row: SchedulingRow) {
   return deserializeFsrs(row.fsrs);
 }

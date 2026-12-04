@@ -2,22 +2,22 @@ import type { Firestore } from 'firebase/firestore';
 import type { FirebaseStorage } from 'firebase/storage';
 import type { Card, Deck } from '../../domain/types';
 import { db, type MediaRow, type SchedulingRow } from '../db/schema';
-import { japaneseWordForCard } from '../../domain/duplicates';
+import { getJapaneseWordForCard } from '../../domain/duplicates';
 import {
   cardChanged,
-  cardDiffRows,
-  cardSummary,
+  buildCardDiffRows,
+  summarizeCard,
   deckChanged,
-  deckSummary,
+  summarizeDeck,
   mediaChanged,
-  mediaSummary,
+  summarizeMedia,
   preferNonEmptyCard,
   resolveEntityMerge,
   schedulingChanged,
-  schedulingDiffRows,
-  schedulingSummary,
+  buildSchedulingDiffRows,
+  summarizeScheduling,
   summariesLookIdentical,
-  mediaBlobDigest,
+  digestMediaBlob,
 } from './syncCompare';
 import {
   fetchRemoteSnapshot,
@@ -30,14 +30,14 @@ import {
   downloadMediaBlob,
   ensureMediaDigest,
   hydrateReferencedMedia,
-  mediaPreviewUrl,
+  getMediaPreviewUrl,
   uploadMediaBlob,
 } from './mediaSync';
 import { purgeTombstonedMediaStorage } from './purgeMediaStorage';
 import { runWithConcurrency } from './runWithConcurrency';
 import { mergeTombstone } from './tombstoneMerge';
 import { pruneOrphanMediaTombstones, recordTombstone } from './tombstones';
-import { tombstoneId } from './syncCompare';
+import { buildTombstoneId } from './syncCompare';
 import {
   LAST_FULL_SYNC_AT_KEY,
   LAST_SYNCED_AT_KEY,
@@ -67,7 +67,7 @@ import { yieldPeriodically } from '../yieldToMain';
  *    — any match here would be the one-line summary (mime type + a
  *    timestamp) coincidentally matching text while the bytes still differ.
  */
-export function nothingToCompare(conflict: SyncConflict): boolean {
+export function hasNothingToCompare(conflict: SyncConflict): boolean {
   if (conflict.entityType === 'card' || conflict.entityType === 'scheduling') {
     return conflict.diffRows.length === 0;
   }
@@ -89,7 +89,7 @@ async function resolveConflictChoice(
       return preferred;
     }
   }
-  if (nothingToCompare(conflict)) {
+  if (hasNothingToCompare(conflict)) {
     syncLog('auto-resolved conflict (nothing to compare)', {
       entityType: conflict.entityType,
       entityId: conflict.entityId,
@@ -136,7 +136,7 @@ function vanishedFromRemote(
   return lastSyncedAt != null && local.updatedAt <= lastSyncedAt;
 }
 
-function remoteEntityUpdatedAt(
+function getRemoteEntityUpdatedAt(
   remote: RemoteSnapshot,
   t: Tombstone,
 ): number | undefined {
@@ -172,7 +172,7 @@ async function applyRemoteTombstones(
         // snapshot (e.g. user deleted then re-imported on another device).
         // Drop the tombstone locally so collectEntityConflicts can write
         // the resurrected entity; the next push removes it from Firestore.
-        const remoteUpdatedAt = remoteEntityUpdatedAt(remote, t);
+        const remoteUpdatedAt = getRemoteEntityUpdatedAt(remote, t);
         if (remoteUpdatedAt != null && remoteUpdatedAt > t.deletedAt) {
           syncLog('dropping stale tombstone (newer entity exists)', {
             tombstoneId: t.id,
@@ -289,7 +289,7 @@ async function collectEntityConflicts(
   for (let i = 0; i < localDecks.length; i++) {
     await yieldPeriodically(i);
     const local = localDecks[i];
-    if (tombstoneIds.has(tombstoneId('deck', local.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('deck', local.id))) continue;
     const remoteDeck = remote.decks.get(local.id);
     if (!remoteDeck) {
       if (vanishedFromRemote(local, lastSyncedAt)) {
@@ -319,8 +319,8 @@ async function collectEntityConflicts(
           entityId: local.id,
           localUpdatedAt: local.updatedAt,
           remoteUpdatedAt: remoteDeck.updatedAt,
-          localSummary: deckSummary(local),
-          remoteSummary: deckSummary(remoteDeck),
+          localSummary: summarizeDeck(local),
+          remoteSummary: summarizeDeck(remoteDeck),
           local,
           remote: remoteDeck,
         },
@@ -334,7 +334,7 @@ async function collectEntityConflicts(
     // would be a no-op that still fires live-query subscribers.
     if (winner === local) continue;
     await putIfNotStale(
-      tombstoneId('deck', local.id),
+      buildTombstoneId('deck', local.id),
       () => db.decks.get(local.id),
       local,
       deckChanged,
@@ -346,12 +346,15 @@ async function collectEntityConflicts(
   for (let i = 0; i < remoteDecksArr.length; i++) {
     await yieldPeriodically(i);
     const remoteDeck = remoteDecksArr[i];
-    if (tombstoneIds.has(tombstoneId('deck', remoteDeck.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('deck', remoteDeck.id))) continue;
     if (localDeckIds.has(remoteDeck.id)) continue;
-    await putIfNotTombstoned(tombstoneId('deck', remoteDeck.id), async () => {
-      if (await db.decks.get(remoteDeck.id)) return;
-      await db.decks.put(remoteDeck);
-    });
+    await putIfNotTombstoned(
+      buildTombstoneId('deck', remoteDeck.id),
+      async () => {
+        if (await db.decks.get(remoteDeck.id)) return;
+        await db.decks.put(remoteDeck);
+      },
+    );
   }
   onTableMerged();
 
@@ -359,15 +362,15 @@ async function collectEntityConflicts(
   // table — checking both sides, since a card one device dismissed against
   // may not exist on the other.
   const localCardsById = new Map(localCards.map((card) => [card.id, card]));
-  const cardLabel = (cardId: string): string | undefined => {
+  const formatCardLabel = (cardId: string): string | undefined => {
     const card = localCardsById.get(cardId) ?? remote.cards.get(cardId);
-    return card && japaneseWordForCard(card);
+    return card && getJapaneseWordForCard(card);
   };
 
   for (let i = 0; i < localCards.length; i++) {
     await yieldPeriodically(i);
     const local = localCards[i];
-    if (tombstoneIds.has(tombstoneId('card', local.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('card', local.id))) continue;
     const remoteCard = remote.cards.get(local.id);
     if (!remoteCard) {
       if (vanishedFromRemote(local, lastSyncedAt)) {
@@ -394,10 +397,10 @@ async function collectEntityConflicts(
           entityId: local.id,
           localUpdatedAt: local.updatedAt,
           remoteUpdatedAt: remoteCard.updatedAt,
-          localSummary: cardSummary(local),
-          remoteSummary: cardSummary(remoteCard),
-          contextLabel: cardSummary(local),
-          diffRows: cardDiffRows(local, remoteCard, cardLabel),
+          localSummary: summarizeCard(local),
+          remoteSummary: summarizeCard(remoteCard),
+          contextLabel: summarizeCard(local),
+          diffRows: buildCardDiffRows(local, remoteCard, formatCardLabel),
           local,
           remote: remoteCard,
         },
@@ -412,7 +415,7 @@ async function collectEntityConflicts(
     // card-edit form), potentially clobbering an in-progress edit.
     if (winner === local) continue;
     await putIfNotStale(
-      tombstoneId('card', local.id),
+      buildTombstoneId('card', local.id),
       () => db.cards.get(local.id),
       local,
       cardChanged,
@@ -424,19 +427,22 @@ async function collectEntityConflicts(
   for (let i = 0; i < remoteCardsArr.length; i++) {
     await yieldPeriodically(i);
     const remoteCard = remoteCardsArr[i];
-    if (tombstoneIds.has(tombstoneId('card', remoteCard.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('card', remoteCard.id))) continue;
     if (localCardIds.has(remoteCard.id)) continue;
-    await putIfNotTombstoned(tombstoneId('card', remoteCard.id), async () => {
-      if (await db.cards.get(remoteCard.id)) return;
-      await db.cards.put(remoteCard);
-    });
+    await putIfNotTombstoned(
+      buildTombstoneId('card', remoteCard.id),
+      async () => {
+        if (await db.cards.get(remoteCard.id)) return;
+        await db.cards.put(remoteCard);
+      },
+    );
   }
   onTableMerged();
 
   for (let i = 0; i < localSched.length; i++) {
     await yieldPeriodically(i);
     const local = localSched[i];
-    if (tombstoneIds.has(tombstoneId('scheduling', local.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('scheduling', local.id))) continue;
     const remoteRow = remote.scheduling.get(local.id);
     if (!remoteRow) {
       if (vanishedFromRemote(local, lastSyncedAt)) {
@@ -468,10 +474,10 @@ async function collectEntityConflicts(
           entityId: local.id,
           localUpdatedAt: local.updatedAt,
           remoteUpdatedAt: remoteRow.updatedAt,
-          localSummary: schedulingSummary(local),
-          remoteSummary: schedulingSummary(remoteRow),
-          contextLabel: card ? cardSummary(card) : undefined,
-          diffRows: schedulingDiffRows(local, remoteRow),
+          localSummary: summarizeScheduling(local),
+          remoteSummary: summarizeScheduling(remoteRow),
+          contextLabel: card ? summarizeCard(card) : undefined,
+          diffRows: buildSchedulingDiffRows(local, remoteRow),
           local,
           remote: remoteRow,
         },
@@ -486,7 +492,7 @@ async function collectEntityConflicts(
     // review session queue), potentially re-adding a just-answered card.
     if (winner === local) continue;
     await putIfNotStale(
-      tombstoneId('scheduling', local.id),
+      buildTombstoneId('scheduling', local.id),
       () => db.scheduling.get(local.id),
       local,
       schedulingChanged,
@@ -498,10 +504,11 @@ async function collectEntityConflicts(
   for (let i = 0; i < remoteSchedArr.length; i++) {
     await yieldPeriodically(i);
     const remoteRow = remoteSchedArr[i];
-    if (tombstoneIds.has(tombstoneId('scheduling', remoteRow.id))) continue;
+    if (tombstoneIds.has(buildTombstoneId('scheduling', remoteRow.id)))
+      continue;
     if (localSchedIds.has(remoteRow.id)) continue;
     await putIfNotTombstoned(
-      tombstoneId('scheduling', remoteRow.id),
+      buildTombstoneId('scheduling', remoteRow.id),
       async () => {
         if (await db.scheduling.get(remoteRow.id)) return;
         await db.scheduling.put(remoteRow);
@@ -549,7 +556,7 @@ async function syncOneMediaItem(
     // Remote metadata predates hash tracking — hash it once now so future
     // syncs can compare without downloading again.
     const remoteDigest =
-      remoteMeta.digest ?? (await mediaBlobDigest(remoteRow.blob));
+      remoteMeta.digest ?? (await digestMediaBlob(remoteRow.blob));
     remoteRow = { ...remoteRow, digest: remoteDigest };
 
     const pick = resolveEntityMerge(
@@ -560,8 +567,8 @@ async function syncOneMediaItem(
     );
     if (pick === 'conflict') {
       syncLog('merge conflict', { entityType: 'media', entityId: mediaId });
-      const localUrl = mediaPreviewUrl(localWithDigest);
-      const remoteUrl = mediaPreviewUrl(remoteRow);
+      const localUrl = getMediaPreviewUrl(localWithDigest);
+      const remoteUrl = getMediaPreviewUrl(remoteRow);
       try {
         const choice = await resolveConflictChoice(
           {
@@ -570,8 +577,8 @@ async function syncOneMediaItem(
             entityId: mediaId,
             localUpdatedAt: local.updatedAt,
             remoteUpdatedAt: remoteMeta.updatedAt,
-            localSummary: mediaSummary(localWithDigest),
-            remoteSummary: mediaSummary(remoteMeta),
+            localSummary: summarizeMedia(localWithDigest),
+            remoteSummary: summarizeMedia(remoteMeta),
             local: localWithDigest,
             remote: remoteRow,
             localPreviewUrl: localUrl,
@@ -604,7 +611,7 @@ async function syncOneMediaItem(
     try {
       const remoteRow = await downloadMediaBlob(storage, uid, remoteMeta);
       const digest =
-        remoteMeta.digest ?? (await mediaBlobDigest(remoteRow.blob));
+        remoteMeta.digest ?? (await digestMediaBlob(remoteRow.blob));
       await db.media.put({ ...remoteRow, digest });
     } catch {
       /* missing storage object */

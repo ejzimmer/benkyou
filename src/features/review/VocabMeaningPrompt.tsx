@@ -1,8 +1,8 @@
 import { PromptExtrasToggle } from './PromptExtrasToggle';
 import { PromptExtrasContent } from './PromptExtrasContent';
 import { RubySentence, RubyWord } from '../../ui/KanjiRuby';
-import { vocabExampleReadings } from './reviewFlowHelpers';
-import { wordJaReading } from '../../domain/vocabularyContent';
+import { getVocabExampleReadings } from './reviewFlowHelpers';
+import { getWordJaReading } from '../../domain/vocabularyContent';
 import { furiganaSegments } from '../../domain/readingsMap';
 import type { PromptModeProps } from './PromptModeProps';
 
@@ -20,11 +20,11 @@ export function VocabMeaningPrompt({
 }: PromptModeProps<'vocabulary'>) {
   if (column === 'answer') return null;
   const examples = card.content.exampleSentences.filter((s) => s.trim());
-  const exampleReadings = vocabExampleReadings(card.content);
-  // `wordJaReading`, not the raw `reading` field: a phrase word keeps its
+  const exampleReadings = getVocabExampleReadings(card.content);
+  // `getWordJaReading`, not the raw `reading` field: a phrase word keeps its
   // whole-word reading in `readingParts`, and that reading outranks a
   // partial map just the same.
-  const wordReading = wordJaReading(card.content);
+  const wordReading = getWordJaReading(card.content);
   const wordSegments = furiganaSegments(
     card.content.wordJa,
     card.content.readings,

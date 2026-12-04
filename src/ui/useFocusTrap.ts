@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function focusableElements(container: HTMLElement): HTMLElement[] {
+function findFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
   );
@@ -26,13 +26,13 @@ export function useFocusTrap<T extends HTMLElement>() {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
 
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
-    const first = focusableElements(el)[0];
+    const first = findFocusableElements(el)[0];
     (first ?? el).focus();
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Tab' || !el) return;
 
-      const focusables = focusableElements(el);
+      const focusables = findFocusableElements(el);
       if (focusables.length === 0) {
         e.preventDefault();
         el.focus();

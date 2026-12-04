@@ -4,7 +4,7 @@ import type { Card } from './types';
  *  grammar sentence), the answer (meanings, or the grammar construction and its
  *  accepted alternatives), the hiragana readings, example sentences and the
  *  English translation. */
-function searchableText(card: Card): string[] {
+function buildSearchableText(card: Card): string[] {
   if (card.kind === 'vocabulary') {
     const v = card.content;
     return [
@@ -34,5 +34,7 @@ function searchableText(card: Card): string[] {
 export function cardMatchesQuery(card: Card, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return searchableText(card).some((text) => text.toLowerCase().includes(q));
+  return buildSearchableText(card).some((text) =>
+    text.toLowerCase().includes(q),
+  );
 }

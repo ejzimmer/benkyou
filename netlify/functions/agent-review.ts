@@ -9,37 +9,37 @@ import {
 import { stripUndefinedDeep } from '../../src/lib/sync/firestoreData';
 import {
   isAgentRating,
-  japaneseWordForCard,
-  ratingToGrade,
-  translationModeForCard,
+  getJapaneseWordForCard,
+  convertRatingToGrade,
+  pickTranslationModeForCard,
   AGENT_RATINGS,
 } from '../lib/agentCore';
 import { getAdminFirestore, requireAgentUid } from '../lib/firebaseAdmin';
-import { isAuthorized, json } from '../lib/http';
+import { isAuthorized, createJsonResponse } from '../lib/http';
 
 export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') {
-    return json(405, { error: 'Method not allowed' });
+    return createJsonResponse(405, { error: 'Method not allowed' });
   }
   if (!isAuthorized(event.headers)) {
-    return json(401, { error: 'Unauthorized' });
+    return createJsonResponse(401, { error: 'Unauthorized' });
   }
 
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(event.body ?? '{}') as Record<string, unknown>;
   } catch {
-    return json(400, { error: 'Invalid JSON body' });
+    return createJsonResponse(400, { error: 'Invalid JSON body' });
   }
 
   const { id, word, rating } = body;
   if (!isAgentRating(rating)) {
-    return json(400, {
+    return createJsonResponse(400, {
       error: `rating must be one of: ${AGENT_RATINGS.join(', ')}`,
     });
   }
   if (typeof id !== 'string' && typeof word !== 'string') {
-    return json(400, { error: 'Provide either id or word' });
+    return createJsonResponse(400, { error: 'Provide either id or word' });
   }
 
   try {
@@ -73,20 +73,20 @@ export const handler: Handler = async (event) => {
       if (doc) card = { ...(doc.data() as Card), id: doc.id };
     }
     if (!card) {
-      return json(404, { error: 'No matching card found' });
+      return createJsonResponse(404, { error: 'No matching card found' });
     }
 
-    const modeId = translationModeForCard(card);
+    const modeId = pickTranslationModeForCard(card);
     const schedRef = schedulingCol.doc(`${card.id}:${modeId}`);
     const schedSnap = await schedRef.get();
     if (!schedSnap.exists) {
-      return json(404, {
+      return createJsonResponse(404, {
         error: "No scheduling row for this card's translation mode",
       });
     }
     const row = { ...(schedSnap.data() as SchedulingRow), id: schedSnap.id };
 
-    const grade = ratingToGrade(rating);
+    const grade = convertRatingToGrade(rating);
     const nextFsrs = applyGrade(
       deserializeFsrs(row.fsrs),
       Temporal.Now.instant(),
@@ -100,16 +100,16 @@ export const handler: Handler = async (event) => {
     };
     await schedRef.set(stripUndefinedDeep(updated));
 
-    return json(200, {
+    return createJsonResponse(200, {
       id: card.id,
       kind: card.kind,
-      japaneseWord: japaneseWordForCard(card),
+      japaneseWord: getJapaneseWordForCard(card),
       modeId,
       rating,
       nextDue: updated.due,
     });
   } catch (err) {
-    return json(500, {
+    return createJsonResponse(500, {
       error: err instanceof Error ? err.message : 'Unknown error',
     });
   }

@@ -1,6 +1,9 @@
 import type { HandlerResponse } from '@netlify/functions';
 
-export function json(statusCode: number, body: unknown): HandlerResponse {
+export function createJsonResponse(
+  statusCode: number,
+  body: unknown,
+): HandlerResponse {
   return {
     statusCode,
     headers: { 'content-type': 'application/json' },

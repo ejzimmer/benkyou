@@ -7,7 +7,7 @@ import { SyncProvider } from '../../lib/sync/SyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
-import { defaultVocabulary } from '../../services/cards';
+import { createDefaultVocabulary } from '../../services/cards';
 
 vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -46,7 +46,7 @@ describe('CardEditPage removing an image', () => {
       deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
-        ...defaultVocabulary(),
+        ...createDefaultVocabulary(),
         wordJa: '猫',
         definitionsEn: ['cat'],
         images: ['media-1'],
@@ -103,7 +103,7 @@ describe('CardEditPage removing an image', () => {
         deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
-          ...defaultVocabulary(),
+          ...createDefaultVocabulary(),
           wordJa: '犬',
           definitionsEn: ['dog'],
           images: ['media-1'],

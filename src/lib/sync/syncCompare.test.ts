@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Deck } from '../../domain/types';
 import type { SchedulingRow } from '../db/schema';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import {
   cardChanged,
-  cardDiffRows,
+  buildCardDiffRows,
   preferNonEmptyCard,
   schedulingChanged,
   resolveByTimestamp,
@@ -130,7 +130,7 @@ describe('preferNonEmptyCard', () => {
   });
 });
 
-describe('cardDiffRows and not-a-duplicate verdicts', () => {
+describe('buildCardDiffRows and not-a-duplicate verdicts', () => {
   function card(id: string, wordJa: string, notDuplicateOf?: string[]): Card {
     return {
       id,
@@ -151,7 +151,7 @@ describe('cardDiffRows and not-a-duplicate verdicts', () => {
   const cardLabel = (id: string) => labels[id];
 
   it('names the dismissed cards so two sides can be told apart', () => {
-    const rows = cardDiffRows(
+    const rows = buildCardDiffRows(
       card('c-1', '猫', ['c-2']),
       card('c-1', '猫', ['c-3']),
       cardLabel,
@@ -170,7 +170,7 @@ describe('cardDiffRows and not-a-duplicate verdicts', () => {
   });
 
   it('falls back to a count for ids it cannot resolve', () => {
-    const rows = cardDiffRows(
+    const rows = buildCardDiffRows(
       card('c-1', '猫', ['c-2', 'c-9']),
       card('c-1', '猫', []),
       cardLabel,
@@ -188,7 +188,7 @@ describe('cardDiffRows and not-a-duplicate verdicts', () => {
 
   it('adds no row when both sides carry the same verdicts in any order', () => {
     expect(
-      cardDiffRows(
+      buildCardDiffRows(
         card('c-1', '猫', ['c-2', 'c-3']),
         card('c-1', '猫', ['c-3', 'c-2']),
         cardLabel,
@@ -202,7 +202,7 @@ describe('schedulingChanged', () => {
     id: 'c-1:vocab_type_reading',
     cardId: 'c-1',
     modeId: 'vocab_type_reading',
-    fsrs: serializeFsrs(emptyFsrs()),
+    fsrs: serializeFsrs(createEmptyFsrsCard()),
     due: 0,
     updatedAt: 1,
   };

@@ -19,7 +19,7 @@ import type {
   StepProgressListener,
   Tombstone,
 } from './syncTypes';
-import { stableCompareJson, stripUndefinedDeep } from './firestoreData';
+import { compareJsonStably, stripUndefinedDeep } from './firestoreData';
 import { syncLog, syncLogTimed } from './syncLog';
 import {
   cardChanged,
@@ -32,22 +32,22 @@ import { yieldPeriodically } from '../yieldToMain';
 const BATCH_SIZE = 400;
 
 /** Firestore doc id is canonical; body `id` may be missing or stale after manual edits. */
-function withDocId<T extends { id?: string }>(
+function addDocId<T extends { id?: string }>(
   docId: string,
   data: T,
 ): T & { id: string } {
   return { ...data, id: docId };
 }
 
-const decksCol = (fs: Firestore, uid: string) =>
+const getDecksCollection = (fs: Firestore, uid: string) =>
   collection(fs, 'users', uid, 'decks');
-const cardsCol = (fs: Firestore, uid: string) =>
+const getCardsCollection = (fs: Firestore, uid: string) =>
   collection(fs, 'users', uid, 'cards');
-const schedCol = (fs: Firestore, uid: string) =>
+const getSchedulingCollection = (fs: Firestore, uid: string) =>
   collection(fs, 'users', uid, 'scheduling');
-const tombstonesCol = (fs: Firestore, uid: string) =>
+const getTombstonesCollection = (fs: Firestore, uid: string) =>
   collection(fs, 'users', uid, 'tombstones');
-const mediaMetaCol = (fs: Firestore, uid: string) =>
+const getMediaMetaCollection = (fs: Firestore, uid: string) =>
   collection(fs, 'users', uid, 'media');
 
 export type RemoteSnapshot = {
@@ -81,46 +81,52 @@ export async function fetchRemoteSnapshot(
   }
   const [snapDecks, snapCards, snapSched, snapTombs, snapMedia] =
     await Promise.all([
-      fetchCollection('decks', () => getDocs(decksCol(fs, uid))),
-      fetchCollection('cards', () => getDocs(cardsCol(fs, uid))),
-      fetchCollection('scheduling', () => getDocs(schedCol(fs, uid))),
-      fetchCollection('tombstones', () => getDocs(tombstonesCol(fs, uid))),
-      fetchCollection('media meta', () => getDocs(mediaMetaCol(fs, uid))),
+      fetchCollection('decks', () => getDocs(getDecksCollection(fs, uid))),
+      fetchCollection('cards', () => getDocs(getCardsCollection(fs, uid))),
+      fetchCollection('scheduling', () =>
+        getDocs(getSchedulingCollection(fs, uid)),
+      ),
+      fetchCollection('tombstones', () =>
+        getDocs(getTombstonesCollection(fs, uid)),
+      ),
+      fetchCollection('media meta', () =>
+        getDocs(getMediaMetaCollection(fs, uid)),
+      ),
     ]);
 
   const decks = new Map<string, Deck>();
   for (let i = 0; i < snapDecks.docs.length; i++) {
     await yieldPeriodically(i);
     const d = snapDecks.docs[i];
-    decks.set(d.id, withDocId(d.id, d.data() as Deck));
+    decks.set(d.id, addDocId(d.id, d.data() as Deck));
   }
 
   const cards = new Map<string, Card>();
   for (let i = 0; i < snapCards.docs.length; i++) {
     await yieldPeriodically(i);
     const d = snapCards.docs[i];
-    cards.set(d.id, withDocId(d.id, d.data() as Card));
+    cards.set(d.id, addDocId(d.id, d.data() as Card));
   }
 
   const scheduling = new Map<string, SchedulingRow>();
   for (let i = 0; i < snapSched.docs.length; i++) {
     await yieldPeriodically(i);
     const d = snapSched.docs[i];
-    scheduling.set(d.id, withDocId(d.id, d.data() as SchedulingRow));
+    scheduling.set(d.id, addDocId(d.id, d.data() as SchedulingRow));
   }
 
   const tombstones = new Map<string, Tombstone>();
   for (let i = 0; i < snapTombs.docs.length; i++) {
     await yieldPeriodically(i);
     const d = snapTombs.docs[i];
-    tombstones.set(d.id, withDocId(d.id, d.data() as Tombstone));
+    tombstones.set(d.id, addDocId(d.id, d.data() as Tombstone));
   }
 
   const mediaMeta = new Map<string, RemoteMediaMeta>();
   for (let i = 0; i < snapMedia.docs.length; i++) {
     await yieldPeriodically(i);
     const d = snapMedia.docs[i];
-    mediaMeta.set(d.id, withDocId(d.id, d.data() as RemoteMediaMeta));
+    mediaMeta.set(d.id, addDocId(d.id, d.data() as RemoteMediaMeta));
   }
 
   const summary = {
@@ -153,11 +159,11 @@ export async function hasAnyRemoteChangesSince(
   sinceMs: number,
 ): Promise<boolean> {
   const checks: Array<[string, ReturnType<typeof collection>, string]> = [
-    ['decks', decksCol(fs, uid), 'updatedAt'],
-    ['cards', cardsCol(fs, uid), 'updatedAt'],
-    ['scheduling', schedCol(fs, uid), 'updatedAt'],
-    ['tombstones', tombstonesCol(fs, uid), 'deletedAt'],
-    ['media meta', mediaMetaCol(fs, uid), 'updatedAt'],
+    ['decks', getDecksCollection(fs, uid), 'updatedAt'],
+    ['cards', getCardsCollection(fs, uid), 'updatedAt'],
+    ['scheduling', getSchedulingCollection(fs, uid), 'updatedAt'],
+    ['tombstones', getTombstonesCollection(fs, uid), 'deletedAt'],
+    ['media meta', getMediaMetaCollection(fs, uid), 'updatedAt'],
   ];
   const results = await Promise.all(
     checks.map(([label, col, field]) =>
@@ -208,10 +214,14 @@ export async function hasEntityCountMismatch(
   const checks: Array<
     [string, ReturnType<typeof collection>, () => Promise<number>]
   > = [
-    ['decks', decksCol(fs, uid), () => db.decks.count()],
-    ['cards', cardsCol(fs, uid), () => db.cards.count()],
-    ['scheduling', schedCol(fs, uid), () => db.scheduling.count()],
-    ['media meta', mediaMetaCol(fs, uid), () => db.media.count()],
+    ['decks', getDecksCollection(fs, uid), () => db.decks.count()],
+    ['cards', getCardsCollection(fs, uid), () => db.cards.count()],
+    [
+      'scheduling',
+      getSchedulingCollection(fs, uid),
+      () => db.scheduling.count(),
+    ],
+    ['media meta', getMediaMetaCollection(fs, uid), () => db.media.count()],
   ];
   const results = await Promise.all(
     checks.map(([label, col, localCount]) =>
@@ -291,26 +301,26 @@ export async function pushImportedDeckBatched(
   onProgress?: (done: number, total: number) => void,
 ): Promise<void> {
   const ops: BatchWriteOp[] = [
-    { kind: 'set', ref: doc(decksCol(fs, uid), deck.id), data: deck },
+    { kind: 'set', ref: doc(getDecksCollection(fs, uid), deck.id), data: deck },
     ...cards.map((c) => ({
       kind: 'set' as const,
-      ref: doc(cardsCol(fs, uid), c.id),
+      ref: doc(getCardsCollection(fs, uid), c.id),
       data: c as Record<string, unknown>,
     })),
     ...scheduling.map((s) => ({
       kind: 'set' as const,
-      ref: doc(schedCol(fs, uid), s.id),
+      ref: doc(getSchedulingCollection(fs, uid), s.id),
       data: s,
     })),
     ...tombstoneIdsToClear.map((id) => ({
       kind: 'delete' as const,
-      ref: doc(tombstonesCol(fs, uid), id),
+      ref: doc(getTombstonesCollection(fs, uid), id),
     })),
   ];
   await commitOpsBatched(fs, ops, onProgress);
 }
 
-function mediaMetaPayload(m: MediaRow) {
+function buildMediaMetaPayload(m: MediaRow) {
   return {
     id: m.id,
     mimeType: m.mimeType,
@@ -321,8 +331,8 @@ function mediaMetaPayload(m: MediaRow) {
 
 /** Tombstones have no dedicated payload comparator (they're small and rarely
  *  churn), so fall back to a raw deep-equality check. */
-function unchanged<T>(local: T, remote: T | undefined): boolean {
-  return remote != null && stableCompareJson(local, remote);
+function isSameAsRemote<T>(local: T, remote: T | undefined): boolean {
+  return remote != null && compareJsonStably(local, remote);
 }
 
 export async function pushLocalToRemote(
@@ -361,7 +371,7 @@ export async function pushLocalToRemote(
       skipped++;
       continue;
     }
-    sets.push({ ref: doc(decksCol(fs, uid), d.id), data: d });
+    sets.push({ ref: doc(getDecksCollection(fs, uid), d.id), data: d });
   }
   for (let i = 0; i < localCards.length; i++) {
     await yieldPeriodically(i);
@@ -372,7 +382,7 @@ export async function pushLocalToRemote(
       continue;
     }
     sets.push({
-      ref: doc(cardsCol(fs, uid), c.id),
+      ref: doc(getCardsCollection(fs, uid), c.id),
       data: c as Record<string, unknown>,
     });
   }
@@ -384,16 +394,16 @@ export async function pushLocalToRemote(
       skipped++;
       continue;
     }
-    sets.push({ ref: doc(schedCol(fs, uid), s.id), data: s });
+    sets.push({ ref: doc(getSchedulingCollection(fs, uid), s.id), data: s });
   }
   for (let i = 0; i < localTombs.length; i++) {
     await yieldPeriodically(i);
     const t = localTombs[i];
-    if (unchanged(t, remoteSnapshot.tombstones.get(t.id))) {
+    if (isSameAsRemote(t, remoteSnapshot.tombstones.get(t.id))) {
       skipped++;
       continue;
     }
-    sets.push({ ref: doc(tombstonesCol(fs, uid), t.id), data: t });
+    sets.push({ ref: doc(getTombstonesCollection(fs, uid), t.id), data: t });
   }
   for (let i = 0; i < localMedia.length; i++) {
     await yieldPeriodically(i);
@@ -408,8 +418,8 @@ export async function pushLocalToRemote(
       continue;
     }
     sets.push({
-      ref: doc(mediaMetaCol(fs, uid), m.id),
-      data: mediaMetaPayload(m),
+      ref: doc(getMediaMetaCollection(fs, uid), m.id),
+      data: buildMediaMetaPayload(m),
     });
   }
 
@@ -433,31 +443,31 @@ export async function pushLocalToRemote(
   for (const id of remoteSnapshot.decks.keys()) {
     const tid = `deck:${id}`;
     if (!localDeckIds.has(id) || tombstoned.has(tid)) {
-      deleteOps.push(doc(decksCol(fs, uid), id));
+      deleteOps.push(doc(getDecksCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.cards.keys()) {
     const tid = `card:${id}`;
     if (!localCardIds.has(id) || tombstoned.has(tid)) {
-      deleteOps.push(doc(cardsCol(fs, uid), id));
+      deleteOps.push(doc(getCardsCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.scheduling.keys()) {
     const tid = `scheduling:${id}`;
     if (!localSchedIds.has(id) || tombstoned.has(tid)) {
-      deleteOps.push(doc(schedCol(fs, uid), id));
+      deleteOps.push(doc(getSchedulingCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.mediaMeta.keys()) {
     const tid = `media:${id}`;
     if (!localMediaIds.has(id) || tombstoned.has(tid)) {
-      deleteOps.push(doc(mediaMetaCol(fs, uid), id));
+      deleteOps.push(doc(getMediaMetaCollection(fs, uid), id));
     }
   }
   const localTombIds = new Set(localTombs.map((t) => t.id));
   for (const id of remoteSnapshot.tombstones.keys()) {
     if (!localTombIds.has(id)) {
-      deleteOps.push(doc(tombstonesCol(fs, uid), id));
+      deleteOps.push(doc(getTombstonesCollection(fs, uid), id));
     }
   }
 
@@ -490,7 +500,10 @@ export async function upsertDeckRemote(
   uid: string,
   deck: Deck,
 ): Promise<void> {
-  await setDoc(doc(decksCol(fs, uid), deck.id), stripUndefinedDeep(deck));
+  await setDoc(
+    doc(getDecksCollection(fs, uid), deck.id),
+    stripUndefinedDeep(deck),
+  );
 }
 
 export async function upsertCardRemote(
@@ -499,7 +512,7 @@ export async function upsertCardRemote(
   card: Card,
 ): Promise<void> {
   await setDoc(
-    doc(cardsCol(fs, uid), card.id),
+    doc(getCardsCollection(fs, uid), card.id),
     stripUndefinedDeep(card as Record<string, unknown>),
   );
 }
@@ -509,7 +522,10 @@ export async function upsertSchedulingRemote(
   uid: string,
   row: SchedulingRow,
 ): Promise<void> {
-  await setDoc(doc(schedCol(fs, uid), row.id), stripUndefinedDeep(row));
+  await setDoc(
+    doc(getSchedulingCollection(fs, uid), row.id),
+    stripUndefinedDeep(row),
+  );
 }
 
 export async function upsertTombstoneRemote(
@@ -518,7 +534,7 @@ export async function upsertTombstoneRemote(
   tombstone: Tombstone,
 ): Promise<void> {
   await setDoc(
-    doc(tombstonesCol(fs, uid), tombstone.id),
+    doc(getTombstonesCollection(fs, uid), tombstone.id),
     stripUndefinedDeep(tombstone),
   );
 }
@@ -529,8 +545,8 @@ export async function upsertMediaMetaRemote(
   row: MediaRow,
 ): Promise<void> {
   await setDoc(
-    doc(mediaMetaCol(fs, uid), row.id),
-    stripUndefinedDeep(mediaMetaPayload(row)),
+    doc(getMediaMetaCollection(fs, uid), row.id),
+    stripUndefinedDeep(buildMediaMetaPayload(row)),
   );
 }
 
@@ -539,7 +555,7 @@ export async function deleteDeckRemote(
   uid: string,
   deckId: string,
 ): Promise<void> {
-  await deleteDoc(doc(decksCol(fs, uid), deckId));
+  await deleteDoc(doc(getDecksCollection(fs, uid), deckId));
 }
 
 export async function deleteCardRemote(
@@ -547,7 +563,7 @@ export async function deleteCardRemote(
   uid: string,
   cardId: string,
 ): Promise<void> {
-  await deleteDoc(doc(cardsCol(fs, uid), cardId));
+  await deleteDoc(doc(getCardsCollection(fs, uid), cardId));
 }
 
 export async function deleteSchedulingRemote(
@@ -555,7 +571,7 @@ export async function deleteSchedulingRemote(
   uid: string,
   schedulingId: string,
 ): Promise<void> {
-  await deleteDoc(doc(schedCol(fs, uid), schedulingId));
+  await deleteDoc(doc(getSchedulingCollection(fs, uid), schedulingId));
 }
 
 export async function deleteMediaMetaRemote(
@@ -563,7 +579,7 @@ export async function deleteMediaMetaRemote(
   uid: string,
   mediaId: string,
 ): Promise<void> {
-  await deleteDoc(doc(mediaMetaCol(fs, uid), mediaId));
+  await deleteDoc(doc(getMediaMetaCollection(fs, uid), mediaId));
 }
 
 export async function deleteTombstoneRemote(
@@ -571,5 +587,5 @@ export async function deleteTombstoneRemote(
   uid: string,
   tombstoneId: string,
 ): Promise<void> {
-  await deleteDoc(doc(tombstonesCol(fs, uid), tombstoneId));
+  await deleteDoc(doc(getTombstonesCollection(fs, uid), tombstoneId));
 }

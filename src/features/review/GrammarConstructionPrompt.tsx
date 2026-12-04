@@ -1,14 +1,14 @@
 import { TypingAnswerInput } from './TypingAnswerInput';
 import { KanjiWarning } from './KanjiWarning';
 import { CardImageRow } from '../../ui/CardImageRow';
-import { gapInputWidthStyle } from './gapInputWidth';
+import { computeGapInputWidthStyle } from './gapInputWidth';
 import { RubySentence } from '../../ui/KanjiRuby';
-import { readingForConstruction } from './reviewFlowHelpers';
+import { getReadingForConstruction } from './reviewFlowHelpers';
 import {
   countGaps,
   GAP_ANSWER_JOIN,
   splitGapAnswers,
-  typedGapValues,
+  splitTypedGapValues,
 } from '../../domain/grammarGaps';
 import type { PromptModeProps } from './PromptModeProps';
 import './GrammarConstructionPrompt.css';
@@ -39,9 +39,9 @@ export function GrammarConstructionPrompt({
     const usesPerGapInputs =
       gapCount > 1 && constructionParts.length === gapCount;
 
-    function gapInputValue(gapIndex: number): string {
+    function getGapInputValue(gapIndex: number): string {
       return usesPerGapInputs
-        ? (typedGapValues(typed, gapCount)[gapIndex] ?? '')
+        ? (splitTypedGapValues(typed, gapCount)[gapIndex] ?? '')
         : typed;
     }
 
@@ -50,12 +50,12 @@ export function GrammarConstructionPrompt({
         onTypedChange(value);
         return;
       }
-      const parts = typedGapValues(typed, gapCount);
+      const parts = splitTypedGapValues(typed, gapCount);
       parts[gapIndex] = value;
       onTypedChange(parts.join(GAP_ANSWER_JOIN));
     }
 
-    function gapAnswerText(gapIndex: number): string {
+    function getGapAnswerText(gapIndex: number): string {
       return usesPerGapInputs
         ? (constructionParts[gapIndex] ?? construction)
         : construction;
@@ -72,21 +72,21 @@ export function GrammarConstructionPrompt({
               revealed
                 ? (gapIndex) => (
                     <span className="gap-filled">
-                      {gapInputValue(gapIndex) || '—'}
+                      {getGapInputValue(gapIndex) || '—'}
                     </span>
                   )
                 : (gapIndex) => {
-                    const answerText = gapAnswerText(gapIndex);
+                    const answerText = getGapAnswerText(gapIndex);
                     return (
                       <TypingAnswerInput
-                        value={gapInputValue(gapIndex)}
+                        value={getGapInputValue(gapIndex)}
                         onChange={(value) => onGapInputChange(gapIndex, value)}
                         onSubmit={onTypedSubmit}
                         focusKey={focusKey}
                         className="inline-gap-input"
-                        style={gapInputWidthStyle(
+                        style={computeGapInputWidthStyle(
                           answerText,
-                          readingForConstruction(
+                          getReadingForConstruction(
                             answerText,
                             card.content.readings,
                           ),

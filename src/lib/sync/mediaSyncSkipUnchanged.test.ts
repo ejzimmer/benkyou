@@ -53,7 +53,7 @@ import { getFakeBackend, resetFakeBackend } from '../../test/fakeFirebase';
 import { getFirebaseStorage, getFirestoreDb } from '../firebase';
 import { applyBulkImport } from '../../services/bulkImport';
 import { runFullSync } from './runSync';
-import { emptyFsrs, serializeFsrs } from '../srs/schedule';
+import { createEmptyFsrsCard, serializeFsrs } from '../srs/schedule';
 import type { BulkImportPayload } from '../import/types';
 
 const FAKE_USER = {
@@ -62,7 +62,7 @@ const FAKE_USER = {
 
 function deckWithImagePayload(): BulkImportPayload {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const fsrsCard = emptyFsrs();
+  const fsrsCard = createEmptyFsrsCard();
   return {
     deck: { id: 'deck-M', name: 'Media deck', updatedAt: now },
     cards: [

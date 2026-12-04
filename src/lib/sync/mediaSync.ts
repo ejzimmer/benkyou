@@ -13,14 +13,14 @@ import { getFirebaseStorage, getFirestoreDb } from '../firebase';
 import { upsertMediaMetaRemote } from './firestoreSync';
 import { syncLog } from './syncLog';
 import { withStorageTimeout } from './storageTimeout';
-import { mediaBlobDigest } from './syncCompare';
+import { digestMediaBlob } from './syncCompare';
 import { runWithConcurrency } from './runWithConcurrency';
 import type { RemoteMediaMeta, StepProgressListener } from './syncTypes';
 
 /** Backfills and caches `row.digest` (SHA-256 of the blob) when missing. */
 export async function ensureMediaDigest(row: MediaRow): Promise<MediaRow> {
   if (row.digest) return row;
-  const digest = await mediaBlobDigest(row.blob);
+  const digest = await digestMediaBlob(row.blob);
   const withDigest = { ...row, digest };
   await db.media.put(withDigest);
   return withDigest;
@@ -36,7 +36,7 @@ function isLikelyStorageCorsError(error: unknown): boolean {
   );
 }
 
-export function mediaStoragePath(uid: string, mediaId: string): string {
+export function buildMediaStoragePath(uid: string, mediaId: string): string {
   return `users/${uid}/media/${mediaId}`;
 }
 
@@ -45,7 +45,7 @@ export async function uploadMediaBlob(
   uid: string,
   row: MediaRow,
 ): Promise<void> {
-  const path = mediaStoragePath(uid, row.id);
+  const path = buildMediaStoragePath(uid, row.id);
   await withStorageTimeout(`upload ${row.id}`, () =>
     uploadBytes(ref(storage, path), row.blob, {
       contentType: row.mimeType,
@@ -58,7 +58,7 @@ export async function downloadMediaBlob(
   uid: string,
   meta: RemoteMediaMeta,
 ): Promise<MediaRow> {
-  const path = mediaStoragePath(uid, meta.id);
+  const path = buildMediaStoragePath(uid, meta.id);
   const blob = await withStorageTimeout(`download ${meta.id}`, () =>
     getBlob(ref(storage, path)),
   );
@@ -103,14 +103,14 @@ export async function deleteMediaBlob(
   mediaId: string,
 ): Promise<void> {
   try {
-    await deleteObject(ref(storage, mediaStoragePath(uid, mediaId)));
+    await deleteObject(ref(storage, buildMediaStoragePath(uid, mediaId)));
   } catch (e) {
     if (isStorageObjectNotFound(e)) return;
     throw e;
   }
 }
 
-export function mediaPreviewUrl(row: MediaRow): string {
+export function getMediaPreviewUrl(row: MediaRow): string {
   return URL.createObjectURL(row.blob);
 }
 
@@ -131,7 +131,7 @@ export async function uploadMediaToRemote(
   const storage = getFirebaseStorage();
   if (!storage) return;
   await withStorageTimeout(`upload ${mediaId}`, () =>
-    uploadBytes(ref(storage, mediaStoragePath(uid, mediaId)), blob, {
+    uploadBytes(ref(storage, buildMediaStoragePath(uid, mediaId)), blob, {
       contentType: blob.type || 'application/octet-stream',
     }),
   );
@@ -145,7 +145,7 @@ export async function downloadMediaFromRemote(
   if (!storage) return null;
   try {
     const bytes = await withStorageTimeout(`download ${mediaId}`, () =>
-      getBytes(ref(storage, mediaStoragePath(uid, mediaId))),
+      getBytes(ref(storage, buildMediaStoragePath(uid, mediaId))),
     );
     const row = await db.media.get(mediaId);
     const mimeType = row?.mimeType ?? 'application/octet-stream';

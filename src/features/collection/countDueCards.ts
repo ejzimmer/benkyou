@@ -1,13 +1,13 @@
-import { reviewModesForCard } from '../../domain/types';
+import { getReviewModesForCard } from '../../domain/types';
 import { db } from '../../lib/db/schema';
-import { endOfLocalDay } from '../../services/review';
+import { getEndOfLocalDay } from '../../services/review';
 
 /** Counts due review items the same way as the review queue: only modes
  *  still valid for their card. */
 export async function countDueCards(now: number) {
   const dueRows = await db.scheduling
     .where('due')
-    .belowOrEqual(endOfLocalDay(now))
+    .belowOrEqual(getEndOfLocalDay(now))
     .toArray();
   const cardIds = [...new Set(dueRows.map((row) => row.cardId))];
   const cards = await db.cards.bulkGet(cardIds);
@@ -16,6 +16,8 @@ export async function countDueCards(now: number) {
   );
   return dueRows.filter((row) => {
     const card = cardsById.get(row.cardId);
-    return card !== undefined && reviewModesForCard(card).includes(row.modeId);
+    return (
+      card !== undefined && getReviewModesForCard(card).includes(row.modeId)
+    );
   }).length;
 }
