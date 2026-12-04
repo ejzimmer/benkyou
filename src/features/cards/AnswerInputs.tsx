@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { PlusIcon } from '../../ui/PlusIcon';
 import { CloseIcon } from '../../ui/CloseIcon';
+import './AnswerInputs.css';
 
 type Props = {
   /** The field's label text (日本語で / 答え). */

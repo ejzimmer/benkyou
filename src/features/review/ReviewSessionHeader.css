@@ -1,0 +1,72 @@
+.review-counts {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Just the digits in the review header's count are accented — blue for the
+   cards still to be reviewed, pink for the ones waiting on a correction —
+   so the two numbers are told apart at a glance while their labels stay in
+   the surrounding muted text. */
+.review-count-remaining {
+  color: var(--blue);
+}
+
+.review-count-wrong {
+  color: var(--pink);
+}
+
+.review-header-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #b4b4c8;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    filter 0.15s ease;
+}
+
+.review-header-icon-btn:hover,
+.review-header-icon-btn:focus-visible {
+  text-decoration: none;
+  color: #fff;
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
+}
+
+.review-header-icon-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.review-header-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.duplicate-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--orange);
+  color: var(--orange);
+  background: none;
+  font-family: inherit;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.duplicate-badge:hover,
+.duplicate-badge:focus-visible {
+  box-shadow:
+    0 0 8px var(--orange),
+    0 0 20px var(--orange);
+}

@@ -4,6 +4,7 @@ import { CARD_KIND_LABELS, type Card } from '../../domain/types';
 import { japaneseWordForCard } from '../../domain/duplicates';
 import { Switch } from '../../ui/Switch';
 import { useModalPanelRef } from '../../ui/useModalPanelRef';
+import './DuplicateCardsModal.css';
 
 /** The user's answer for one candidate: the same word (merge it in), or a
  *  different one (stop reporting it). */

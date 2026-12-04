@@ -1,0 +1,30 @@
+/* Animates open/closed via the grid-rows trick: a 0fr/1fr track transition
+   collapses/expands the (overflow-hidden) content row smoothly, which a
+   plain height or max-height transition can't do for content of unknown
+   height. Left in normal flow (rather than overlaid) so opening it pushes the
+   card's other content up — it scrolls once it no longer fits the card (see
+   `.review-question-content` / `.review-answer`). */
+.prompt-extras {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.prompt-extras.is-open {
+  grid-template-rows: 1fr;
+}
+
+/* The gap above the disclosure's content lives in `padding-top` rather than
+   the anchor's `.stack` gap (zeroed out above) so it only appears once the
+   disclosure is actually open — a `0fr` row track collapses this item's own
+   height, but not a fixed padding on it, so an unconditional padding-top
+   here would leave a few pixels of dead space even while closed. */
+.prompt-extras-content {
+  overflow: hidden;
+  padding-top: 0;
+  transition: padding-top 0.25s ease;
+}
+
+.prompt-extras.is-open .prompt-extras-content {
+  padding-top: 0.75rem;
+}

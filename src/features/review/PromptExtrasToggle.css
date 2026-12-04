@@ -1,0 +1,39 @@
+.prompt-extras-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  padding: 0.25rem;
+  margin: 0;
+  border-radius: 6px;
+  color: #9898b0;
+  cursor: pointer;
+}
+
+.prompt-extras-toggle:hover,
+.prompt-extras-toggle:focus-visible {
+  color: #fff;
+}
+
+.prompt-extras-toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.prompt-extras-chevron {
+  width: 1.6rem;
+  height: 1.6rem;
+  transition:
+    transform 0.2s ease,
+    filter 0.15s ease;
+}
+
+.prompt-extras-toggle:hover .prompt-extras-chevron,
+.prompt-extras-toggle:focus-visible .prompt-extras-chevron {
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
+}
+
+.prompt-extras-chevron.is-open {
+  transform: rotate(180deg);
+}

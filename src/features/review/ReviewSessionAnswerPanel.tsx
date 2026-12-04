@@ -21,6 +21,7 @@ import {
   wordJaReading,
 } from '../../domain/vocabularyContent';
 import { constructionReadingSegments } from '../../domain/grammarContent';
+import './ReviewSessionAnswerPanel.css';
 
 export type ReviewSessionAnswerPanelProps = {
   item: DueItem;

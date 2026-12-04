@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PromptExtrasState } from './PromptExtrasState';
+import './PromptExtrasContent.css';
 
 export function PromptExtrasContent({
   extras,

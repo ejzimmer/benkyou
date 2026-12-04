@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Card } from '../../domain/types';
 import { japaneseWordForCard } from '../../domain/duplicates';
+import './DuplicateJapaneseWarning.css';
 
 /** Short English gloss to tell same-word cards apart in a link. */
 function cardMeaning(card: Card): string {

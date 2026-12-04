@@ -11,6 +11,7 @@ import {
   joinSegmentReadings,
   type ReadingSegment,
 } from '../domain/readingsMap';
+import './AnswerComparison.css';
 
 export type AnswerComparisonProps = {
   /** What the user typed. */

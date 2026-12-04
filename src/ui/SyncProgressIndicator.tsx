@@ -7,6 +7,7 @@ import {
 import { CardsIcon } from './CardsIcon';
 import { ImageIcon } from './ImageIcon';
 import { UploadIcon } from './UploadIcon';
+import './SyncProgressIndicator.css';
 
 type Props = {
   progress: SyncProgress;

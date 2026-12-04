@@ -3,6 +3,7 @@ import { CardEditPage } from '../cards/CardEditPage';
 import { CollectionPage } from '../collection/CollectionPage';
 import { NewCardRedirect } from '../collection/NewCardRedirect';
 import { ReviewSessionPage } from '../review/ReviewSessionPage';
+import './CardsTab.css';
 
 export function CardsTab() {
   return (

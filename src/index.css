@@ -37,10 +37,6 @@ body {
   min-height: var(--vvh, 100dvh);
 }
 
-.page.review .panel.prompt .input {
-  scroll-margin-block: 0.25rem;
-}
-
 a:where(:not(:is(.wanikani, .media) *)) {
   color: var(--blue);
   text-decoration: none;
@@ -49,54 +45,14 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   text-decoration: underline;
 }
 
-.app-shell {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 1rem 1rem 3rem;
-}
-
-/* The review screen's two-column layout needs more breathing room than the
-   rest of the app, which stays narrow for readability. */
-.app-shell:has(.page.review) {
-  max-width: 1100px;
-}
-
-.centred {
-  display: grid;
-  place-items: center;
-  min-height: 60vh;
-}
-
 .header h1 {
   margin: 0.25rem 0;
-}
-
-.app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-
-.page-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.toolbar.card-edit-toolbar {
-  justify-content: flex-end;
-}
-
-.page-heading h1 {
-  font-size: 1.75rem;
 }
 
 .back-link {
@@ -189,22 +145,10 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   gap: 0.75rem;
 }
 
-.card-edit-form.stack {
-  gap: 1.5rem;
-}
-
 .card-edit-form label:not(.switch-option),
 .card-edit-form fieldset.plain legend {
   font-weight: 700;
   font-size: 0.99rem;
-}
-
-/* <legend> isn't a normal flex item even inside a flex fieldset, so it
-   doesn't pick up the label/fieldset gap below — add the matching space
-   explicitly so 画像 sits the same distance from its content as every
-   other label sits from its input. */
-.card-edit-form fieldset.plain legend {
-  margin-bottom: 0.35rem;
 }
 
 /* Triple the panel's own 1rem top padding just above the card-kind
@@ -213,109 +157,9 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   margin-top: 2rem;
 }
 
-.card-edit-form input.input,
-.card-edit-form textarea.input {
-  font-size: 1.15rem;
-  font-weight: 400;
-}
-
-.card-edit-form input.input {
-  width: 75%;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  border-bottom: 2px solid #fff;
-  padding: 0.5rem 0.65rem 0;
-}
-
-/* The glow's blur would otherwise creep up the input's sides; clipping to
-   the box on top and sides (with room below) keeps it under the line only. */
-.card-edit-form input.input:focus-visible {
-  outline: none;
-  clip-path: inset(0 0 -24px 0);
-  box-shadow:
-    0 4px 6px -4px #fff,
-    0 6px 14px -6px #fff;
-}
-
-.card-edit-form input.input.error {
-  border-bottom-color: var(--pink);
-}
-
-.card-edit-form input.input.error:focus-visible {
-  box-shadow:
-    0 4px 6px -4px var(--pink),
-    0 6px 14px -6px var(--pink);
-}
-
-.card-edit-form textarea.input {
-  border: 1px solid #fff;
-}
-
-/* A card's answer input plus its extra accepted answers (AnswerInputs):
-   each input keeps the form's usual 75% width, with its × / + icon buttons
-   right after it on the same underline baseline. */
-.answer-inputs {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.answer-input-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.25rem;
-}
-
-.answer-input-row + .answer-input-row {
-  margin-top: 0.4rem;
-}
-
 .card-edit-form .answer-input-row input.input {
   flex: 0 1 75%;
   min-width: 0;
-}
-
-.answer-icon-btn {
-  width: 2rem;
-  height: 2rem;
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  cursor: pointer;
-}
-
-.answer-icon-btn:hover,
-.answer-icon-btn:focus-visible {
-  outline: none;
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #fff);
-}
-
-.answer-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.card-edit-form textarea.input:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 8px #fff,
-    0 0 20px #fff;
-}
-
-.card-edit-form textarea.input.error {
-  border-color: var(--pink);
-}
-
-.card-edit-form textarea.input.error:focus-visible {
-  box-shadow:
-    0 0 8px var(--pink),
-    0 0 20px var(--pink);
 }
 
 .align-end {
@@ -341,28 +185,6 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   align-items: center;
   gap: 0.5rem;
   margin-top: 1rem;
-}
-
-.deck-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-/* Stands in for a placeholder (which the UI conventions rule out): the
-   magnifier marks the field as the card search. */
-.deck-search-icon {
-  position: absolute;
-  left: 0.65rem;
-  width: 1rem;
-  height: 1rem;
-  color: #8a8aa6;
-  pointer-events: none;
-}
-
-.deck-search .input {
-  appearance: none;
-  padding-left: 2.1rem;
 }
 
 .input,
@@ -405,10 +227,6 @@ fieldset.plain legend {
   float: none;
 }
 
-.switch-group {
-  align-items: center;
-}
-
 .switch:where(:not(.media *)) {
   /* Overridden by .switch-orange below; everything in the switch draws its
      accent from these two. */
@@ -428,110 +246,8 @@ fieldset.plain legend {
   --switch-thumb-top: oklch(86% 0.14 65);
 }
 
-/* The orange switch starts with neither side picked, so without a thumb
-   there's nothing to show where one option ends and the next begins. */
-.switch-orange .switch-option + .switch-option {
-  border-left: 1px solid var(--switch-accent);
-}
-
 .switch:where(:not(.media *)):has(input:disabled) {
   opacity: 0.5;
-}
-
-/* Sits behind the option labels and slides between them, like an actual
-   two-position switch, flush with the track's own border on every side.
-   The gradient plus the crisp top highlight read as a raised, glossy
-   cap — a blurred inset shadow was tried too, but a blurred inset
-   shadow follows border-radius, and this thumb's radius is only ever
-   rounded on one side (see below), so a blur made that side look
-   shadowed differently from the square one. Its border-radius flips
-   between the two ends so only the outer corner (against the switch's
-   own rounded border) is rounded — the inner edge, at the divide
-   between the two options, stays square. `left`/`width` below are just the
-   fallback for the first paint before Switch.tsx measures the selected
-   option's real box and overrides them inline — the two options aren't
-   the same width, so a fixed 50% would leave the thumb's edge short of
-   or past the actual divide between the labels. */
-.switch-thumb {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 50%;
-  border-radius: 9px 0 0 9px;
-  background: linear-gradient(
-    180deg,
-    var(--switch-thumb-top),
-    var(--switch-accent) 65%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transition:
-    left 0.2s ease,
-    width 0.2s ease,
-    border-radius 0.2s ease;
-}
-
-.switch-end .switch-thumb {
-  border-radius: 0 9px 9px 0;
-}
-
-.switch-option {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  /* Each option sizes to its own content plus padding rather than being
-     forced to a shared 50/50 width — labels differ in length, and even
-     padding around each word matters more than equal-width boxes. The
-     thumb (see .switch-thumb) is measured in JS to match whichever box is
-     actually selected. */
-  align-items: center;
-  justify-content: center;
-  padding: 0.36rem 0.9rem;
-  font-size: 0.92rem;
-  font-style: normal;
-  font-weight: 600;
-  color: var(--switch-accent);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.switch-option-selected {
-  color: #0f0f18;
-}
-
-.switch:where(:not(.media *)):has(input:disabled) .switch-option {
-  cursor: not-allowed;
-}
-
-/* The glow lives on the track itself rather than on the individual
-   option: the track clips its children (so the thumb's border-radius
-   only ever shows on the correct side), which would otherwise clip an
-   option's own hover glow into a lopsided sliver right at the divide. */
-.switch:where(:not(.media *)):has(.switch-option:hover):not(
-    :has(input:disabled)
-  ) {
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    0 0 8px var(--switch-accent),
-    0 0 20px var(--switch-accent);
-}
-
-.switch-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.switch-option:has(input:focus-visible) {
-  outline: 2px solid var(--switch-accent);
-  outline-offset: -2px;
 }
 
 .toggle-row {
@@ -597,21 +313,6 @@ fieldset.plain legend {
 
 .toggle-track:has(input:checked) .toggle-thumb {
   transform: translateX(20px);
-}
-
-.labeled-toggle-row {
-  gap: 0.5rem;
-}
-
-.labeled-toggle-option {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #7a7a90;
-  transition: color 0.2s ease;
-}
-
-.labeled-toggle-option-selected {
-  color: var(--blue);
 }
 
 .btn {
@@ -734,51 +435,6 @@ fieldset.plain legend {
     0 0 20px var(--pink);
 }
 
-.btn.good {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--on-fluoro);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn.good:hover {
-  box-shadow:
-    0 0 8px var(--green),
-    0 0 20px var(--green);
-}
-
-.btn.bad {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--on-fluoro);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn.bad:hover {
-  box-shadow:
-    0 0 8px var(--pink),
-    0 0 20px var(--pink);
-}
-
-/* The Correct/Incorrect buttons reuse the answer panel's maru/cross marks,
-   but coloured to match the app's background (rather than the green/pink
-   they take on the dark answer-card background) so they read as a mark
-   drawn on top of the button's fill, not a plain coloured button. */
-.btn.good .maru-mark {
-  border-color: var(--on-fluoro);
-}
-
-.btn.bad .cross-mark::before,
-.btn.bad .cross-mark::after {
-  background: var(--on-fluoro);
-}
-
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -802,10 +458,6 @@ fieldset.plain legend {
   color: var(--pink);
 }
 
-.warn {
-  color: #fcd34d;
-}
-
 .card-list {
   list-style: none;
   padding: 0;
@@ -817,51 +469,6 @@ fieldset.plain legend {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.card-schedule {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.srs-stage-diagram {
-  display: inline-flex;
-}
-
-.srs-stage-diagram-line {
-  stroke: #33334a;
-  stroke-width: 2;
-}
-
-.srs-stage-diagram-dot {
-  opacity: 0.4;
-}
-
-.srs-stage-diagram-dot-current {
-  opacity: 1;
-}
-
-.next-review-bar {
-  display: inline-flex;
-}
-
-.next-review-bar-track {
-  fill: #33334a;
-}
-
-.next-review-bar-fill {
-  fill: var(--blue);
-}
-
-/* Matches the countdown bar's width so a card list column stays aligned
-   whether a row shows the bar or this button. */
-.unsuspend-btn {
-  width: 40px;
-  padding: 0.1rem 0;
-  font-size: 0.7rem;
-  line-height: 1.3;
-  text-align: center;
 }
 
 .btn.icon {
@@ -888,36 +495,6 @@ fieldset.plain legend {
   margin-top: 0.25rem;
 }
 
-.example-sentences {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.example-sentences p {
-  margin: 0;
-}
-
-.gap-mark {
-  border-bottom: 2px dashed var(--pink);
-  padding: 0 0.15rem;
-}
-
-.gap-filled {
-  border-bottom: 2px solid var(--blue);
-  padding: 0 0.15rem;
-}
-
-/* Tight but not tighter than the hover furigana needs: 2 gives just enough
-   clearance above each wrapped line for a popped-up <rt> reading (~0.65em
-   tall + margin) to clear the line above without overlapping it. Set on the
-   inline wrapper (rather than each container that happens to hold a
-   RubySentence/RubyWord) so every Japanese sentence in the app gets the
-   same clearance regardless of what block-level element wraps it. */
-.ruby-sentence {
-  line-height: 2;
-}
-
 /* The construction filling the gap in a "say the meaning" prompt — highlighted
    so it's clear which part of the sentence is the target. `nowrap` keeps the
    highlight from splitting across a line break — balanced wrapping (below)
@@ -934,32 +511,6 @@ fieldset.plain legend {
   white-space: nowrap;
 }
 
-/* Looks like a blank you'd fill in on paper: no box, just a line to write
-   on. Overrides the boxy .input look (background/border/radius) it also
-   carries as its base class. */
-.inline-gap-input {
-  display: inline-block;
-  width: 6ch;
-  /* Safety net for unusually long answers: an inline-block can't wrap
-     internally the way surrounding text does, so without a cap a long
-     enough answer would overflow the card. */
-  max-width: 100%;
-  margin: 0 0.2rem;
-  vertical-align: baseline;
-  background: none;
-  border: none;
-  border-radius: 0;
-  border-bottom: 2px solid #fff;
-  padding: 0.1rem 0.2rem;
-  font-family: inherit;
-  font-size: inherit;
-}
-
-.inline-gap-input:focus-visible {
-  outline: none;
-  border-bottom-color: var(--blue);
-}
-
 /* One labeled input per kanji segment of a phrase word/construction being
    quizzed on its reading (e.g. 結論に至る asks for 結論 and 至る separately). */
 .phrase-reading-inputs {
@@ -973,45 +524,6 @@ fieldset.plain legend {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-
-/* Each segment gets its own small input rather than the shared
-   centered-column treatment `.review-answer-prompt label` applies
-   elsewhere — `justify-content: center` on `.phrase-reading-inputs` above
-   already centers the group as a whole. The extra `.review-answer-prompt`
-   qualifier isn't just belt-and-suspenders: `.review-answer-prompt label`
-   (a class + type selector) outweighs a bare `.phrase-reading-input` class
-   selector in specificity, so without it this reset would silently lose to
-   that rule's width/margin. */
-.review-answer-prompt .phrase-reading-input {
-  width: auto;
-  margin: 0;
-}
-
-.card-image {
-  max-width: 100%;
-  border-radius: 8px;
-  margin: 0.5rem 0;
-}
-
-/* Images sit side-by-side. When they don't fit across, the row — not the
-   card — scrolls horizontally; vertically the row grows with its images
-   rather than the images scrolling inside a fixed-height row. The card's
-   content area scrolls if they don't fit (on wide screens the cards are a
-   fixed height; on phones the card grows). */
-.card-image-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  /* "safe" keeps a row of several images that overflows scrollable from
-     its first image instead of cutting off both ends. */
-  justify-content: safe center;
-  max-width: 100%;
-  overflow-x: auto;
-  /* `overflow-x: auto` zeroes this row's automatic minimum height, so in
-     the review cards' flex columns it would otherwise shrink and slice the
-     bottom off its images instead of letting the card scroll. */
-  flex-shrink: 0;
 }
 
 .card-image-row .card-image {
@@ -1035,13 +547,6 @@ fieldset.plain legend {
    than its scaled content — the visible photo doesn't reach the box edges,
    so `border-radius` rounds empty corners instead of the image itself.
    Centering keeps the box sized to the actual rendered image. */
-@media (min-width: 760px) {
-  .card-image-row {
-    flex-direction: column;
-    align-items: center;
-    overflow-x: visible;
-  }
-}
 
 .compare {
   display: grid;
@@ -1061,11 +566,6 @@ fieldset.plain legend {
   font-size: 1.5rem;
 }
 
-.review-counts {
-  margin: 0;
-  white-space: nowrap;
-}
-
 .review-header-actions {
   display: flex;
   align-items: center;
@@ -1073,101 +573,15 @@ fieldset.plain legend {
   margin-left: auto;
 }
 
-/* Just the digits in the review header's count are accented — blue for the
-   cards still to be reviewed, pink for the ones waiting on a correction —
-   so the two numbers are told apart at a glance while their labels stay in
-   the surrounding muted text. */
-.review-count-remaining {
-  color: var(--blue);
-}
-
-.review-count-wrong {
-  color: var(--pink);
-}
-
-.review-header-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: #b4b4c8;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    filter 0.15s ease;
-}
-
-.review-header-icon-btn:hover,
-.review-header-icon-btn:focus-visible {
-  text-decoration: none;
-  color: #fff;
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
-}
-
-.review-header-icon-btn:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.review-header-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.review-columns {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
 /* Below the desktop breakpoint the two review cards become the front and
    back of one flip card instead of sitting side by side (see the
    `min-width: 760px` grid override further down). The breakpoint is
    mirrored in `usePhoneReviewLayout`, which moves the input onto the front. */
 @media (max-width: 759.98px) {
-  /* The whole review screen is bounded to the visible viewport, which
-     shrinks to the space above the on-screen keyboard while typing
-     (`--vvh`, from `visualViewport` in App). Each card scrolls its own
-     content instead of the page scrolling, so the question can't end up
-     pushed off-screen above the keyboard with no way back to it. */
-  .app-shell:has(.page.review) {
-    display: flex;
-    flex-direction: column;
-    height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
-    padding-top: 0.25rem;
-    padding-bottom: 0.75rem;
-  }
-
   .page.review {
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-height: 0;
-  }
-
-  .page.review .panel.prompt {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    margin-top: 0.25rem;
-  }
-
-  .review-columns {
-    flex: 1;
-    min-height: 0;
-    gap: 0.75rem;
-  }
-
-  /* Doubled class for specificity: the 50vh floor further down comes later
-     in the file. */
-  .review-columns .review-question,
-  .review-columns .review-answer {
     min-height: 0;
   }
 
@@ -1187,23 +601,9 @@ fieldset.plain legend {
     max-height: min(34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
   }
 
-  /* The next image peeks in at the edge, so it's clear the row scrolls. */
-  .card-image-row-multi {
-    scroll-snap-type: x mandatory;
-  }
-
   .card-image-row-multi .card-image {
     max-width: 80%;
     scroll-snap-align: center;
-  }
-
-  /* A question's own picture shrinks to whatever height the card has left
-     after its text (down to a floor), rather than pushing past the card's
-     bottom edge and needing a scroll to see the rest of it. Only reachable
-     through definite flex heights, hence just the direct children here. */
-  .review-question-content > .stack {
-    flex: 0 1 auto;
-    min-height: 0;
   }
 
   .review-question-content > .stack > .card-image-row {
@@ -1213,42 +613,6 @@ fieldset.plain legend {
 
   .review-question-content > .stack > .card-image-row .card-image {
     max-height: min(100%, 34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
-  }
-
-  /* The question, its input and the "Show answer" button all sit on the
-     question card, and the answer card is the back of the same card:
-     "Show answer" flips it over, and the answer card's "やり直す" button
-     (shown for oral modes too, see `showFlipBack` on
-     `ReviewSessionAnswerPanel`) flips it back. */
-  .review-columns {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr);
-    perspective: 1600px;
-  }
-
-  .review-columns .review-question,
-  .review-columns .review-answer {
-    grid-column: 1;
-    grid-row: 1;
-    backface-visibility: hidden;
-    transition: transform 0.6s ease;
-  }
-
-  .review-columns .review-question {
-    transform: rotateY(0deg);
-  }
-
-  .review-columns .review-answer {
-    transform: rotateY(-180deg);
-  }
-
-  .review-columns.is-flipped .review-question {
-    transform: rotateY(180deg);
-  }
-
-  .review-columns.is-flipped .review-answer {
-    transform: rotateY(0deg);
   }
 
   /* The back of the card is as tall as the front, so a short answer is
@@ -1267,203 +631,14 @@ fieldset.plain legend {
     max-width: 100%;
   }
 
-  /* The input sits under the question at its natural height, so only the
-     question scrolls when the keyboard leaves too little room for both. */
-  .review-question .review-front-answer > .stack {
-    flex: 0 0 auto;
-    overflow: visible;
-    padding-top: 1.25rem;
-  }
-
-  .review-question .review-front-answer > .stack:empty {
-    display: none;
-  }
-
-  /* The input's caption and any warning under it normally float outside
-     the flow so they can't nudge a vertically centered input (see
-     `.review-answer-prompt .input-label-text` and `.answer-input-anchor`
-     below). Here the input isn't centered, so they go back into the flow,
-     where nothing can clip them. */
-  .review-front-answer .input-label-text {
-    position: static;
-    display: block;
-    margin-bottom: 0.35rem;
-  }
-
   .review-front-answer .answer-input-anchor > .error,
   .review-front-answer .answer-input-anchor > .warn,
   .review-front-answer .answer-input-anchor > .kanji-warning {
     position: static;
   }
-
-  /* Every bit of chrome here comes out of the room the question has left
-     once the keyboard is open, so the spacing is kept tight. */
-  .review-columns .review-question {
-    padding: 1rem 1rem 0.75rem;
-  }
-
-  .review-columns .review-answer {
-    padding: 1.25rem 1rem 0.75rem;
-  }
-
-  .review-question .review-front-answer > .stack {
-    padding-top: 0.75rem;
-  }
-
-  .review-columns .review-footer {
-    padding-top: 0.75rem;
-  }
 }
 
 /* With reduced motion the card fades between its sides instead of flipping. */
-@media (max-width: 759.98px) and (prefers-reduced-motion: reduce) {
-  .review-columns .review-question,
-  .review-columns .review-answer {
-    transform: none;
-    transition:
-      opacity 0.3s ease,
-      visibility 0.3s;
-  }
-
-  .review-columns .review-answer,
-  .review-columns.is-flipped .review-question {
-    transform: none;
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  .review-columns.is-flipped .review-answer {
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-.review-complete-body {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: 60vh;
-  overflow: hidden;
-  padding: 2rem 1rem;
-}
-
-.review-complete-confetti {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.confetti-piece {
-  position: absolute;
-  top: -5%;
-  border-radius: 2px;
-  opacity: 0.9;
-  animation-name: confetti-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@keyframes confetti-fall {
-  0% {
-    transform: translateY(-10vh) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(110vh) rotate(360deg);
-    opacity: 0.7;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .confetti-piece {
-    display: none;
-  }
-}
-
-.review-complete-message {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  font-size: clamp(2rem, 6vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.review-complete-duration {
-  position: relative;
-  z-index: 1;
-  margin: 0.75rem 0 0;
-  color: #9898b0;
-}
-
-.review-complete-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 3.5rem;
-}
-
-.panel.prompt {
-  background: none;
-  padding: 0;
-}
-
-.review-question,
-.review-answer {
-  display: flex;
-  flex-direction: column;
-  background: #1a1a28;
-  border-radius: 12px;
-  min-height: 50vh;
-}
-
-.review-question {
-  padding: 1.75rem 1.25rem 1rem;
-}
-
-/* Centers the question text in the space above the footer below (real
-   "Show answer" button, or an invisible spacer — see `showAnswerOnQuestionSide`),
-   so it lands at the same vertical position as the answer card's text — which
-   is centered above its own footer. */
-.review-question-content {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  /* "safe" falls back to top-aligned once content (e.g. an opened `.prompt-extras`
-     disclosure on a card that's already full height) still doesn't fit, so it scrolls from the start instead of clipping it. */
-  justify-content: safe center;
-  text-align: center;
-  overflow-y: auto;
-  /* Room for a first line's furigana annotation inside the clip box — see
-     `--furigana-overhang`. Padding rather than extra card padding so that
-     scrolled-away content is still clipped at the card's own inner edge,
-     keeping its distance from the card border. */
-  padding-top: var(--furigana-overhang);
-}
-
-/* Same size and position as the real `.review-footer` in the same spot on
-   the other card, just invisible — reserves matching space so both cards'
-   content centers at the same height regardless of which one has the real
-   "Show answer" button (see `showAnswerOnQuestionSide`). */
-.review-footer-spacer {
-  visibility: hidden;
-}
-
-.review-answer {
-  padding: 40px 30px 1rem;
-}
 
 /* The same furigana clearance as `.review-question-content` above, for the
    answer card's two cross-fading layers — which become scroll containers of
@@ -1485,58 +660,11 @@ fieldset.plain legend {
 }
 
 @media (min-width: 760px) {
-  /* Bound the whole review page to the viewport so the two cards below have
-     a definite height to fill.
-     Sizing `.app-shell` itself (rather than `.page.review`) means its own
-     top/bottom padding is included in that height (box-sizing: border-box),
-     instead of pushing the page past the viewport by that padding amount. */
-  .app-shell:has(.page.review) {
-    display: flex;
-    flex-direction: column;
-    height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
-  }
-
   .page.review {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
-  }
-
-  /* `flex: 1; min-height: 0` gives this a definite height (the space left
-     under the header) regardless of its own content, for the cards below to
-     fill. */
-  .page.review .panel.prompt {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
-
-  /* The cards always fill all the height left under the header, whatever
-     their content, so they keep the same size from one card to the next
-     instead of growing and shrinking as you review. A card with more content
-     than fits scrolls its own content rather than growing. The min-height
-     floor keeps them usable on a short window (e.g. split screen, or with an
-     on-screen keyboard open): there the page scrolls instead of the cards
-     shrinking until their buttons are clipped. */
-  .review-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: minmax(0, 1fr);
-    gap: 2rem;
-    align-items: stretch;
-    flex: 1;
-    min-height: 24rem;
-  }
-
-  .review-question,
-  .review-answer {
-    min-height: 0;
-  }
-
-  .review-answer {
-    overflow: hidden;
   }
 
   /* Only the answer's own content scrolls — the Show answer / Correct /
@@ -1554,41 +682,6 @@ fieldset.plain legend {
   .answer-content {
     justify-content: safe center;
   }
-}
-
-/* The prompt controls and the revealed answer occupy the same grid cell, so
-   the card's height is always the taller of the two — revealing the answer
-   only fades the answer layer in, it never resizes the card. */
-.review-answer-stack {
-  display: grid;
-  /* An explicit card-width column, not the implicit `auto` one: `auto`
-     grows to fit its widest layer's min-content, so a long answer in the
-     (invisible) revealed layer — which re-renders on every keystroke —
-     would widen the column past the card and drag the centered input in
-     the prompt layer sideways as the user types. */
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1;
-  min-height: 0;
-}
-
-.review-answer-stack > * {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  transition: opacity 0.4s ease;
-}
-
-.review-answer-prompt.is-hidden,
-.review-answer-revealed {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.review-answer-revealed.is-visible {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 /* Overrides `.stack`'s default gap: the prompt layer it cross-fades with
@@ -1612,12 +705,6 @@ fieldset.plain legend {
 .review-footer {
   margin-top: auto;
   padding-top: 2.5rem;
-}
-
-.review-question .review-footer,
-.review-answer-prompt .review-footer,
-.review-answer-revealed .review-footer {
-  justify-content: center;
 }
 
 /* Anchors the error/warn message below: the input's row must stay exactly
@@ -1653,72 +740,6 @@ fieldset.plain legend {
   margin: 0.35rem auto 0;
 }
 
-/* Centers the label+input as a unit (a fixed width + auto margins, not
-   `align-items: center` on the stack — that would let the label shrink-wrap
-   to its text content, and the input's `width: 100%` would then resolve
-   against that much narrower shrunk width instead of a sensible input
-   size). The label's own text stays left-aligned so it lines up with the
-   input's left edge rather than floating centered above it. `position:
-   relative` anchors `.input-label-text` below (an absolutely positioned
-   caption, not a normal flex child), so the label's own flow height is just
-   the input's — see that rule for why. */
-.review-answer-prompt label {
-  position: relative;
-  color: #9898b0;
-  width: min(22rem, 100%);
-  margin: 0 auto;
-  text-align: left;
-}
-
-/* Floats the "ひらがなで"/"日本語で"/"Construction" caption above the input
-   instead of stacking it as a normal flex child — otherwise its height gets
-   folded into the block `justify-content: safe center` centers on the
-   question side, so the input ends up sitting below the card's vertical
-   center while the revealed answer (a single line, no caption) sits dead
-   center: the two visibly don't line up. With the caption out of flow, the
-   label's height is just the input's, so both sides center on the same
-   spot. */
-.review-answer-prompt .input-label-text {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 0.35rem;
-}
-
-/* Matches `.reading-answer-value`'s font-size — the revealed correct answer
-   is shown at the same size in the same spot, so revealing it doesn't read
-   as a resize. No `max-width` cap: the input fills its label's already-capped
-   `min(22rem, 100%)` box exactly, so it shares the label's centered position
-   (and left edge) instead of sitting left-biased within a wider box. */
-.review-answer-prompt .input {
-  color: #e8e8f0;
-  font-size: 1.5rem;
-}
-
-/* The typed text stays left-aligned within the label's own box — the box
-   itself is centered on the card (via the label's width + auto margins),
-   but text inside starts at its left edge, matching the label text above
-   it and the revealed answer that lands in the same spot. Scoped to inputs
-   inside a label so `.inline-gap-input` (which sits inline within a
-   sentence, not in a label) is unaffected. */
-.review-answer-prompt label .input {
-  text-align: left;
-}
-
-.word-from-clue-input {
-  flex: 1;
-  min-height: 0;
-  justify-content: center;
-}
-
-.word-from-clue-result {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
 /* Shared by every "correct answer" display that pairs the answer text with
    a maru mark: word-from-clue's dedicated correct state, and
    AnswerComparison's correct-answer row (used by the reading/construction
@@ -1731,33 +752,6 @@ fieldset.plain legend {
   gap: 0.6rem;
 }
 
-/* AnswerComparison's "your answer" row, paired with a pink cross mark. */
-.answer-incorrect-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-/* Matches the label's own box (width + auto margins) so the revealed word
-   lands at the same left-aligned starting position the input's typed text
-   had, rather than centering as a standalone shrink-wrapped row — the maru
-   just follows it, it doesn't recenter the pair. */
-.word-from-clue-correct {
-  width: min(22rem, 100%);
-  margin: 0 auto;
-}
-
-/* Mirrors .input's own box model (padding, border width, radius) with the
-   border/background made invisible, so the revealed word lands in exactly
-   the same box the input occupied — just no longer editable. */
-.word-from-clue-word {
-  display: inline-block;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 1.5rem;
-}
-
 /* A red maru (◯) is how a Japanese teacher marks a correct answer on paper;
    this uses the site's green (review-related actions) instead of red. */
 .maru-mark {
@@ -1766,17 +760,6 @@ fieldset.plain legend {
   flex: 0 0 auto;
   border: 0.15em solid var(--green);
   border-radius: 50%;
-}
-
-/* When the correct-answer line reserves margin-top above itself for a
-   floating furigana annotation (.reading-answer-diff-line-has-furigana),
-   align-items: center on .answer-correct-row centers the maru against that
-   taller box — kanji plus reserved furigana space — rather than against the
-   kanji alone, pushing the maru above the kanji's own vertical center.
-   Giving the maru the same margin-top cancels that offset so it centers on
-   the kanji line itself. */
-.answer-correct-row-has-furigana .maru-mark {
-  margin-top: 1.1em;
 }
 
 /* A cross (×) marking the learner's own (wrong) answer, in the same pink
@@ -1806,17 +789,6 @@ fieldset.plain legend {
 
 .cross-mark::after {
   transform: translateY(-50%) rotate(-45deg);
-}
-
-.oral-answer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.75rem;
-  /* Matches `.prompt-main`'s font-size so the revealed answer reads at the
-     same size as the question it's paired with. */
-  font-size: 1.5rem;
 }
 
 .compare-diff {
@@ -1863,106 +835,6 @@ fieldset.plain legend {
   line-height: 1.65;
 }
 
-.answer-grid-label {
-  color: #9898b0;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.answer-grid-value {
-  word-break: break-word;
-}
-
-/* Matches the label/input's own box (width + auto margins) so the
-   correct/incorrect comparison lands at the same left-aligned starting
-   position the input's typed text had, rather than centering as a
-   full-width row. */
-.reading-answer-comparison {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.55rem;
-  width: min(22rem, 100%);
-  margin: 0 auto;
-}
-
-/* An incorrect answer: a long diff grows past the 22rem box up to the
-   card's full width (but still no narrower than that box, so a short one
-   keeps the input's left edge). Past the card's width AnswerComparison
-   splits it into correct/yours row pairs, spaced further apart than the
-   two lines within a pair so each pair reads as a unit. */
-.reading-answer-comparison.has-diff {
-  width: fit-content;
-  min-width: min(22rem, 100%);
-  max-width: 100%;
-  gap: 1.1rem;
-}
-
-.reading-answer-pair {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.55rem;
-}
-
-.reading-answer-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
-}
-
-.reading-answer-value {
-  display: block;
-  font-size: 1.5rem;
-  line-height: 1.45;
-}
-
-.reading-answer-diff-line {
-  position: relative;
-  display: inline-grid;
-  gap: 0.08em;
-}
-
-/* Reserves room above the diff line so the floating furigana annotation
-   (absolutely positioned, bottom: 100%) has space to render without being
-   clipped by whatever sits above the answer block. */
-.reading-answer-diff-line-has-furigana {
-  margin-top: 1.1em;
-}
-
-/* Placed on the grid, spanning only the columns of the real (non-gap) cells
-   it annotates, so the reading floats immediately above those characters
-   even when gap cells (from extra typed characters) push other parts of
-   the word further along the row. Absolutely positioned so it doesn't
-   reserve row height while hidden.
-
-   `<ruby>` reserves a full line-height for its (empty) base even with no
-   base text, stacked below the annotation — without `line-height: 0` here
-   that phantom base line pushes the whole element ~2x taller than the `rt`
-   text itself, floating it well above the row it's meant to sit on.
-
-   Left-aligned rather than centered: a group spanning multiple kanji cells
-   (e.g. 手本 read as てほん) should hang its reading off the start of the
-   first kanji, matching `.ruby-hover ruby rt` elsewhere, rather than
-   centering over the full multi-cell span. */
-.reading-answer-diff-furigana {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  margin-bottom: 0.15em;
-  line-height: 0;
-  text-align: left;
-  pointer-events: none;
-}
-
-.reading-answer-diff-cell {
-  border-radius: 3px;
-  padding: 0.04em 0.08em;
-  text-align: center;
-}
-
 .reading-answer-diff-same {
   background: var(--green);
   color: var(--on-fluoro);
@@ -1990,46 +862,6 @@ fieldset.plain legend {
   gap: 0.5rem;
 }
 
-.prompt-extras-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: none;
-  padding: 0.25rem;
-  margin: 0;
-  border-radius: 6px;
-  color: #9898b0;
-  cursor: pointer;
-}
-
-.prompt-extras-toggle:hover,
-.prompt-extras-toggle:focus-visible {
-  color: #fff;
-}
-
-.prompt-extras-toggle:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.prompt-extras-chevron {
-  width: 1.6rem;
-  height: 1.6rem;
-  transition:
-    transform 0.2s ease,
-    filter 0.15s ease;
-}
-
-.prompt-extras-toggle:hover .prompt-extras-chevron,
-.prompt-extras-toggle:focus-visible .prompt-extras-chevron {
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
-}
-
-.prompt-extras-chevron.is-open {
-  transform: rotate(180deg);
-}
-
 /* Full width (rather than shrink-wrapped to the row) so the disclosure below
    has the whole card to lay out in, not just the row's own narrow width.
    Overrides `.stack`'s gap: now that `.prompt-extras` sits in normal flow
@@ -2040,43 +872,6 @@ fieldset.plain legend {
 .prompt-extras-anchor {
   width: 100%;
   gap: 0;
-}
-
-/* Animates open/closed via the grid-rows trick: a 0fr/1fr track transition
-   collapses/expands the (overflow-hidden) content row smoothly, which a
-   plain height or max-height transition can't do for content of unknown
-   height. Left in normal flow (rather than overlaid) so opening it pushes the
-   card's other content up — it scrolls once it no longer fits the card (see
-   `.review-question-content` / `.review-answer`). */
-.prompt-extras {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s ease;
-}
-
-.prompt-extras.is-open {
-  grid-template-rows: 1fr;
-}
-
-/* The gap above the disclosure's content lives in `padding-top` rather than
-   the anchor's `.stack` gap (zeroed out above) so it only appears once the
-   disclosure is actually open — a `0fr` row track collapses this item's own
-   height, but not a fixed padding on it, so an unconditional padding-top
-   here would leave a few pixels of dead space even while closed. */
-.prompt-extras-content {
-  overflow: hidden;
-  padding-top: 0;
-  transition: padding-top 0.25s ease;
-}
-
-.prompt-extras.is-open .prompt-extras-content {
-  padding-top: 0.75rem;
-}
-
-.meanings-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
 .reading-diff {
@@ -2209,175 +1004,8 @@ code {
   overflow-y: auto;
 }
 
-.modal-panel.confirm-modal-panel {
-  width: fit-content;
-  max-width: none;
-  padding: 40px;
-}
-
-.confirm-modal-panel p {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.confirm-modal-panel .toolbar {
-  justify-content: flex-end;
-}
-
-.duplicate-cards-panel {
-  max-width: 420px;
-}
-
-.duplicate-card-list li {
-  gap: 1rem;
-  padding: 0.6rem 0;
-}
-
-/* Word over its card kind, so the kind can't wrap around the switch beside
-   it on a narrow screen. */
-.duplicate-card-label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.duplicate-card-label a {
-  font-size: 1.1rem;
-  overflow-wrap: anywhere;
-}
-
 .duplicate-card-list .switch-group {
   flex-shrink: 0;
-}
-
-/* 閉じる and 保存 share one width: 1fr columns in a fit-content grid all
-   size to the widest button's content, and it stays right-aligned. */
-.duplicate-cards-footer {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  width: fit-content;
-  margin-left: auto;
-}
-
-.duplicate-badge {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--orange);
-  color: var(--orange);
-  background: none;
-  font-family: inherit;
-  border-radius: 999px;
-  padding: 0.1rem 0.6rem;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.duplicate-badge:hover,
-.duplicate-badge:focus-visible {
-  box-shadow:
-    0 0 8px var(--orange),
-    0 0 20px var(--orange);
-}
-
-.modal-panel.leech-modal-panel {
-  width: fit-content;
-  max-width: none;
-}
-
-.leech-modal-panel h2 {
-  white-space: nowrap;
-}
-
-.leech-modal-footer {
-  justify-content: flex-end;
-  margin-top: 60px;
-}
-
-.leech-badge {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--pink);
-  color: var(--pink);
-  border-radius: 999px;
-  padding: 0.1rem 0.6rem;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-button.leech-badge-clear {
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-button.leech-badge-clear:hover,
-button.leech-badge-clear:focus-visible {
-  box-shadow:
-    0 0 8px var(--pink),
-    0 0 20px var(--pink);
-}
-
-.sync-conflict-table-scroll {
-  overflow-x: auto;
-  margin-top: 1rem;
-}
-
-.sync-conflict-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.sync-conflict-table th,
-.sync-conflict-table td {
-  padding: 0.5rem 0.75rem;
-  text-align: left;
-  border-bottom: 1px solid #252538;
-}
-
-.sync-conflict-table thead th,
-.sync-conflict-table tbody th {
-  white-space: nowrap;
-}
-
-.sync-conflict-nowrap {
-  white-space: nowrap;
-}
-
-.sync-conflict-table thead th {
-  color: #9898b0;
-  font-weight: 400;
-  font-size: 0.8rem;
-}
-
-.sync-conflict-table tbody th {
-  font-weight: 400;
-  color: #9898b0;
-}
-
-.sync-conflict-image {
-  max-width: 160px;
-  max-height: 120px;
-  object-fit: contain;
-  border-radius: 6px;
-  background: #0a0a12;
-}
-
-.sync-conflict-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-@media (max-width: 560px) {
-  .sync-conflict-actions {
-    grid-template-columns: 1fr;
-  }
 }
 
 .sync-inline {
@@ -2385,87 +1013,6 @@ button.leech-badge-clear:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-}
-
-/* Hangs below the sync button so it never pushes the header around. */
-.sync-progress {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem 0.6rem;
-  background: #1a1a28;
-  border: 1px solid #2c2c40;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-}
-
-.sync-stages {
-  display: flex;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sync-stage {
-  display: grid;
-  place-items: center;
-  color: #4a4a60;
-  transition: color 0.2s;
-}
-
-.sync-stage.done {
-  color: var(--green);
-}
-
-.sync-stage.active {
-  color: var(--blue);
-  animation: sync-stage-pulse 1.2s ease-in-out infinite;
-}
-
-.sync-stage-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-@keyframes sync-stage-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.sync-progress-bar {
-  position: relative;
-  height: 4px;
-  overflow: hidden;
-  background: #2c2c40;
-  border-radius: 2px;
-}
-
-.sync-progress-fill {
-  display: block;
-  height: 100%;
-  background: var(--blue);
-  border-radius: inherit;
-  transition: width 0.2s;
-}
-
-.sync-progress-bar.indeterminate .sync-progress-fill {
-  width: 35%;
-  animation: sync-progress-sweep 1.1s ease-in-out infinite;
-}
-
-@keyframes sync-progress-sweep {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
 }
 
 .sync-btn {
@@ -2507,16 +1054,6 @@ button.leech-badge-clear:focus-visible {
   }
 }
 
-/* ---- Single-collection home page ----------------------------------------
-   The page itself never scrolls: `.app-shell` is bounded to the viewport and
-   the card reel takes whatever height is left, scrolling internally. */
-.app-shell:has(.page.collection) {
-  display: flex;
-  flex-direction: column;
-  height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
-  padding-bottom: 0.5rem;
-}
-
 .page.collection {
   display: flex;
   flex-direction: column;
@@ -2526,107 +1063,6 @@ button.leech-badge-clear:focus-visible {
 
 .page.collection .build-footer {
   padding-top: 0.5rem;
-}
-
-.collection-actions {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.collection-actions .btn {
-  flex: 1 1 0;
-  text-align: center;
-  padding: 0.75rem 1rem;
-  font-size: 1.05rem;
-}
-
-.reel-machine {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  flex: 1;
-  min-height: 0;
-  margin-top: 1.25rem;
-}
-
-.reel-topbar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.reel-topbar .deck-search {
-  flex: 1;
-}
-
-.reel-counter {
-  flex: 0 0 auto;
-}
-
-/* The window the reel rolls behind. A light shade over the top and bottom
-   edges suggests the curve of a drum. It's exactly as tall as the list's
-   padding, so the first and last rows sit just clear of it when scrolled to
-   the end, and a short (e.g. filtered) list is never shaded at all. */
-.reel-window {
-  --reel-shade: 3rem;
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #1f1f2e;
-}
-
-.reel-window::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgb(0 0 0 / 0.4),
-    transparent var(--reel-shade),
-    transparent calc(100% - var(--reel-shade)),
-    rgb(0 0 0 / 0.4)
-  );
-}
-
-.card-list.reel {
-  height: 100%;
-  margin: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--reel-shade) 1rem;
-  /* Keyboard focus scrolls a row clear of the shaded band, not into it. */
-  scroll-padding-block: var(--reel-shade);
-  scroll-snap-type: y proximity;
-  scrollbar-width: thin;
-  scrollbar-color: #33334a transparent;
-}
-
-.card-list.reel li {
-  gap: 0.75rem;
-  padding: 0.6rem 0.25rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.06);
-  scroll-snap-align: center;
-}
-
-.card-list.reel li > a {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-list.reel li .card-schedule {
-  margin-left: auto;
-}
-
-.card-list.reel .reel-empty {
-  justify-content: center;
-  border-bottom: 0;
 }
 
 /* Rows tip away as they roll across the edge of the shaded band at the top

@@ -1,4 +1,5 @@
 import { FSRS_STATE_ORDER, fsrsStateLabel } from '../lib/sync/syncCompare';
+import './SrsStageDiagram.css';
 
 type Props = {
   state: number;

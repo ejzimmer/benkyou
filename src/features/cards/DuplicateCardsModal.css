@@ -1,0 +1,31 @@
+.duplicate-cards-panel {
+  max-width: 420px;
+}
+
+.duplicate-card-list li {
+  gap: 1rem;
+  padding: 0.6rem 0;
+}
+
+/* Word over its card kind, so the kind can't wrap around the switch beside
+   it on a narrow screen. */
+.duplicate-card-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.duplicate-card-label a {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+/* 閉じる and 保存 share one width: 1fr columns in a fit-content grid all
+   size to the widest button's content, and it stays right-aligned. */
+.duplicate-cards-footer {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: fit-content;
+  margin-left: auto;
+}

@@ -1,0 +1,342 @@
+.page.review .panel.prompt .input {
+  scroll-margin-block: 0.25rem;
+}
+
+/* Each segment gets its own small input rather than the shared
+   centered-column treatment `.review-answer-prompt label` applies
+   elsewhere — `justify-content: center` on `.phrase-reading-inputs` above
+   already centers the group as a whole. The extra `.review-answer-prompt`
+   qualifier isn't just belt-and-suspenders: `.review-answer-prompt label`
+   (a class + type selector) outweighs a bare `.phrase-reading-input` class
+   selector in specificity, so without it this reset would silently lose to
+   that rule's width/margin. */
+.review-answer-prompt .phrase-reading-input {
+  width: auto;
+  margin: 0;
+}
+
+.review-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Below the desktop breakpoint the two review cards become the front and
+   back of one flip card instead of sitting side by side (see the
+   `min-width: 760px` grid override further down). The breakpoint is
+   mirrored in `usePhoneReviewLayout`, which moves the input onto the front. */
+@media (max-width: 759.98px) {
+  .page.review .panel.prompt {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    margin-top: 0.25rem;
+  }
+
+  .review-columns {
+    flex: 1;
+    min-height: 0;
+    gap: 0.75rem;
+  }
+
+  /* Doubled class for specificity: the 50vh floor further down comes later
+     in the file. */
+  .review-columns .review-question,
+  .review-columns .review-answer {
+    min-height: 0;
+  }
+
+  /* A question's own picture shrinks to whatever height the card has left
+     after its text (down to a floor), rather than pushing past the card's
+     bottom edge and needing a scroll to see the rest of it. Only reachable
+     through definite flex heights, hence just the direct children here. */
+  .review-question-content > .stack {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  /* The question, its input and the "Show answer" button all sit on the
+     question card, and the answer card is the back of the same card:
+     "Show answer" flips it over, and the answer card's "やり直す" button
+     (shown for oral modes too, see `showFlipBack` on
+     `ReviewSessionAnswerPanel`) flips it back. */
+  .review-columns {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    perspective: 1600px;
+  }
+
+  .review-columns .review-question,
+  .review-columns .review-answer {
+    grid-column: 1;
+    grid-row: 1;
+    backface-visibility: hidden;
+    transition: transform 0.6s ease;
+  }
+
+  .review-columns .review-question {
+    transform: rotateY(0deg);
+  }
+
+  .review-columns .review-answer {
+    transform: rotateY(-180deg);
+  }
+
+  .review-columns.is-flipped .review-question {
+    transform: rotateY(180deg);
+  }
+
+  .review-columns.is-flipped .review-answer {
+    transform: rotateY(0deg);
+  }
+
+  /* The input sits under the question at its natural height, so only the
+     question scrolls when the keyboard leaves too little room for both. */
+  .review-question .review-front-answer > .stack {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding-top: 1.25rem;
+  }
+
+  .review-question .review-front-answer > .stack:empty {
+    display: none;
+  }
+
+  /* The input's caption and any warning under it normally float outside
+     the flow so they can't nudge a vertically centered input (see
+     `.review-answer-prompt .input-label-text` and `.answer-input-anchor`
+     below). Here the input isn't centered, so they go back into the flow,
+     where nothing can clip them. */
+  .review-front-answer .input-label-text {
+    position: static;
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+
+  /* Every bit of chrome here comes out of the room the question has left
+     once the keyboard is open, so the spacing is kept tight. */
+  .review-columns .review-question {
+    padding: 1rem 1rem 0.75rem;
+  }
+
+  .review-columns .review-answer {
+    padding: 1.25rem 1rem 0.75rem;
+  }
+
+  .review-question .review-front-answer > .stack {
+    padding-top: 0.75rem;
+  }
+
+  .review-columns .review-footer {
+    padding-top: 0.75rem;
+  }
+}
+
+/* With reduced motion the card fades between its sides instead of flipping. */
+@media (max-width: 759.98px) and (prefers-reduced-motion: reduce) {
+  .review-columns .review-question,
+  .review-columns .review-answer {
+    transform: none;
+    transition:
+      opacity 0.3s ease,
+      visibility 0.3s;
+  }
+
+  .review-columns .review-answer,
+  .review-columns.is-flipped .review-question {
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .review-columns.is-flipped .review-answer {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.panel.prompt {
+  background: none;
+  padding: 0;
+}
+
+.review-question,
+.review-answer {
+  display: flex;
+  flex-direction: column;
+  background: #1a1a28;
+  border-radius: 12px;
+  min-height: 50vh;
+}
+
+.review-question {
+  padding: 1.75rem 1.25rem 1rem;
+}
+
+/* Centers the question text in the space above the footer below (real
+   "Show answer" button, or an invisible spacer — see `showAnswerOnQuestionSide`),
+   so it lands at the same vertical position as the answer card's text — which
+   is centered above its own footer. */
+.review-question-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* "safe" falls back to top-aligned once content (e.g. an opened `.prompt-extras`
+     disclosure on a card that's already full height) still doesn't fit, so it scrolls from the start instead of clipping it. */
+  justify-content: safe center;
+  text-align: center;
+  overflow-y: auto;
+  /* Room for a first line's furigana annotation inside the clip box — see
+     `--furigana-overhang`. Padding rather than extra card padding so that
+     scrolled-away content is still clipped at the card's own inner edge,
+     keeping its distance from the card border. */
+  padding-top: var(--furigana-overhang);
+}
+
+/* Same size and position as the real `.review-footer` in the same spot on
+   the other card, just invisible — reserves matching space so both cards'
+   content centers at the same height regardless of which one has the real
+   "Show answer" button (see `showAnswerOnQuestionSide`). */
+.review-footer-spacer {
+  visibility: hidden;
+}
+
+.review-answer {
+  padding: 40px 30px 1rem;
+}
+
+@media (min-width: 760px) {
+  /* `flex: 1; min-height: 0` gives this a definite height (the space left
+     under the header) regardless of its own content, for the cards below to
+     fill. */
+  .page.review .panel.prompt {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* The cards always fill all the height left under the header, whatever
+     their content, so they keep the same size from one card to the next
+     instead of growing and shrinking as you review. A card with more content
+     than fits scrolls its own content rather than growing. The min-height
+     floor keeps them usable on a short window (e.g. split screen, or with an
+     on-screen keyboard open): there the page scrolls instead of the cards
+     shrinking until their buttons are clipped. */
+  .review-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: stretch;
+    flex: 1;
+    min-height: 24rem;
+  }
+
+  .review-question,
+  .review-answer {
+    min-height: 0;
+  }
+
+  .review-answer {
+    overflow: hidden;
+  }
+}
+
+/* The prompt controls and the revealed answer occupy the same grid cell, so
+   the card's height is always the taller of the two — revealing the answer
+   only fades the answer layer in, it never resizes the card. */
+.review-answer-stack {
+  display: grid;
+  /* An explicit card-width column, not the implicit `auto` one: `auto`
+     grows to fit its widest layer's min-content, so a long answer in the
+     (invisible) revealed layer — which re-renders on every keystroke —
+     would widen the column past the card and drag the centered input in
+     the prompt layer sideways as the user types. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.review-answer-stack > * {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  transition: opacity 0.4s ease;
+}
+
+.review-answer-prompt.is-hidden,
+.review-answer-revealed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.review-answer-revealed.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.review-question .review-footer,
+.review-answer-prompt .review-footer,
+.review-answer-revealed .review-footer {
+  justify-content: center;
+}
+
+/* Centers the label+input as a unit (a fixed width + auto margins, not
+   `align-items: center` on the stack — that would let the label shrink-wrap
+   to its text content, and the input's `width: 100%` would then resolve
+   against that much narrower shrunk width instead of a sensible input
+   size). The label's own text stays left-aligned so it lines up with the
+   input's left edge rather than floating centered above it. `position:
+   relative` anchors `.input-label-text` below (an absolutely positioned
+   caption, not a normal flex child), so the label's own flow height is just
+   the input's — see that rule for why. */
+.review-answer-prompt label {
+  position: relative;
+  color: #9898b0;
+  width: min(22rem, 100%);
+  margin: 0 auto;
+  text-align: left;
+}
+
+/* Floats the "ひらがなで"/"日本語で"/"Construction" caption above the input
+   instead of stacking it as a normal flex child — otherwise its height gets
+   folded into the block `justify-content: safe center` centers on the
+   question side, so the input ends up sitting below the card's vertical
+   center while the revealed answer (a single line, no caption) sits dead
+   center: the two visibly don't line up. With the caption out of flow, the
+   label's height is just the input's, so both sides center on the same
+   spot. */
+.review-answer-prompt .input-label-text {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.35rem;
+}
+
+/* Matches `.reading-answer-value`'s font-size — the revealed correct answer
+   is shown at the same size in the same spot, so revealing it doesn't read
+   as a resize. No `max-width` cap: the input fills its label's already-capped
+   `min(22rem, 100%)` box exactly, so it shares the label's centered position
+   (and left edge) instead of sitting left-biased within a wider box. */
+.review-answer-prompt .input {
+  color: #e8e8f0;
+  font-size: 1.5rem;
+}
+
+/* The typed text stays left-aligned within the label's own box — the box
+   itself is centered on the card (via the label's width + auto margins),
+   but text inside starts at its left edge, matching the label text above
+   it and the revealed answer that lands in the same spot. Scoped to inputs
+   inside a label so `.inline-gap-input` (which sits inline within a
+   sentence, not in a label) is unaffected. */
+.review-answer-prompt label .input {
+  text-align: left;
+}

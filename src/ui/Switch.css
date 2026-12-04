@@ -1,0 +1,105 @@
+.switch-group {
+  align-items: center;
+}
+
+/* The orange switch starts with neither side picked, so without a thumb
+   there's nothing to show where one option ends and the next begins. */
+.switch-orange .switch-option + .switch-option {
+  border-left: 1px solid var(--switch-accent);
+}
+
+/* Sits behind the option labels and slides between them, like an actual
+   two-position switch, flush with the track's own border on every side.
+   The gradient plus the crisp top highlight read as a raised, glossy
+   cap — a blurred inset shadow was tried too, but a blurred inset
+   shadow follows border-radius, and this thumb's radius is only ever
+   rounded on one side (see below), so a blur made that side look
+   shadowed differently from the square one. Its border-radius flips
+   between the two ends so only the outer corner (against the switch's
+   own rounded border) is rounded — the inner edge, at the divide
+   between the two options, stays square. `left`/`width` below are just the
+   fallback for the first paint before Switch.tsx measures the selected
+   option's real box and overrides them inline — the two options aren't
+   the same width, so a fixed 50% would leave the thumb's edge short of
+   or past the actual divide between the labels. */
+.switch-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 50%;
+  border-radius: 9px 0 0 9px;
+  background: linear-gradient(
+    180deg,
+    var(--switch-thumb-top),
+    var(--switch-accent) 65%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition:
+    left 0.2s ease,
+    width 0.2s ease,
+    border-radius 0.2s ease;
+}
+
+.switch-end .switch-thumb {
+  border-radius: 0 9px 9px 0;
+}
+
+.switch-option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  /* Each option sizes to its own content plus padding rather than being
+     forced to a shared 50/50 width — labels differ in length, and even
+     padding around each word matters more than equal-width boxes. The
+     thumb (see .switch-thumb) is measured in JS to match whichever box is
+     actually selected. */
+  align-items: center;
+  justify-content: center;
+  padding: 0.36rem 0.9rem;
+  font-size: 0.92rem;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--switch-accent);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.switch-option-selected {
+  color: #0f0f18;
+}
+
+.switch:where(:not(.media *)):has(input:disabled) .switch-option {
+  cursor: not-allowed;
+}
+
+/* The glow lives on the track itself rather than on the individual
+   option: the track clips its children (so the thumb's border-radius
+   only ever shows on the correct side), which would otherwise clip an
+   option's own hover glow into a lopsided sliver right at the divide. */
+.switch:where(:not(.media *)):has(.switch-option:hover):not(
+    :has(input:disabled)
+  ) {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 0 8px var(--switch-accent),
+    0 0 20px var(--switch-accent);
+}
+
+.switch-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.switch-option:has(input:focus-visible) {
+  outline: 2px solid var(--switch-accent);
+  outline-offset: -2px;
+}

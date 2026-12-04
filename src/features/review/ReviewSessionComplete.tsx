@@ -8,6 +8,7 @@ import {
   getReviewedCount,
   getReviewSessionElapsedMs,
 } from './reviewSessionTimer';
+import './ReviewSessionComplete.css';
 
 const CONFETTI_COLORS = [
   'var(--blue)',

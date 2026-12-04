@@ -62,6 +62,7 @@ import { ScrollShadow } from '../../ui/ScrollShadow';
 import { useScrollShadow } from '../../ui/useScrollShadow';
 import { LoadingScreen } from '../../ui/LoadingScreen';
 import { usePhoneReviewLayout } from './usePhoneReviewLayout';
+import './ReviewSessionPage.css';
 
 const INCORRECT_ADVANCE_DELAY_MS = 550;
 

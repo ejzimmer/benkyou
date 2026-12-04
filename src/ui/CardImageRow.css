@@ -1,0 +1,45 @@
+/* Images sit side-by-side. When they don't fit across, the row — not the
+   card — scrolls horizontally; vertically the row grows with its images
+   rather than the images scrolling inside a fixed-height row. The card's
+   content area scrolls if they don't fit (on wide screens the cards are a
+   fixed height; on phones the card grows). */
+.card-image-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  /* "safe" keeps a row of several images that overflows scrollable from
+     its first image instead of cutting off both ends. */
+  justify-content: safe center;
+  max-width: 100%;
+  overflow-x: auto;
+  /* `overflow-x: auto` zeroes this row's automatic minimum height, so in
+     the review cards' flex columns it would otherwise shrink and slice the
+     bottom off its images instead of letting the card scroll. */
+  flex-shrink: 0;
+}
+
+/* Once the review columns sit side-by-side, each column is too narrow for
+   images to usefully scroll across — stack them instead. `align-items:
+   center` (rather than `stretch`) matters here: with `object-fit: contain`
+   and a height cap, a width-stretched image letterboxes inside a box wider
+   than its scaled content — the visible photo doesn't reach the box edges,
+   so `border-radius` rounds empty corners instead of the image itself.
+   Centering keeps the box sized to the actual rendered image. */
+@media (min-width: 760px) {
+  .card-image-row {
+    flex-direction: column;
+    align-items: center;
+    overflow-x: visible;
+  }
+}
+
+/* Below the desktop breakpoint the two review cards become the front and
+   back of one flip card instead of sitting side by side (see the
+   `min-width: 760px` grid override further down). The breakpoint is
+   mirrored in `usePhoneReviewLayout`, which moves the input onto the front. */
+@media (max-width: 759.98px) {
+  /* The next image peeks in at the edge, so it's clear the row scrolls. */
+  .card-image-row-multi {
+    scroll-snap-type: x mandatory;
+  }
+}

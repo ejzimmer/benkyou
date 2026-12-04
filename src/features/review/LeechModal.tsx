@@ -1,4 +1,5 @@
 import { useModalPanelRef } from '../../ui/useModalPanelRef';
+import './LeechModal.css';
 
 type Props = {
   onEdit: () => void;

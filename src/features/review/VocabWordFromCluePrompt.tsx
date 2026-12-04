@@ -7,6 +7,7 @@ import {
   vocabExampleReadings,
 } from './reviewFlowHelpers';
 import type { PromptModeProps } from './PromptModeProps';
+import './VocabWordFromCluePrompt.css';
 
 /**
  * Asking for the Japanese word: show the English meaning, plus any example

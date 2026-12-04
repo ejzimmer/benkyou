@@ -1,4 +1,5 @@
 import { useModalPanelRef } from './useModalPanelRef';
+import './ConfirmModal.css';
 
 type Props = {
   message: string;

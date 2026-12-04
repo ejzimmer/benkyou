@@ -1,3 +1,4 @@
+import './LeechBadge.css';
 type Props = {
   /** When provided, the badge becomes clickable and clears the leech flag. */
   onClear?: () => void;
