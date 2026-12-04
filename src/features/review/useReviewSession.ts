@@ -56,17 +56,33 @@ export function useReviewSession(scopeKey: string) {
   /** Typed answers per judgement, newest last, so "undo last judgement" can
    *  restore what was entered. In-session only, not persisted. */
   const judgedAnswersRef = useRef<JudgedAnswer[]>([]);
-  /** A judgement still being saved. A second click on 正解 or 不正解 in that
-   *  time would grade the card again and drop the next card unseen. */
-  const judgingRef = useRef(false);
+  /** Set while a judgement, a leech choice or an undo is in progress, until
+   *  its result is on screen. A second click on 正解 or 不正解 before then
+   *  would grade the card again and drop the next card unseen. */
+  const busyRef = useRef(false);
   const { conflictResolutionVersion } = useSync();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const conflictReloadPendingRef = useRef(false);
 
+  useEffect(() => {
+    busyRef.current = false;
+  }, [current, phase, leechJudgement]);
+
+  function claimBusy(): boolean {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    return true;
+  }
+
   const load = useCallback(async () => {
     setLoading(true);
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     setPendingIncorrectDelay(false);
+    setLeechJudgement(null);
     const resumed = await queue.loadQueue();
     const snap =
       resumed?.phase === 'answer'
@@ -136,44 +152,45 @@ export function useReviewSession(scopeKey: string) {
   }
 
   async function judge(correct: boolean) {
-    if (!current || pendingIncorrectDelay || judgingRef.current) return;
-    judgingRef.current = true;
+    if (!current || pendingIncorrectDelay || !claimBusy()) return;
+    const item = current;
+    const key = buildDueItemKey(item);
+    const wasWrong = queue.wrongKeys.has(key);
+    let becameLeech: boolean;
     try {
-      const item = current;
-      const key = buildDueItemKey(item);
-      const wasWrong = queue.wrongKeys.has(key);
-      judgedAnswersRef.current.push({
-        cardId: item.card.id,
-        modeId: item.modeId,
-        typed: answer.typed,
-        wasWrong,
-        wasCorrect: correct,
-      });
-      const { becameLeech } = await commitJudgement(
+      ({ becameLeech } = await commitJudgement(
         item.card.id,
         item.modeId,
         answer.promptToRevealMs,
         correct,
         answer.snapshot,
-      );
-      if (correct) {
-        setSessionQueue((q) => q.slice(1));
-        incrementReviewedCount(scopeKey);
-        if (wasWrong) updateWrongKeys((prev) => removeKey(prev, key));
-        showPrompt();
-      } else if (becameLeech) {
-        setLeechJudgement({ item, wasWrong, key });
-      } else {
-        advanceAfterIncorrect({ item, wasWrong, key });
-      }
-    } finally {
-      judgingRef.current = false;
+      ));
+    } catch (error) {
+      busyRef.current = false;
+      throw error;
+    }
+    judgedAnswersRef.current.push({
+      cardId: item.card.id,
+      modeId: item.modeId,
+      typed: answer.typed,
+      wasWrong,
+      wasCorrect: correct,
+    });
+    if (correct) {
+      setSessionQueue((q) => q.slice(1));
+      incrementReviewedCount(scopeKey);
+      if (wasWrong) updateWrongKeys((prev) => removeKey(prev, key));
+      showPrompt();
+    } else if (becameLeech) {
+      setLeechJudgement({ item, wasWrong, key });
+    } else {
+      advanceAfterIncorrect({ item, wasWrong, key });
     }
   }
 
   /** Keeps reviewing a new leech, marked as one, after the leech modal. */
   async function keepLeech() {
-    if (!leechJudgement) return;
+    if (!leechJudgement || !claimBusy()) return;
     const { item } = leechJudgement;
     setLeechJudgement(null);
     await markLeech(item.card.id, item.modeId);
@@ -184,7 +201,7 @@ export function useReviewSession(scopeKey: string) {
   }
 
   async function deleteLeechCard() {
-    if (!leechJudgement) return;
+    if (!leechJudgement || !claimBusy()) return;
     const cardId = leechJudgement.item.card.id;
     setLeechJudgement(null);
     await deleteCard(cardId);
@@ -207,6 +224,15 @@ export function useReviewSession(scopeKey: string) {
   }
 
   async function undoJudgement() {
+    if (!claimBusy()) return;
+    try {
+      await restoreUndoneJudgement();
+    } finally {
+      busyRef.current = false;
+    }
+  }
+
+  async function restoreUndoneJudgement() {
     cancelIncorrectDelay();
     const undone = await undoLastJudgement();
     if (!undone) return;
