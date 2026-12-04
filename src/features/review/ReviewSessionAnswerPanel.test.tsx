@@ -45,7 +45,6 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
           item={readingItem}
           typed="ねこ"
           expected="ねこ"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -79,7 +78,6 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
           item={readingItem}
           typed="こーひー"
           expected="コーヒー"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -104,7 +102,6 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
           item={vocabWordItem}
           typed="1回"
           expected="一回"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -126,7 +123,6 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
           item={item}
           typed="食べます"
           expected="食べる"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -146,7 +142,6 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
           item={readingItem}
           typed="しゅかん"
           expected="しゅんかん"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -217,7 +212,6 @@ function renderRevealedReview(item: DueItem) {
         item={item}
         typed=""
         expected=""
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />
@@ -246,7 +240,6 @@ describe('ReviewSessionAnswerPanel in an oral mode', () => {
         item={vocabItem('vocab_oral_en')}
         typed=""
         expected=""
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
         showFlipBack
@@ -265,7 +258,6 @@ function renderAnswerPanel(typed: string) {
       item={vocabWordItem}
       typed={typed}
       expected="猫"
-      pendingIncorrectDelay={false}
       onJudge={vi.fn()}
       onUndoAnswer={vi.fn()}
     />,
@@ -323,7 +315,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
           item={furiganaOnlyItem()}
           typed="特殊な方法"
           expected="特殊な製法"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -365,7 +356,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
           item={item}
           typed="結論に至る"
           expected="結論に至る"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -382,7 +372,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
           item={furiganaOnlyItem()}
           typed="特殊な製法"
           expected="特殊な製法"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -405,7 +394,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
           item={item}
           typed="特殊な製法"
           expected="特殊な製法"
-          pendingIncorrectDelay={false}
           onJudge={vi.fn()}
           onUndoAnswer={vi.fn()}
         />,
@@ -448,7 +436,6 @@ describe('ReviewSessionAnswerPanel showing furigana over a gap answer', () => {
         item={item}
         typed="結論に至る"
         expected="結論に至る"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,
@@ -513,7 +500,6 @@ describe('ReviewSessionAnswerPanel in the gap reading mode', () => {
         item={readingItem()}
         typed="けつろん, いたる"
         expected="けつろん, いたる"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,
@@ -532,7 +518,6 @@ describe('ReviewSessionAnswerPanel in the gap reading mode', () => {
         item={readingItem()}
         typed="けつろんいたる"
         expected="けつろん, いたる"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,
@@ -551,7 +536,6 @@ describe('ReviewSessionAnswerPanel choosing which button to focus for a gap answ
         item={twoGapItem()}
         typed="流し呼ぶ"
         expected="流し, 呼ぶ"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,
@@ -568,7 +552,6 @@ describe('ReviewSessionAnswerPanel choosing which button to focus for a gap answ
         item={twoGapItem()}
         typed="流し, 呼ぶ"
         expected="流し, 呼ぶ"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,
@@ -608,7 +591,6 @@ describe('ReviewSessionAnswerPanel choosing which button to focus for a gap answ
         item={item}
         typed="はいそうです"
         expected="はい、そうです"
-        pendingIncorrectDelay={false}
         onJudge={vi.fn()}
         onUndoAnswer={vi.fn()}
       />,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { toHiragana } from 'wanakana';
 import {
   commitJudgement,
@@ -11,31 +11,14 @@ import {
   type DueItem,
   type JudgementSnapshot,
 } from '../../services/review';
-import {
-  applyDuplicateVerdicts,
-  clearLeech,
-  deleteCard,
-  markLeech,
-} from '../../services/cards';
-import { db } from '../../lib/db/schema';
+import { clearLeech, deleteCard, markLeech } from '../../services/cards';
 import { useSync } from '../../lib/sync/SyncContext';
-import {
-  finalizeReadingAnswer,
-  hasLatinScript,
-} from '../../lib/japanese/normalize';
-import { matchesConfusedWord } from '../../lib/japanese/confusedWords';
-import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
+import { finalizeReadingAnswer } from '../../lib/japanese/normalize';
 import { ReviewSessionComplete } from './ReviewSessionComplete';
 import { ReviewSessionHeader } from './ReviewSessionHeader';
-import { ShowAnswerButton } from './ShowAnswerButton';
-import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
-import { ReviewFooter } from './ReviewFooter';
+import { ReviewCard } from './ReviewCard';
 import { LeechModal } from './LeechModal';
-import {
-  DuplicateCardsModal,
-  type DuplicateChanges,
-} from '../cards/DuplicateCardsModal';
-import { useDuplicateCards } from '../cards/useDuplicateCards';
+import { DuplicateCardsModal } from '../cards/DuplicateCardsModal';
 import {
   clearReviewSessionTimer,
   decrementReviewedCount,
@@ -44,263 +27,170 @@ import {
   startReviewSessionTimer,
   useReviewSessionTimerVisibility,
 } from './reviewSessionTimer';
-import { readWrongKeys, writeWrongKeys } from './reviewWrongKeys';
+import { readWrongKeys } from './reviewWrongKeys';
 import {
-  getAlternateAnswersFor,
-  answerMissingKanji,
-  answersMatch,
-  appliesConfusedWordCheck,
-  getExpectedAnswer,
-  hasMissingDoubledN,
   isReadingTypingMode,
   REVIEW_MODE_LABELS,
-  requiresTyping,
-  showAnswerOnQuestionSide,
   warnsNonHiraganaReading,
 } from './reviewFlowHelpers';
-import { ScrollShadow } from '../../ui/ScrollShadow';
-import { useScrollShadow } from '../../ui/useScrollShadow';
+import { buildDueItemKey, prioritizeResumeItem } from './dueQueueOrder';
+import { findAnswerWarning } from './findAnswerWarning';
+import { useAnswerWarning } from './useAnswerWarning';
+import { useDuplicateReview } from './useDuplicateReview';
+import { useEnterToShowAnswer } from './useEnterToShowAnswer';
+import { useResumeParams } from './useResumeParams';
+import { useReviewFocus, type ReviewPhase } from './useReviewFocus';
+import {
+  addKey,
+  removeKey,
+  removeKeysForCards,
+  useWrongKeys,
+} from './useWrongKeys';
 import { LoadingScreen } from '../../ui/LoadingScreen';
-import { usePhoneReviewLayout } from './usePhoneReviewLayout';
 import './ReviewSessionPage.css';
 
 const INCORRECT_ADVANCE_DELAY_MS = 550;
+// Session timer and wrong-answer storage are keyed by scope; the whole
+// collection is reviewed together.
+const SCOPE_KEY = 'all';
+const BACK_TO = '/cards';
 
-type Phase = 'prompt' | 'answer';
+type JudgedAnswer = {
+  cardId: string;
+  modeId: string;
+  typed: string;
+  /** Was this item already in `wrongKeys` right before this judgement? */
+  wasWrong: boolean;
+  /** Was this judgement graded correct? Undo then also takes back the
+   *  reviewed-count bump. */
+  wasCorrect: boolean;
+};
 
-function buildDueItemKey(item: DueItem): string {
-  return `${item.card.id}:${item.modeId}`;
-}
-
-function prioritizeResumeItem(
-  queue: DueItem[],
-  resumeCardId: string | null,
-  resumeModeId: string | null,
-): DueItem[] {
-  if (!resumeCardId) return queue;
-
-  const exactIndex = queue.findIndex(
-    (item) => item.card.id === resumeCardId && item.modeId === resumeModeId,
-  );
-  const fallbackIndex =
-    exactIndex >= 0
-      ? exactIndex
-      : queue.findIndex((item) => item.card.id === resumeCardId);
-
-  if (fallbackIndex <= 0) return queue;
-
-  const rest = [...queue];
-  const [item] = rest.splice(fallbackIndex, 1);
-
-  // `item` must land exactly at the front — CardEditPage's "back" link and
-  // the resume URL params depend on the resumed card/mode reappearing
-  // immediately. If that leaves another due item for the same card right
-  // behind it (rest[0]), move that one conflicting neighbour back instead of
-  // disturbing where `item` goes.
-  if (rest[0]?.card.id === item.card.id) {
-    const [conflict, ...remainder] = rest;
-    return [item, ...requeueAfterIncorrect(remainder, conflict)];
-  }
-  return [item, ...rest];
-}
+/** An incorrect judgement that pushed the row's lapses past the leech
+ *  threshold. `wasWrong`/`key` are carried so the dismiss choice can share
+ *  `advanceAfterIncorrect` with the plain wrong-answer path. */
+type LeechPrompt = { item: DueItem; wasWrong: boolean; key: string };
 
 export function ReviewSessionPage() {
   const navigate = useNavigate();
-  // Session timer / wrong-answer storage is keyed by scope; the whole
-  // collection is reviewed together.
-  const scopeKey = 'all';
-  useReviewSessionTimerVisibility(scopeKey);
-  const [searchParams, setSearchParams] = useSearchParams();
-  /**
-   * Captured once per mount so `load` doesn't depend on live `searchParams` —
-   * we strip these from the URL right after consuming them (see `load`) to
-   * stop a later browser refresh from replaying stale resume state, and that
-   * strip must not itself trigger a second, destructive `load()` call.
-   */
-  const resumeParamsRef = useRef({
-    cardId: searchParams.get('resumeCardId'),
-    modeId: searchParams.get('resumeModeId'),
-    phase: searchParams.get('resumePhase'),
-    typed: searchParams.get('resumeTyped'),
-  });
-  /**
-   * `setSearchParams`'s identity can change when `searchParams` changes (e.g.
-   * from `load`'s own call to it below). Reading it via a ref keeps `load`'s
-   * identity stable across that, so stripping the resume params doesn't
-   * retrigger the mount effect into calling `load` a second time.
-   */
-  const setSearchParamsRef = useRef(setSearchParams);
-  setSearchParamsRef.current = setSearchParams;
+  useReviewSessionTimerVisibility(SCOPE_KEY);
+  const { readResumeParams, forgetResumeParams, stripResumeParamsFromUrl } =
+    useResumeParams();
   const { conflictResolutionVersion } = useSync();
   const [sessionQueue, setSessionQueue] = useState<DueItem[]>([]);
-  /**
-   * Keys (`buildDueItemKey`) of items currently in `sessionQueue` that were
-   * judged incorrect at least once this session and are waiting on a
-   * correct retry. Mirrored to sessionStorage (`reviewWrongKeys.ts`) so it
-   * survives the remount that happens when the user edits a card mid-session
-   * and returns — `load()` restores it there instead of always resetting.
-   */
-  const [wrongKeys, setWrongKeys] = useState<Set<string>>(new Set());
-  /**
-   * Set once an incorrect judgement pushes a scheduling row's lapses past
-   * the leech threshold — blocks the session on `LeechModal` until the user
-   * picks edit/delete/dismiss. `wasWrong`/`key` are carried through so the
-   * dismiss choice can share `advanceAfterIncorrect` with the plain
-   * wrong-answer path.
-   */
-  const [leechPrompt, setLeechPrompt] = useState<{
-    item: DueItem;
-    wasWrong: boolean;
-    key: string;
-  } | null>(null);
-  const [phase, setPhase] = useState<Phase>('prompt');
+  const { wrongKeys, updateWrongKeys, replaceWrongKeys } =
+    useWrongKeys(SCOPE_KEY);
+  /** Blocks the session on `LeechModal` until the user picks
+   *  edit/delete/dismiss. */
+  const [leechPrompt, setLeechPrompt] = useState<LeechPrompt | null>(null);
+  const [phase, setPhase] = useState<ReviewPhase>('prompt');
   const [typed, setTyped] = useState('');
-  const [readingWarn, setReadingWarn] = useState(false);
-  const [kanjiWarn, setKanjiWarn] = useState(false);
-  const [latinWarn, setLatinWarn] = useState(false);
-  const [nWarn, setNWarn] = useState(false);
-  /** Typed answer matches a word this card's author flagged as easy to
-   * confuse with the actual answer (`confusedWith`) — holds the matched
-   * word so the message can name it; a validation error, not a graded
-   * mistake. */
-  const [confusedMatch, setConfusedMatch] = useState<string | null>(null);
+  const { warningFlags, showWarning, clearWarning, clearWarningOnEdit } =
+    useAnswerWarning();
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<JudgementSnapshot | null>(null);
-  /** Prompt shown → “Show answer” (FSRS latency heuristic); cleared after grading */
+  /** Prompt shown → "Show answer", for the FSRS latency heuristic. */
   const [promptToRevealMs, setPromptToRevealMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [pendingIncorrectDelay, setPendingIncorrectDelay] = useState(false);
-  const questionContentRef = useScrollShadow<HTMLDivElement>();
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /**
-   * Typed answers per judgement, newest last, so "undo last judgement" can
-   * restore what was entered. In-session only — not persisted across reloads.
-   */
-  const judgedTypedHistoryRef = useRef<
-    Array<{
-      cardId: string;
-      modeId: string;
-      typed: string;
-      /** Was this item already in `wrongKeys` right before this judgement? */
-      wasWrong: boolean;
-      /** Was this judgement itself graded correct? (undo needs to know whether to undo the reviewed-count bump too.) */
-      wasCorrect: boolean;
-    }>
-  >([]);
-  const showAnswerBtnRef = useRef<HTMLButtonElement>(null);
-  const isPhoneLayout = usePhoneReviewLayout();
-  const phaseRef = useRef<Phase>(phase);
+  /** Typed answers per judgement, newest last, so "undo last judgement" can
+   *  restore what was entered. In-session only, not persisted. */
+  const judgedAnswersRef = useRef<JudgedAnswer[]>([]);
+  const phaseRef = useRef<ReviewPhase>(phase);
   const conflictReloadPendingRef = useRef(false);
   /**
-   * Set once `load()` finds at least one due item this mount. Distinguishes
-   * "queue emptied because the user finished reviewing" (show the
-   * congratulatory ReviewSessionComplete screen) from "there was never
-   * anything due to begin with" (a plain empty state) — both look like
-   * `!current` otherwise.
+   * Set once `load()` finds at least one due item this mount. Tells "the
+   * queue emptied because the user finished" (show ReviewSessionComplete)
+   * apart from "nothing was due to begin with"; both look like `!current`.
    */
   const hadDueItemsRef = useRef(false);
-  /**
-   * Whether this mount has already started/resumed the review-session timer.
-   * Guards against re-starting it on every `load()` call within the same
-   * mount (e.g. a mid-session sync-conflict reload).
-   */
+  /** Stops a later `load()` in the same mount (e.g. a sync-conflict reload)
+   *  from restarting the session timer. */
   const timerStartedRef = useRef(false);
-  /**
-   * Bumped every time the prompt (re-)becomes the active side. The
-   * prompt/answer layers stay permanently mounted (so revealing the answer
-   * never resizes the card) — so returning to "prompt" for the *same*
-   * card/mode (Undo answer, Undo last judgement) doesn't change the typing
-   * input's focusKey, and its autofocus effect wouldn't otherwise re-run.
-   * Folded into that focusKey below to force it to.
-   */
-  const [promptFocusToken, setPromptFocusToken] = useState(0);
-  /** Focus-only counterpart to `promptFocusToken` — see the prop's doc on
-   *  `ReviewSessionPromptBody`. Separate from the answer panel's token below
-   *  because both layers stay mounted: bumping the prompt's while the answer
-   *  is showing would pull focus back onto the (inert) typing input. */
-  const [promptRefocusToken, setPromptRefocusToken] = useState(0);
-  const [answerRefocusToken, setAnswerRefocusToken] = useState(0);
+
+  const current = sessionQueue[0];
+  const focus = useReviewFocus(current, phase, pendingIncorrectDelay);
+  const duplicates = useDuplicateReview(current, {
+    // Checking duplicates is a detour, not thinking time: leaving the clock
+    // running would charge the whole visit to prompt→reveal latency and
+    // downgrade the FSRS grade. The list also shows the other cards'
+    // Japanese, which for `vocab_type_word_from_clue` is this card's answer,
+    // so drop the timing signal rather than subtracting the detour. `null`
+    // grades a correct answer neutrally, as on resume.
+    onOpen: () => setStartedAt(null),
+    // The modal's focus trap hands focus back to the badge that opened it,
+    // where Enter just re-opens the modal, or to nothing at all if
+    // dismissing the last match unmounted that badge.
+    onClose: focus.restoreFocus,
+    onMerge: (mergedCard, removedCardIds) => {
+      // The merged-in cards are gone, so their own items can't be reviewed
+      // any more; this card's items show its merged content.
+      setSessionQueue((q) =>
+        q
+          .filter((it) => !removedCardIds.has(it.card.id))
+          .map((it) =>
+            it.card.id === mergedCard.id ? { ...it, card: mergedCard } : it,
+          ),
+      );
+      updateWrongKeys((prev) => removeKeysForCards(prev, removedCardIds));
+    },
+  });
 
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
 
-  useEffect(() => {
-    if (phase === 'prompt') setPromptFocusToken((n) => n + 1);
-  }, [phase]);
-
   const load = useCallback(async () => {
     setLoading(true);
-    const {
-      cardId: resumeCardId,
-      modeId: resumeModeId,
-      phase: resumePhase,
-      typed: resumeTyped,
-    } = resumeParamsRef.current;
+    const resume = readResumeParams();
     const q = prioritizeResumeItem(
       await getDueQueue(),
-      resumeCardId,
-      resumeModeId,
+      resume.cardId,
+      resume.modeId,
     );
     if (q.length > 0) {
       hadDueItemsRef.current = true;
       if (!timerStartedRef.current) {
         timerStartedRef.current = true;
-        // Picks back up an in-progress session's timer across a browser
-        // refresh (or the resume-from-card-edit remount) rather than
-        // resetting it — only a genuinely new session (nothing stored,
-        // because the last one was explicitly exited or completed) starts
-        // fresh. See the "Exit review" links below and in
-        // `ReviewSessionComplete` for where a session's timer is cleared.
-        if (!resumeReviewSessionTimerIfPresent(scopeKey)) {
-          startReviewSessionTimer(scopeKey);
+        // Picks an in-progress session's timer back up across a refresh (or
+        // the resume-from-card-edit remount). Only a new session (nothing
+        // stored, because the last one was exited or completed) starts
+        // fresh.
+        if (!resumeReviewSessionTimerIfPresent(SCOPE_KEY)) {
+          startReviewSessionTimer(SCOPE_KEY);
         }
       }
     }
     setSessionQueue(q);
-    // Resuming from the edit page (or any other remount mid-session): pick
-    // the redo pile back up from sessionStorage rather than wiping it, and
-    // narrow it to keys still actually present in the reloaded queue (a
-    // card edit can remove the mode that was marked wrong). A genuinely
-    // fresh session (no resumeCardId) always starts empty.
+    // Resuming mid-session picks the redo pile back up, narrowed to keys
+    // still in the reloaded queue (a card edit can remove the mode that was
+    // marked wrong). A fresh session always starts empty.
     const validKeys = new Set(q.map(buildDueItemKey));
-    const restoredWrongKeys = resumeCardId
-      ? new Set([...readWrongKeys(scopeKey)].filter((k) => validKeys.has(k)))
-      : new Set<string>();
-    setWrongKeys(restoredWrongKeys);
-    writeWrongKeys(scopeKey, restoredWrongKeys);
+    replaceWrongKeys(
+      resume.cardId
+        ? new Set([...readWrongKeys(SCOPE_KEY)].filter((k) => validKeys.has(k)))
+        : new Set<string>(),
+    );
 
-    // Resuming from the edit page: put back the phase/typed answer the user
-    // had before navigating away, as long as the same card+mode is still
-    // the one at the front of the queue (it may not be, e.g. if the edit
-    // removed the mode that was being reviewed).
+    // Put back the phase and typed answer from before the user left, as long
+    // as the same card and mode is still at the front of the queue (the edit
+    // may have removed the mode that was being reviewed).
     const resumedItem = q[0];
     const canResume =
-      resumeCardId != null &&
-      resumedItem?.card.id === resumeCardId &&
-      (resumeModeId == null || resumedItem.modeId === resumeModeId);
-    // Consumed (or deemed inapplicable) — clear so a later `load()` within
-    // this same mount (e.g. a mid-session sync-conflict reload) doesn't
-    // replay it, and doesn't redundantly re-strip the URL below.
-    resumeParamsRef.current = {
-      cardId: null,
-      modeId: null,
-      phase: null,
-      typed: null,
-    };
+      resume.cardId != null &&
+      resumedItem?.card.id === resume.cardId &&
+      (resume.modeId == null || resumedItem.modeId === resume.modeId);
+    forgetResumeParams();
 
-    const restoredTyped = canResume ? (resumeTyped ?? '') : '';
+    const restoredTyped = canResume ? (resume.typed ?? '') : '';
     setTyped(restoredTyped);
-    setReadingWarn(false);
-    setKanjiWarn(false);
-    setLatinWarn(false);
-    setNWarn(false);
-    setConfusedMatch(null);
+    clearWarning();
     setStartedAt(null);
     setPromptToRevealMs(null);
     setPendingIncorrectDelay(false);
 
-    if (canResume && resumePhase === 'answer' && resumedItem) {
+    if (canResume && resume.phase === 'answer' && resumedItem) {
       const snap = await prepareJudgement(
         resumedItem.card.id,
         resumedItem.modeId,
@@ -315,7 +205,7 @@ export function ReviewSessionPage() {
           restoredTyped,
         )
       ) {
-        setReadingWarn(true);
+        showWarning({ kind: 'reading' });
       }
     } else {
       setSnapshot(null);
@@ -323,39 +213,26 @@ export function ReviewSessionPage() {
     }
 
     setLoading(false);
-
-    // Strip from the URL too — a later browser refresh is a fresh mount
-    // (a new resumeParamsRef), so without this it would read the same
-    // params straight out of the address bar and replay this now-stale
-    // resume state onto whatever card happens to be due at that point.
-    if (resumeCardId != null) {
-      setSearchParamsRef.current(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.delete('resumeCardId');
-          next.delete('resumeModeId');
-          next.delete('resumePhase');
-          next.delete('resumeTyped');
-          return next;
-        },
-        { replace: true },
-      );
-    }
-  }, []);
+    if (resume.cardId != null) stripResumeParamsFromUrl();
+  }, [
+    readResumeParams,
+    forgetResumeParams,
+    stripResumeParamsFromUrl,
+    replaceWrongKeys,
+    clearWarning,
+    showWarning,
+  ]);
 
   useEffect(() => {
-    // Reload whenever a manually-triggered sync resolves a conflict — that
-    // can overwrite the card/scheduling row this session is holding with the
-    // merged version.
-    // Don't yank the current card out from under the user while they're
-    // looking at the revealed answer, deciding correct/incorrect — defer
-    // until they've moved back to a prompt.
+    // A sync that resolves a conflict can overwrite the card or scheduling
+    // row this session holds, so reload. Not while the user is looking at
+    // the revealed answer deciding correct/incorrect, though: that waits
+    // until they're back on a prompt.
     if (phaseRef.current === 'answer') {
       conflictReloadPendingRef.current = true;
       return;
     }
     load();
-    // phaseRef is a ref mirror, read but intentionally not a dependency here.
   }, [load, conflictResolutionVersion]);
 
   useEffect(() => {
@@ -371,105 +248,15 @@ export function ReviewSessionPage() {
     };
   }, []);
 
-  const current = sessionQueue[0];
-  const backTo = '/cards';
-
-  // Surfaced right in the session rather than only on the edit page: a
-  // duplicate is easiest to recognise while actually reviewing the card.
-  // Nothing renders unless there's something to report.
-  const { matches: duplicateMatches, dismissed: dismissedDuplicates } =
-    useDuplicateCards(current?.card);
-  const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
-  const [duplicateErr, setDuplicateErr] = useState<string | null>(null);
-  const [savingDuplicates, setSavingDuplicates] = useState(false);
-  const duplicateCardId = current?.card.id;
-
-  // Close the modal when moving on to the next card, and when the last
-  // remaining duplicate has just been dismissed — leaving it open on an empty
-  // list would strand the user on a panel with nothing in it.
-  useEffect(() => {
-    setShowDuplicatesModal(false);
-    setDuplicateErr(null);
-  }, [duplicateCardId]);
-
-  const duplicatesModalWasOpen = useRef(false);
-  useEffect(() => {
-    const justClosed = duplicatesModalWasOpen.current && !showDuplicatesModal;
-    duplicatesModalWasOpen.current = showDuplicatesModal;
-
-    if (showDuplicatesModal) {
-      // A failure from an earlier visit to this card's list is stale now.
-      setDuplicateErr(null);
-      // Checking duplicates is a detour, not thinking time: leaving the clock
-      // running would charge the whole visit to prompt→reveal latency and
-      // downgrade the FSRS grade. The duplicate list also shows the other
-      // cards' Japanese, which for `vocab_type_word_from_clue` is this card's
-      // answer — so drop the timing signal rather than trying to subtract the
-      // detour. `null` grades a correct answer neutrally, as on resume.
-      setStartedAt(null);
-      return;
-    }
-
-    // The modal's focus trap hands focus back to the badge that opened it —
-    // where Enter just re-opens the modal and typing goes nowhere — or to
-    // nothing at all, if dismissing the last match unmounted that badge.
-    if (!justClosed || !current || pendingIncorrectDelay) return;
-    if (phase === 'answer') {
-      setAnswerRefocusToken((n) => n + 1);
-      return;
-    }
-    if (requiresTyping(current.modeId)) {
-      // Focus only: `promptFocusToken` would also restart the prompt, and
-      // with it collapse a hint disclosure the user has open.
-      setPromptRefocusToken((n) => n + 1);
-    } else {
-      showAnswerBtnRef.current?.focus({ preventScroll: true });
-    }
-  }, [showDuplicatesModal, current, phase, pendingIncorrectDelay]);
-
-  useEffect(() => {
-    if (duplicateMatches.length === 0 && dismissedDuplicates.length === 0) {
-      setShowDuplicatesModal(false);
-    }
-  }, [duplicateMatches.length, dismissedDuplicates.length]);
-
-  // Nothing due and nothing was due this mount either — this is a direct
-  // visit to a review URL with an empty queue (including a refresh on the
-  // completion screen, which resets `hadDueItemsRef`), not mid-session
-  // emptying out. There's no completion screen to show for that, so bounce
-  // back to the landing page instead of rendering a dead-end empty state.
+  // Nothing due and nothing was due this mount either: a direct visit to a
+  // review URL with an empty queue (including a refresh on the completion
+  // screen), not a session emptying out. There's no completion screen for
+  // that, so go back instead of rendering a dead end.
   useEffect(() => {
     if (!loading && !current && !hadDueItemsRef.current) {
-      navigate(backTo, { replace: true });
+      navigate(BACK_TO, { replace: true });
     }
-  }, [loading, current, backTo, navigate]);
-
-  const wrongCount = useMemo(
-    () =>
-      sessionQueue.filter((item) => wrongKeys.has(buildDueItemKey(item)))
-        .length,
-    [sessionQueue, wrongKeys],
-  );
-  const remainingCount = sessionQueue.length - wrongCount;
-
-  const handleTypedChange = useCallback(
-    (value: string) => {
-      // Validation messages (Latin script, kanji-missing, non-hiragana
-      // reading) are about what was typed at submit time — once the user edits
-      // the answer, clear them immediately rather than leaving a stale warning
-      // up until the next submit attempt re-validates.
-      setReadingWarn(false);
-      setKanjiWarn(false);
-      setLatinWarn(false);
-      setConfusedMatch(null);
-      if (current && isReadingTypingMode(current.modeId)) {
-        setTyped(toHiragana(value, { IMEMode: true }));
-      } else {
-        setTyped(value);
-      }
-    },
-    [current],
-  );
+  }, [loading, current, navigate]);
 
   useEffect(() => {
     if (current && phase === 'prompt' && !pendingIncorrectDelay) {
@@ -477,46 +264,44 @@ export function ReviewSessionPage() {
     }
   }, [current, phase, pendingIncorrectDelay]);
 
-  const modeLabel = useMemo(() => {
-    if (!current) return '';
-    return REVIEW_MODE_LABELS[current.modeId];
-  }, [current]);
+  const wrongCount = useMemo(
+    () =>
+      sessionQueue.filter((item) => wrongKeys.has(buildDueItemKey(item)))
+        .length,
+    [sessionQueue, wrongKeys],
+  );
 
-  useEffect(() => {
-    if (
-      phase === 'prompt' &&
-      current &&
-      !pendingIncorrectDelay &&
-      !requiresTyping(current.modeId)
-    ) {
-      showAnswerBtnRef.current?.focus({ preventScroll: true });
-    }
-  }, [phase, current, pendingIncorrectDelay]);
+  const handleTypedChange = useCallback(
+    (value: string) => {
+      clearWarningOnEdit();
+      if (current && isReadingTypingMode(current.modeId)) {
+        setTyped(toHiragana(value, { IMEMode: true }));
+      } else {
+        setTyped(value);
+      }
+    },
+    [current, clearWarningOnEdit],
+  );
 
-  /** Updates `wrongKeys` and mirrors the result to sessionStorage in the same
-   *  step, so the redo pile can't drift out of sync with what's persisted. */
-  function updateWrongKeys(updater: (prev: Set<string>) => Set<string>) {
-    setWrongKeys((prev) => {
-      const next = updater(prev);
-      writeWrongKeys(scopeKey, next);
-      return next;
-    });
-  }
-
-  function resetPromptAfterJudgement() {
+  function resetPrompt() {
     setTyped('');
-    setReadingWarn(false);
-    setKanjiWarn(false);
-    setLatinWarn(false);
-    setNWarn(false);
-    setConfusedMatch(null);
+    clearWarning();
     setStartedAt(null);
     setSnapshot(null);
     setPromptToRevealMs(null);
+    setPhase('prompt');
   }
 
-  async function prepareAndShowAnswer() {
+  async function tryShowAnswer() {
     if (!current) return;
+    let finalTyped = typed;
+    if (isReadingTypingMode(current.modeId) && typed) {
+      finalTyped = finalizeReadingAnswer(typed);
+      if (finalTyped !== typed) setTyped(finalTyped);
+    }
+    const warning = findAnswerWarning(current.card, current.modeId, finalTyped);
+    showWarning(warning);
+    if (warning) return;
     const elapsed =
       startedAt != null ? Math.round(performance.now() - startedAt) : null;
     const snap = await prepareJudgement(current.card.id, current.modeId);
@@ -525,118 +310,21 @@ export function ReviewSessionPage() {
     setPhase('answer');
   }
 
-  function checkSubmitTyped(typedValue: string = typed): boolean {
-    if (!current) return true;
-    const c = current.card;
-    const m = current.modeId;
-    setReadingWarn(false);
-    setKanjiWarn(false);
-    setLatinWarn(false);
-    setNWarn(false);
-    setConfusedMatch(null);
-    // An answer the card already accepts is never a validation error — in
-    // particular a kana spelling listed in its `alternateAnswers` (or a "/"
-    // alternate) mustn't be blocked by the needs-kanji check below.
-    if (
-      typedValue.trim() &&
-      answersMatch(
-        m,
-        typedValue,
-        getExpectedAnswer(c, m),
-        getAlternateAnswersFor(c, m),
-      )
-    ) {
-      return true;
-    }
-    if (
-      (m === 'vocab_type_word_from_clue' ||
-        m === 'grammar_type_construction') &&
-      hasLatinScript(typedValue) &&
-      !hasLatinScript(getExpectedAnswer(c, m))
-    ) {
-      setLatinWarn(true);
-      return false;
-    }
-    if (appliesConfusedWordCheck(m) && typedValue.trim()) {
-      const match = matchesConfusedWord(c, typedValue);
-      if (match) {
-        setConfusedMatch(match);
-        return false;
-      }
-    }
-    if (
-      (m === 'vocab_type_word_from_clue' ||
-        m === 'grammar_type_construction') &&
-      typedValue.trim()
-    ) {
-      if (answerMissingKanji(typedValue, getExpectedAnswer(c, m))) {
-        setKanjiWarn(true);
-        return false;
-      }
-    }
-    if (warnsNonHiraganaReading(c, m, typedValue)) {
-      setReadingWarn(true);
-      return false;
-    }
-    if (
-      isReadingTypingMode(m) &&
-      typedValue &&
-      hasMissingDoubledN(typedValue, getExpectedAnswer(c, m))
-    ) {
-      setNWarn(true);
-      return false;
-    }
-    return true;
-  }
+  // The duplicate modal is the one overlay that can open during the prompt
+  // phase. Its focus trap doesn't stop a window listener from swallowing
+  // Enter on a non-focusable part of it and revealing the answer behind.
+  useEnterToShowAnswer(
+    phase === 'prompt' &&
+      Boolean(current) &&
+      !pendingIncorrectDelay &&
+      !loading &&
+      !duplicates.isOpen,
+    () => void tryShowAnswer(),
+  );
 
-  const tryShowAnswerRef = useRef(() => {});
-  tryShowAnswerRef.current = () => {
-    let finalTyped = typed;
-    if (current && isReadingTypingMode(current.modeId) && typed) {
-      finalTyped = finalizeReadingAnswer(typed);
-      if (finalTyped !== typed) setTyped(finalTyped);
-    }
-    if (!checkSubmitTyped(finalTyped)) return;
-    void prepareAndShowAnswer();
-  };
-
-  /** Enter on oral / non-input views (inputs handle Enter separately) */
-  useEffect(() => {
-    if (phase !== 'prompt' || !current || pendingIncorrectDelay || loading)
-      return;
-    // The duplicate modal is the one overlay that can open during the prompt
-    // phase (the leech modal only appears after a judgement, when this
-    // handler is already disarmed). Focus is trapped inside its panel, but
-    // this listener is on `window` and would still swallow Enter on a part
-    // of the modal that isn't itself focusable, revealing the answer behind
-    // it.
-    if (showDuplicatesModal) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter') return;
-      // Anything that already activates on Enter handles its own — this
-      // listener is only here to catch Enter with nothing useful focused.
-      // Without the button/link cases it preventDefault()s the activation of
-      // whatever is focused (the duplicate badge, the edit link, 取り消す)
-      // and reveals the answer instead of doing what was asked.
-      const t = e.target;
-      if (
-        t instanceof HTMLInputElement ||
-        t instanceof HTMLTextAreaElement ||
-        t instanceof HTMLButtonElement ||
-        t instanceof HTMLAnchorElement
-      ) {
-        return;
-      }
-      e.preventDefault();
-      tryShowAnswerRef.current();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [phase, current, pendingIncorrectDelay, loading, showDuplicatesModal]);
-
-  /** Requeue an incorrectly-judged item for a later retry this session — the
-   *  continuation shared by the plain-wrong path and the leech modal's 除外
-   *  choice (which defers this until the user has decided what to do). */
+  /** Requeues an incorrectly-judged item for a later retry this session.
+   *  Shared by the plain wrong-answer path and the leech modal's 除外 choice,
+   *  which defers it until the user has decided. */
   function advanceAfterIncorrect(
     item: DueItem,
     wasWrong: boolean,
@@ -644,24 +332,17 @@ export function ReviewSessionPage() {
   ) {
     if (sessionQueue.length === 0) return;
     const rest = sessionQueue.slice(1);
-
-    const delayMs = rest.length > 0 ? INCORRECT_ADVANCE_DELAY_MS : 0;
     setSessionQueue(requeueAfterIncorrect(rest, item));
-    if (!wasWrong) {
-      updateWrongKeys((prev) => new Set(prev).add(key));
-    }
+    if (!wasWrong) updateWrongKeys((prev) => addKey(prev, key));
+    resetPrompt();
 
-    resetPromptAfterJudgement();
-    setPhase('prompt');
-
-    if (delayMs === 0) return;
-
+    if (rest.length === 0) return;
     setPendingIncorrectDelay(true);
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     advanceTimerRef.current = setTimeout(() => {
       advanceTimerRef.current = null;
       setPendingIncorrectDelay(false);
-    }, delayMs);
+    }, INCORRECT_ADVANCE_DELAY_MS);
   }
 
   async function onJudge(correct: boolean) {
@@ -669,8 +350,7 @@ export function ReviewSessionPage() {
     const item = current;
     const key = buildDueItemKey(item);
     const wasWrong = wrongKeys.has(key);
-    // Remember the answer entered so undoing this judgement can show it again.
-    judgedTypedHistoryRef.current.push({
+    judgedAnswersRef.current.push({
       cardId: item.card.id,
       modeId: item.modeId,
       typed,
@@ -687,24 +367,15 @@ export function ReviewSessionPage() {
 
     if (correct) {
       setSessionQueue((q) => q.slice(1));
-      incrementReviewedCount(scopeKey);
-      if (wasWrong) {
-        updateWrongKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
-      }
-      resetPromptAfterJudgement();
-      setPhase('prompt');
+      incrementReviewedCount(SCOPE_KEY);
+      if (wasWrong) updateWrongKeys((prev) => removeKey(prev, key));
+      resetPrompt();
       return;
     }
-
     if (becameLeech) {
       setLeechPrompt({ item, wasWrong, key });
       return;
     }
-
     advanceAfterIncorrect(item, wasWrong, key);
   }
 
@@ -723,15 +394,10 @@ export function ReviewSessionPage() {
     setLeechPrompt(null);
     await deleteCard(item.card.id);
     setSessionQueue((q) => q.filter((it) => it.card.id !== item.card.id));
-    updateWrongKeys((prev) => {
-      const next = new Set(prev);
-      for (const k of next) {
-        if (k.startsWith(`${item.card.id}:`)) next.delete(k);
-      }
-      return next;
-    });
-    resetPromptAfterJudgement();
-    setPhase('prompt');
+    updateWrongKeys((prev) =>
+      removeKeysForCards(prev, new Set([item.card.id])),
+    );
+    resetPrompt();
   }
 
   async function onLeechDismiss() {
@@ -740,44 +406,6 @@ export function ReviewSessionPage() {
     setLeechPrompt(null);
     await markLeech(item.card.id, item.modeId);
     advanceAfterIncorrect({ ...item, isLeech: true }, wasWrong, key);
-  }
-
-  async function onSaveDuplicates(changes: DuplicateChanges) {
-    if (!current) return;
-    const cardId = current.card.id;
-    setDuplicateErr(null);
-    setSavingDuplicates(true);
-    try {
-      // The stored row, not the queue's copy: the queue snapshots its cards
-      // when the session starts, so merging into that copy would write back
-      // anything changed since (an edit, a sync, a dismissal) as it was.
-      const target = (await db.cards.get(cardId)) ?? current.card;
-      const merged = await applyDuplicateVerdicts(target, changes);
-      if (changes.merge.length > 0) {
-        // The merged-in cards are gone, so their own items can't be
-        // reviewed any more; this card's items show its merged content.
-        const removed = new Set(changes.merge.map((card) => card.id));
-        setSessionQueue((q) =>
-          q
-            .filter((it) => !removed.has(it.card.id))
-            .map((it) =>
-              it.card.id === cardId ? { ...it, card: merged } : it,
-            ),
-        );
-        updateWrongKeys((prev) => {
-          const next = new Set(prev);
-          for (const k of next) {
-            if (removed.has(k.slice(0, k.lastIndexOf(':')))) next.delete(k);
-          }
-          return next;
-        });
-      }
-      setShowDuplicatesModal(false);
-    } catch (x) {
-      setDuplicateErr(x instanceof Error ? x.message : '保存に失敗しました。');
-    } finally {
-      setSavingDuplicates(false);
-    }
   }
 
   async function onClearLeech() {
@@ -798,14 +426,10 @@ export function ReviewSessionPage() {
     setPhase('prompt');
     setSnapshot(null);
     setPromptToRevealMs(null);
-    setReadingWarn(false);
-    setKanjiWarn(false);
-    setLatinWarn(false);
-    setNWarn(false);
-    setConfusedMatch(null);
+    clearWarning();
   }
 
-  async function onUndoJudgementFromHeader() {
+  async function onUndoJudgement() {
     if (advanceTimerRef.current) {
       clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
@@ -815,48 +439,32 @@ export function ReviewSessionPage() {
     const undone = await undoLastJudgement();
     if (!undone) return;
 
-    setSessionQueue((q) => {
-      const filtered = q.filter(
+    // Must land exactly at the front: the state set below is for `undone`
+    // and treats it as `current` (sessionQueue[0]).
+    setSessionQueue((q) => [
+      undone,
+      ...q.filter(
         (item) =>
           item.card.id !== undone.card.id || item.modeId !== undone.modeId,
-      );
-      // Must land exactly at the front, not just near it: the code below
-      // sets phase/snapshot/typed for `undone` and treats it as `current`
-      // (sessionQueue[0]) — placing it anywhere else would decouple what's
-      // rendered from the judgement state held here.
-      return [undone, ...filtered];
-    });
+      ),
+    ]);
 
     const snap = await prepareJudgement(undone.card.id, undone.modeId);
-    const lastTyped = judgedTypedHistoryRef.current.pop();
+    const lastAnswer = judgedAnswersRef.current.pop();
     const matchesUndone =
-      lastTyped != null &&
-      lastTyped.cardId === undone.card.id &&
-      lastTyped.modeId === undone.modeId;
-    const restoredTyped = matchesUndone ? lastTyped.typed : '';
-    setTyped(restoredTyped);
-    if (matchesUndone && lastTyped.wasCorrect) {
-      decrementReviewedCount(scopeKey);
-    }
+      lastAnswer != null &&
+      lastAnswer.cardId === undone.card.id &&
+      lastAnswer.modeId === undone.modeId;
+    setTyped(matchesUndone ? lastAnswer.typed : '');
     if (matchesUndone) {
+      if (lastAnswer.wasCorrect) decrementReviewedCount(SCOPE_KEY);
       const key = buildDueItemKey(undone);
       updateWrongKeys((prev) => {
-        const has = prev.has(key);
-        if (lastTyped.wasWrong === has) return prev;
-        const next = new Set(prev);
-        if (lastTyped.wasWrong) {
-          next.add(key);
-        } else {
-          next.delete(key);
-        }
-        return next;
+        if (lastAnswer.wasWrong === prev.has(key)) return prev;
+        return lastAnswer.wasWrong ? addKey(prev, key) : removeKey(prev, key);
       });
     }
-    setReadingWarn(false);
-    setKanjiWarn(false);
-    setLatinWarn(false);
-    setNWarn(false);
-    setConfusedMatch(null);
+    clearWarning();
     if (!snap) {
       setSnapshot(null);
       setPhase('prompt');
@@ -864,7 +472,7 @@ export function ReviewSessionPage() {
     }
     setSnapshot(snap);
     setPhase('answer');
-    // No prompt→reveal pass yet — grading uses neutral timing (null → Good if correct)
+    // No prompt→reveal pass yet: null grades a correct answer neutrally.
     setPromptToRevealMs(null);
     setStartedAt(null);
   }
@@ -875,200 +483,68 @@ export function ReviewSessionPage() {
     if (hadDueItemsRef.current) {
       return (
         <ReviewSessionComplete
-          backTo={backTo}
-          scopeKey={scopeKey}
-          onUndoLastJudgement={() => void onUndoJudgementFromHeader()}
+          backTo={BACK_TO}
+          scopeKey={SCOPE_KEY}
+          onUndoLastJudgement={() => void onUndoJudgement()}
         />
       );
     }
-    // Redirect effect above is about to navigate away.
+    // The redirect effect above is about to navigate away.
     return null;
   }
 
-  const item = current;
-  const exp = getExpectedAnswer(item.card, item.modeId);
-  const buttonOnQuestionSide =
-    isPhoneLayout || showAnswerOnQuestionSide(item.card, item.modeId);
-  const frontFaceHidden = isPhoneLayout && phase === 'answer';
-  const answerPromptBody = (
-    <ReviewSessionPromptBody
-      item={item}
-      typed={typed}
-      onTypedChange={handleTypedChange}
-      readingWarn={readingWarn}
-      kanjiWarn={kanjiWarn}
-      latinWarn={latinWarn}
-      nWarn={nWarn}
-      confusedMatch={confusedMatch}
-      onTypedSubmit={() => tryShowAnswerRef.current()}
-      column="answer"
-      promptFocusToken={promptFocusToken}
-      promptRefocusToken={promptRefocusToken}
-    />
-  );
   const reviewReturnParams = new URLSearchParams({
-    resumeCardId: item.card.id,
-    resumeModeId: item.modeId,
+    resumeCardId: current.card.id,
+    resumeModeId: current.modeId,
     resumePhase: phase,
     resumeTyped: typed,
   });
-  const reviewReturnTo = `/review?${reviewReturnParams}`;
 
   return (
     <div className="page review">
       <ReviewSessionHeader
-        card={item.card}
-        isLeech={Boolean(item.isLeech)}
-        remainingCount={remainingCount}
+        card={current.card}
+        isLeech={Boolean(current.isLeech)}
+        remainingCount={sessionQueue.length - wrongCount}
         wrongCount={wrongCount}
-        duplicateCount={duplicateMatches.length}
-        editReturnTo={reviewReturnTo}
-        onLeave={() => clearReviewSessionTimer(scopeKey)}
+        duplicateCount={duplicates.matches.length}
+        editReturnTo={`/review?${reviewReturnParams}`}
+        onLeave={() => clearReviewSessionTimer(SCOPE_KEY)}
         onClearLeech={() => void onClearLeech()}
-        onShowDuplicates={() => setShowDuplicatesModal(true)}
-        onUndoJudgement={() => void onUndoJudgementFromHeader()}
+        onShowDuplicates={duplicates.open}
+        onUndoJudgement={() => void onUndoJudgement()}
       />
 
       <section className="panel prompt">
-        {modeLabel && <h2 className="sr-only">{modeLabel}</h2>}
-
+        <h2 className="sr-only">{REVIEW_MODE_LABELS[current.modeId]}</h2>
         {pendingIncorrectDelay ? (
           <p className="muted small">次。。。</p>
         ) : (
-          <div
-            className={`review-columns${phase === 'answer' ? ' is-flipped' : ''}`}
-          >
-            <div
-              className="review-question"
-              aria-hidden={frontFaceHidden}
-              inert={frontFaceHidden}
-            >
-              <div className="review-question-content" ref={questionContentRef}>
-                <ReviewSessionPromptBody
-                  item={item}
-                  typed={typed}
-                  onTypedChange={handleTypedChange}
-                  readingWarn={readingWarn}
-                  kanjiWarn={kanjiWarn}
-                  latinWarn={latinWarn}
-                  nWarn={nWarn}
-                  confusedMatch={confusedMatch}
-                  onTypedSubmit={() => tryShowAnswerRef.current()}
-                  revealed={phase === 'answer'}
-                  column="question"
-                  promptFocusToken={promptFocusToken}
-                  promptRefocusToken={promptRefocusToken}
-                />
-              </div>
-              {isPhoneLayout && (
-                <div className="review-answer-prompt review-front-answer">
-                  <div className="stack">{answerPromptBody}</div>
-                </div>
-              )}
-              {buttonOnQuestionSide ? (
-                // For oral modes and an inline-gap construction, all of the
-                // user's interaction (speaking, or typing the gap) happens on
-                // this side, as it does for every mode on a phone, where this
-                // side is the front of a single flip card. The button that
-                // advances past it lives here too, pinned to the bottom and
-                // scrolled behind by `.review-question-content`'s own
-                // overflow. Once the answer
-                // is revealed this collapses to an invisible/inert spacer,
-                // same as the never-had-a-button case below — the
-                // Correct/Incorrect controls that replace it live in the
-                // answer card's revealed layer regardless of which side the
-                // button was on.
-                <ReviewFooter
-                  className={
-                    phase === 'answer' ? 'review-footer-spacer' : undefined
-                  }
-                  aria-hidden={phase === 'answer'}
-                >
-                  <ShowAnswerButton
-                    ref={showAnswerBtnRef}
-                    onClick={() => tryShowAnswerRef.current()}
-                    inert={phase === 'answer'}
-                  />
-                </ReviewFooter>
-              ) : (
-                // Invisible twin of `.review-footer` — reserves the same
-                // space the answer card's real footer takes, so this card's
-                // text centers at the same height as the answer's.
-                <ReviewFooter className="review-footer-spacer" aria-hidden>
-                  <span className="btn">答えを見る</span>
-                </ReviewFooter>
-              )}
-            </div>
-            <div className="review-answer">
-              {/* Both layers stay mounted throughout — revealing the answer
-                  fades the answer layer in over the prompt layer rather than
-                  swapping them, so the card never has to resize. */}
-              <div
-                className="review-answer-stack"
-                key={`${item.card.id}:${item.modeId}`}
-              >
-                {!isPhoneLayout && (
-                  <div
-                    className={`review-answer-prompt${phase === 'answer' ? ' is-hidden' : ''}`}
-                    aria-hidden={phase === 'answer'}
-                    inert={phase === 'answer'}
-                  >
-                    <ScrollShadow className="stack">
-                      {answerPromptBody}
-                    </ScrollShadow>
-                    {buttonOnQuestionSide ? (
-                      // The real button lives on the question side for this
-                      // mode (see above) — reserve the same footer space here
-                      // so this card's content still centers at the same
-                      // height as the question card's.
-                      <ReviewFooter
-                        className="review-footer-spacer"
-                        aria-hidden
-                      >
-                        <span className="btn">答えを見る</span>
-                      </ReviewFooter>
-                    ) : (
-                      <ReviewFooter>
-                        <ShowAnswerButton
-                          ref={showAnswerBtnRef}
-                          onClick={() => tryShowAnswerRef.current()}
-                        />
-                      </ReviewFooter>
-                    )}
-                  </div>
-                )}
-
-                <div
-                  className={`review-answer-revealed${phase === 'answer' ? ' is-visible' : ''}`}
-                  aria-hidden={phase !== 'answer'}
-                  inert={phase !== 'answer'}
-                >
-                  <ReviewSessionAnswerPanel
-                    item={item}
-                    typed={typed}
-                    expected={exp}
-                    pendingIncorrectDelay={pendingIncorrectDelay}
-                    onJudge={(correct) => void onJudge(correct)}
-                    onUndoAnswer={() => void onUndoAnswer()}
-                    active={phase === 'answer'}
-                    refocusToken={answerRefocusToken}
-                    showFlipBack={buttonOnQuestionSide}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <ReviewCard
+            item={current}
+            phase={phase}
+            typed={typed}
+            onTypedChange={handleTypedChange}
+            warningFlags={warningFlags}
+            onShowAnswer={() => void tryShowAnswer()}
+            showAnswerButtonRef={focus.showAnswerButtonRef}
+            promptFocusToken={focus.promptFocusToken}
+            promptRefocusToken={focus.promptRefocusToken}
+            answerRefocusToken={focus.answerRefocusToken}
+            onJudge={(correct) => void onJudge(correct)}
+            onUndoAnswer={() => void onUndoAnswer()}
+          />
         )}
       </section>
 
-      {showDuplicatesModal && (
+      {duplicates.isOpen && (
         <DuplicateCardsModal
-          matches={duplicateMatches}
-          dismissed={dismissedDuplicates}
-          saving={savingDuplicates}
-          error={duplicateErr}
-          onSave={(changes) => void onSaveDuplicates(changes)}
-          onClose={() => setShowDuplicatesModal(false)}
+          matches={duplicates.matches}
+          dismissed={duplicates.dismissed}
+          saving={duplicates.saving}
+          error={duplicates.error}
+          onSave={(changes) => void duplicates.saveDuplicates(changes)}
+          onClose={duplicates.close}
         />
       )}
 
