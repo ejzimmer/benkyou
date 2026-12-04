@@ -29,7 +29,10 @@ export type TreeLayout = {
   bounds: { x: number; y: number; width: number; height: number };
 };
 
-type PrintTreeLayout = TreeLayout & { nextVolumeShapes: TreeShape[] };
+type PrintTreeLayout = TreeLayout & {
+  volumeShapes: { volume: Volume; shapes: TreeShape[] }[];
+  nextVolumeShapes: TreeShape[];
+};
 
 type BranchVolume = Pick<Volume, 'id' | 'pages' | 'branchSeed'>;
 
@@ -153,8 +156,9 @@ export function measureBounds(shapes: TreeShape[]) {
 export function createTreeLayout(series: PrintSeries): PrintTreeLayout {
   const species = TREE_SPECIES[series.type];
   const nextBranchSeed = createBranchSeed(findNextNumber(series.volumes));
+  const existingVolumes = getItemsByNumber(series.volumes);
   const volumes: BranchVolume[] = [
-    ...getItemsByNumber(series.volumes),
+    ...existingVolumes,
     { id: nextBranchSeed, branchSeed: nextBranchSeed },
   ];
   const random = createSeededRandom(series.id);
@@ -183,6 +187,10 @@ export function createTreeLayout(series: PrintSeries): PrintTreeLayout {
 
   return {
     shapes,
+    volumeShapes: existingVolumes.map((volume, level) => ({
+      volume,
+      shapes: branches[level],
+    })),
     nextVolumeShapes: branches[branches.length - 1],
     bounds: measureBounds(shapes),
   };
