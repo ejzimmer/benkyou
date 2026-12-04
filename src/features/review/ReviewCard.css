@@ -1,6 +1,6 @@
 /* Each segment gets its own small input rather than the shared
    centered-column treatment `.review-answer-prompt label` applies
-   elsewhere — `justify-content: center` on `.phrase-reading-inputs` above
+   elsewhere — `justify-content: center` on `.phrase-reading-inputs` (index.css)
    already centers the group as a whole. The extra `.review-answer-prompt`
    qualifier isn't just belt-and-suspenders: `.review-answer-prompt label`
    (a class + type selector) outweighs a bare `.phrase-reading-input` class
