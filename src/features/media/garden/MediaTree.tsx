@@ -26,6 +26,7 @@ import { NextVolumeBranch } from './NextVolumeBranch';
 import { Signpost } from './Signpost';
 import { PrintSeries, Volume } from './types';
 import { UpdateStretches } from './UpdateStretches';
+import { VolumeBranches } from './VolumeBranches';
 import { GROWTH_DURATION_MS, useGrowingShapes } from './useGrowingShapes';
 import { useKeysAddedSinceMount } from './useKeysAddedSinceMount';
 import { readVolumeProgress } from './volumeProgress';
@@ -49,9 +50,9 @@ export function MediaTree({ series }: MediaTreeProps) {
     useState(false);
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [isAddVolumeFormOpen, setIsAddVolumeFormOpen] = useState(false);
-  const [editedUpdate, setEditedUpdate] = useState<{
+  const [trackedVolume, setTrackedVolume] = useState<{
     volume: Volume;
-    updateKey: string;
+    updateKey?: string;
   }>();
   const currentVolume = findCurrentVolume(series);
   const { x, y, width, height } = layout.bounds;
@@ -81,6 +82,10 @@ export function MediaTree({ series }: MediaTreeProps) {
         />
         <TreeOutline shapes={growingShapes} />
         <TreeSilhouette layout={layout} />
+        <VolumeBranches
+          volumeShapes={layout.volumeShapes}
+          onSelect={(volume) => setTrackedVolume({ volume })}
+        />
         <TreeFill shapes={growingShapes} />
         <TreeFlowers
           layout={layout}
@@ -89,7 +94,7 @@ export function MediaTree({ series }: MediaTreeProps) {
           type={series.type}
           newKeys={newBloomKeys}
           onSelect={(volume, updateKey) =>
-            setEditedUpdate({ volume, updateKey })
+            setTrackedVolume({ volume, updateKey })
           }
         />
         {series.type === 'book' && (
@@ -100,7 +105,7 @@ export function MediaTree({ series }: MediaTreeProps) {
           series={series}
           shapes={growingShapes}
           onSelect={(volume, updateKey) =>
-            setEditedUpdate({ volume, updateKey })
+            setTrackedVolume({ volume, updateKey })
           }
         />
         <NextVolumeBranch
@@ -144,16 +149,16 @@ export function MediaTree({ series }: MediaTreeProps) {
         )}
       </ModalDialog>
       <ModalDialog
-        isOpen={!!editedUpdate}
+        isOpen={!!trackedVolume}
         className="progress-update-modal"
-        onCancel={() => setEditedUpdate(undefined)}
+        onCancel={() => setTrackedVolume(undefined)}
       >
-        {editedUpdate && (
+        {trackedVolume && (
           <CloudFrame>
             <ProgressUpdateForm
               series={series}
-              volume={editedUpdate.volume}
-              updateKey={editedUpdate.updateKey}
+              volume={trackedVolume.volume}
+              updateKey={trackedVolume.updateKey}
             />
           </CloudFrame>
         )}

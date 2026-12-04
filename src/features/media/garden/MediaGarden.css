@@ -762,7 +762,8 @@
   }
 }
 
-.next-volume-branch .update-stretch {
+.next-volume-branch .update-stretch,
+.volume-branches .update-stretch {
   &:hover,
   &:focus-visible {
     fill: hsl(28 45% 72%);

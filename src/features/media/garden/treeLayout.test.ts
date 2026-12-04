@@ -46,6 +46,21 @@ describe('createTreeLayout', () => {
       expect([...new Set(getBranchLevels(series))]).toEqual([0, 1, 2, 3]);
     });
 
+    it("groups each volume's branch shapes with that volume, in volume order", () => {
+      const { volumeShapes } = createTreeLayout(series);
+
+      expect(
+        volumeShapes.map(({ volume, shapes }) => [
+          volume.id,
+          [...new Set(shapes.map(({ key }) => key.split('-')[0]))],
+        ]),
+      ).toEqual([
+        ['vol1', ['vol1']],
+        ['vol2', ['vol2']],
+        ['vol3', ['vol3']],
+      ]);
+    });
+
     it('grows the next volume branch on the level above the last volume', () => {
       const { nextVolumeShapes } = createTreeLayout(series);
 

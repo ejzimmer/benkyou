@@ -80,6 +80,23 @@ describe('MediaTree', () => {
     });
   });
 
+  describe("clicking a volume's branch", () => {
+    it('opens a form to track that volume', async () => {
+      const user = userEvent.setup();
+      renderWithLanguageMediaStorage(
+        <MediaTree
+          series={{ ...createSeries('book'), upTo: { volume: 1, page: 5 } }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Track Cosette' }));
+
+      expect(
+        screen.getByRole('form', { name: 'Track Cosette' }),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe('clicking the edit sign', () => {
     it('opens a form to edit the series', async () => {
       const user = userEvent.setup();
