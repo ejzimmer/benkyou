@@ -4,6 +4,7 @@ import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
 import { PencilIcon } from '../../ui/PencilIcon';
 import { UndoIcon } from '../../ui/UndoIcon';
 import { LeechBadge } from '../../ui/LeechBadge';
+import './ReviewSessionHeader.css';
 
 /** The review screen's top row: leave, how many cards are left, and actions on the current card. */
 export function ReviewSessionHeader({

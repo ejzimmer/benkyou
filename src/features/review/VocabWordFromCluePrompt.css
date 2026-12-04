@@ -1,0 +1,15 @@
+.example-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.example-sentences p {
+  margin: 0;
+}
+
+.word-from-clue-input {
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}

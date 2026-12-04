@@ -1,0 +1,30 @@
+.gap-filled {
+  border-bottom: 2px solid var(--blue);
+  padding: 0 0.15rem;
+}
+
+/* Looks like a blank you'd fill in on paper: no box, just a line to write
+   on. Overrides the boxy .input look (background/border/radius) it also
+   carries as its base class. */
+.inline-gap-input {
+  display: inline-block;
+  width: 6ch;
+  /* Safety net for unusually long answers: an inline-block can't wrap
+     internally the way surrounding text does, so without a cap a long
+     enough answer would overflow the card. */
+  max-width: 100%;
+  margin: 0 0.2rem;
+  vertical-align: baseline;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid #fff;
+  padding: 0.1rem 0.2rem;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.inline-gap-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--blue);
+}

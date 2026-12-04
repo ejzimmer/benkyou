@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { segmentText } from '../domain/readingsMap';
 import { containsKanji } from '../domain/vocabularyContent';
+import './KanjiRuby.css';
 
 type Props = {
   /** Full phrase ruby (when only one reading string for whole expression) */

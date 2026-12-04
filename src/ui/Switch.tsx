@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import './Switch.css';
 
 type Option<T extends string> = {
   value: T;

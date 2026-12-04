@@ -1,5 +1,6 @@
 import { CardImage } from './CardImage';
 import { useScrollShadow } from './useScrollShadow';
+import './CardImageRow.css';
 
 /**
  * Lays card images out side-by-side. The row scrolls horizontally (rather

@@ -1,0 +1,11 @@
+.next-review-bar {
+  display: inline-flex;
+}
+
+.next-review-bar-track {
+  fill: #33334a;
+}
+
+.next-review-bar-fill {
+  fill: var(--blue);
+}

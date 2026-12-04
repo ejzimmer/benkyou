@@ -1,0 +1,117 @@
+/* AnswerComparison's "your answer" row, paired with a pink cross mark. */
+.answer-incorrect-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* When the correct-answer line reserves margin-top above itself for a
+   floating furigana annotation (.reading-answer-diff-line-has-furigana),
+   align-items: center on .answer-correct-row centers the maru against that
+   taller box — kanji plus reserved furigana space — rather than against the
+   kanji alone, pushing the maru above the kanji's own vertical center.
+   Giving the maru the same margin-top cancels that offset so it centers on
+   the kanji line itself. */
+.answer-correct-row-has-furigana .maru-mark {
+  margin-top: 1.1em;
+}
+
+.answer-grid-label {
+  color: #9898b0;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.answer-grid-value {
+  word-break: break-word;
+}
+
+/* Matches the label/input's own box (width + auto margins) so the
+   correct/incorrect comparison lands at the same left-aligned starting
+   position the input's typed text had, rather than centering as a
+   full-width row. */
+.reading-answer-comparison {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: min(22rem, 100%);
+  margin: 0 auto;
+}
+
+/* An incorrect answer: a long diff grows past the 22rem box up to the
+   card's full width (but still no narrower than that box, so a short one
+   keeps the input's left edge). Past the card's width AnswerComparison
+   splits it into correct/yours row pairs, spaced further apart than the
+   two lines within a pair so each pair reads as a unit. */
+.reading-answer-comparison.has-diff {
+  width: fit-content;
+  min-width: min(22rem, 100%);
+  max-width: 100%;
+  gap: 1.1rem;
+}
+
+.reading-answer-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.reading-answer-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.reading-answer-value {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.45;
+}
+
+.reading-answer-diff-line {
+  position: relative;
+  display: inline-grid;
+  gap: 0.08em;
+}
+
+/* Reserves room above the diff line so the floating furigana annotation
+   (absolutely positioned, bottom: 100%) has space to render without being
+   clipped by whatever sits above the answer block. */
+.reading-answer-diff-line-has-furigana {
+  margin-top: 1.1em;
+}
+
+/* Placed on the grid, spanning only the columns of the real (non-gap) cells
+   it annotates, so the reading floats immediately above those characters
+   even when gap cells (from extra typed characters) push other parts of
+   the word further along the row. Absolutely positioned so it doesn't
+   reserve row height while hidden.
+
+   `<ruby>` reserves a full line-height for its (empty) base even with no
+   base text, stacked below the annotation — without `line-height: 0` here
+   that phantom base line pushes the whole element ~2x taller than the `rt`
+   text itself, floating it well above the row it's meant to sit on.
+
+   Left-aligned rather than centered: a group spanning multiple kanji cells
+   (e.g. 手本 read as てほん) should hang its reading off the start of the
+   first kanji, matching `.ruby-hover ruby rt` elsewhere, rather than
+   centering over the full multi-cell span. */
+.reading-answer-diff-furigana {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 0.15em;
+  line-height: 0;
+  text-align: left;
+  pointer-events: none;
+}
+
+.reading-answer-diff-cell {
+  border-radius: 3px;
+  padding: 0.04em 0.08em;
+  text-align: center;
+}

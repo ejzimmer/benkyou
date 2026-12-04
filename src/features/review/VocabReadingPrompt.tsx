@@ -7,6 +7,7 @@ import { GAP_ANSWER_JOIN, typedGapValues } from '../../domain/grammarGaps';
 import { phraseReadingSegments } from '../../domain/vocabularyContent';
 import { deriveFurigana, type LabeledReading } from '../../domain/readingsMap';
 import type { PromptModeProps } from './PromptModeProps';
+import './VocabReadingPrompt.css';
 
 /**
  * Asking for the Japanese reading: show only the kanji. Everything that could

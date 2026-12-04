@@ -11,6 +11,7 @@ import {
   typedGapValues,
 } from '../../domain/grammarGaps';
 import type { PromptModeProps } from './PromptModeProps';
+import './GrammarConstructionPrompt.css';
 
 export function GrammarConstructionPrompt({
   card,

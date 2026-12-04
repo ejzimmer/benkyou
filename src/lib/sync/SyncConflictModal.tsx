@@ -3,6 +3,7 @@ import { useModalPanelRef } from '../../ui/useModalPanelRef';
 import { SrsStageDiagram } from '../../ui/SrsStageDiagram';
 import { REVIEW_MODE_LABELS } from '../../features/review/reviewFlowHelpers';
 import { formatDateTimeJa } from '../formatDate';
+import './SyncConflictModal.css';
 
 type Props = {
   conflict: SyncConflict;

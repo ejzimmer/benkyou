@@ -1,0 +1,14 @@
+.gap-mark {
+  border-bottom: 2px dashed var(--pink);
+  padding: 0 0.15rem;
+}
+
+/* Tight but not tighter than the hover furigana needs: 2 gives just enough
+   clearance above each wrapped line for a popped-up <rt> reading (~0.65em
+   tall + margin) to clear the line above without overlapping it. Set on the
+   inline wrapper (rather than each container that happens to hold a
+   RubySentence/RubyWord) so every Japanese sentence in the app gets the
+   same clearance regardless of what block-level element wraps it. */
+.ruby-sentence {
+  line-height: 2;
+}

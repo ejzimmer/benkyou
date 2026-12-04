@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import './LabeledToggle.css';
 
 type Option<T extends string> = {
   value: T;

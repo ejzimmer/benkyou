@@ -51,6 +51,7 @@ import { GrammarFields } from './GrammarFields';
 import type { FormError, FormErrorField } from './FieldError';
 import { DuplicateJapaneseWarning } from './DuplicateJapaneseWarning';
 import { readingsMapToText } from '../../domain/readingsMap';
+import './CardEditPage.css';
 
 function safeReturnTo(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;

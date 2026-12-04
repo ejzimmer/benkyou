@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from '../../ui/ChevronDownIcon';
 import type { PromptExtrasState } from './PromptExtrasState';
+import './PromptExtrasToggle.css';
 
 export function PromptExtrasToggle({
   extras,

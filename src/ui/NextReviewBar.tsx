@@ -1,4 +1,5 @@
 import { formatDateJa } from '../lib/formatDate';
+import './NextReviewBar.css';
 
 type Props = {
   due: number;

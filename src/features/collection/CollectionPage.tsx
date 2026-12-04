@@ -12,6 +12,7 @@ import { NextReviewBar } from '../../ui/NextReviewBar';
 import { LeechBadge } from '../../ui/LeechBadge';
 import { ReviewButton } from './ReviewButton';
 import { BUILD_LABEL_LOCAL } from '../../lib/buildInfo';
+import './CollectionPage.css';
 
 /** Home page: every card in one collection, shown on a scrolling reel. */
 export function CollectionPage() {

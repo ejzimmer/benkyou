@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth/AuthContext';
 import { getImageUrl } from '../services/media';
 import { RefreshIcon } from './RefreshIcon';
+import './CardImage.css';
 
 export function CardImage({ mediaId }: { mediaId: string }) {
   const { user, offlineOnly } = useAuth();

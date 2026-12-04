@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeftIcon } from './ChevronLeftIcon';
+import './PageHeading.css';
 
 type Props = {
   backTo: string;
