@@ -48,12 +48,6 @@ export function ProgressUpdateForm({
     }
   };
 
-  const startingPage = existingUpdateKey
-    ? update?.page
-    : series.upTo?.volume === volume.number
-      ? series.upTo.page
-      : undefined;
-
   const [unsavedCounts, setUnsavedCounts] = useState<UnsavedCounts>({
     lookups: 0,
     aiQuestions: 0,
@@ -68,7 +62,6 @@ export function ProgressUpdateForm({
             at: Temporal.Now.instant().toString(),
             lookups: 0,
             aiQuestions: 0,
-            page: startingPage,
             ...changes,
           },
     );
@@ -76,10 +69,8 @@ export function ProgressUpdateForm({
   const addOne = (count: keyof UnsavedCounts) => {
     if (update) {
       saveUpdate({ [count]: update[count] + 1 });
-    } else if (startingPage === undefined) {
-      setUnsavedCounts({ ...unsavedCounts, [count]: unsavedCounts[count] + 1 });
     } else {
-      saveUpdate({ ...unsavedCounts, [count]: unsavedCounts[count] + 1 });
+      setUnsavedCounts({ ...unsavedCounts, [count]: unsavedCounts[count] + 1 });
     }
   };
 
@@ -95,14 +86,8 @@ export function ProgressUpdateForm({
       aiQuestions: parseNumber(data, 'aiQuestions') ?? 0,
       understood: parseNumber(data, 'understood'),
     };
-    const hasProgress =
-      changes.lookups > 0 ||
-      changes.aiQuestions > 0 ||
-      changes.understood !== undefined ||
-      (page !== undefined && page !== startingPage);
-    const savedPage = page ?? startingPage;
-    if (update || (hasProgress && savedPage !== undefined)) {
-      saveUpdate({ ...changes, page: savedPage });
+    if (update || page !== undefined) {
+      saveUpdate({ ...changes, page: page ?? update?.page });
     }
     closeModal();
   };
@@ -150,7 +135,7 @@ export function ProgressUpdateForm({
             count={update?.aiQuestions ?? unsavedCounts.aiQuestions}
             onAdd={() => addOne('aiQuestions')}
           />
-          <PageTile page={startingPage} pages={volume.pages} />
+          <PageTile page={update?.page} pages={volume.pages} />
           <UnderstoodTile
             mediaType={series.type}
             defaultValue={update?.understood}
