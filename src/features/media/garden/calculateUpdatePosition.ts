@@ -1,13 +1,16 @@
-import { ProgressUpdate, Volume } from './types';
-
-const MIN_POSITION = 0.1;
+import { PrintSeries, ProgressUpdate, Volume } from './types';
+import { findMinProgress, readVolumeProgress } from './volumeProgress';
 
 export function calculateUpdatePosition(
-  { pages }: Volume,
+  series: PrintSeries,
+  volume: Volume,
   { page }: ProgressUpdate,
-  progress: number,
 ) {
+  const progress = readVolumeProgress(series, volume);
   const position =
-    page === undefined || !pages ? progress : Math.min(progress, page / pages);
-  return Math.max(MIN_POSITION, position);
+    page === undefined || !volume.pages ? progress : page / volume.pages;
+  return Math.min(
+    progress,
+    Math.max(findMinProgress(series, volume), position),
+  );
 }

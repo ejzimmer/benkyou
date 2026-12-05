@@ -14,7 +14,6 @@ import { getItemsByNumber } from './lists';
 import { BeetleSpot } from './placeBeetles';
 import { GrownShape } from './treeGrowth';
 import { PrintSeries, Volume } from './types';
-import { readVolumeProgress } from './volumeProgress';
 
 const SCATTERED_BEETLE_ROOM = 6;
 
@@ -29,13 +28,12 @@ function createStretches(
 ): Stretch[] {
   const limbPerch = createPerch(limb);
   const [limbStart, limbEnd] = limbPerch.range;
-  const progress = readVolumeProgress(series, volume);
   let start = BASE_GAP;
   let order = 0;
   return getProgressUpdates(volume).map((update) => {
     const end = Math.min(
       limbEnd,
-      Math.max(start, calculateUpdatePosition(volume, update, progress)),
+      Math.max(start, calculateUpdatePosition(series, volume, update)),
     );
     const perch: Perch = {
       ...limbPerch,

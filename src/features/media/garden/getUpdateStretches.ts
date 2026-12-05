@@ -5,7 +5,6 @@ import { sliceIntoStretches } from './sliceIntoStretches';
 import { EdgeSample } from './treeGeometry';
 import { GrownShape } from './treeGrowth';
 import { PrintSeries, Volume } from './types';
-import { readVolumeProgress } from './volumeProgress';
 
 type UpdateStretch = {
   key: string;
@@ -21,11 +20,10 @@ export function getUpdateStretches(
   return getItemsByNumber(series.volumes).flatMap((volume) => {
     const limb = shapes.find(({ key }) => key === `${volume.id}-limb`);
     if (!limb) return [];
-    const progress = readVolumeProgress(series, volume);
     const updates = getProgressUpdates(volume);
     const ends = updates.map((update) => ({
       key: update.key,
-      at: calculateUpdatePosition(volume, update, progress),
+      at: calculateUpdatePosition(series, volume, update),
     }));
     return sliceIntoStretches(limb.edges, ends).map((stretch, index) => ({
       ...stretch,
