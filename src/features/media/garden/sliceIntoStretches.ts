@@ -8,7 +8,8 @@ export function sliceIntoStretches(
   ends: { key: string; at: number }[],
 ) {
   return ends.map(({ key, at }, index) => {
-    const from = index === 0 ? 0 : ends[index - 1].at;
+    const from =
+      index === 0 ? 0 : Math.min(ends[index - 1].at, 1 - MIN_STRETCH);
     return {
       key,
       edges: sliceEdges(edges, from, Math.max(at, from + MIN_STRETCH)),

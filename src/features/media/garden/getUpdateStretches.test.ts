@@ -68,6 +68,24 @@ describe('getUpdateStretches', () => {
         });
       });
     });
+
+    describe('when an update reached the end of the branch', () => {
+      it('gives the update after it a short stretch at the end', () => {
+        const series: PrintSeries = {
+          ...createSeries({
+            last: createUpdate(1, 100),
+            again: createUpdate(2, 100),
+          }),
+          upTo: { volume: 2, page: 10 },
+        };
+
+        expect(findStretchEnds(series)[1]).toEqual({
+          key: 'again',
+          from: expect.closeTo(0.98),
+          to: 1,
+        });
+      });
+    });
   });
 
   describe('for a volume whose branch has not grown', () => {
