@@ -5,7 +5,7 @@ import { ModalContext } from '../../../journal/controls/ModalContext';
 import { ProgressUpdateForm } from './ProgressUpdateForm';
 import { renderWithLanguageMediaStorage } from './languageMediaStorageTestUtils';
 import { yotsuba } from './testMedia';
-import { PrintSeries, ProgressUpdate, Volume } from './types';
+import { PrintSeries, ProgressUpdate } from './types';
 
 const volume = yotsuba.volumes!.vol1;
 
@@ -14,29 +14,12 @@ const NOW = '2026-10-16T09:00:00Z';
 
 const renderForm = (series: PrintSeries = yotsuba) => {
   const closeModal = vi.fn();
-  const renderVolume = (volumeNow: Volume) => (
-    <ModalContext.Provider value={{ closeModal }}>
-      <ProgressUpdateForm series={series} volume={volumeNow} />
-    </ModalContext.Provider>
-  );
   const view = renderWithLanguageMediaStorage(
-    renderVolume(series.volumes!.vol1),
+    <ModalContext.Provider value={{ closeModal }}>
+      <ProgressUpdateForm series={series} volume={series.volumes!.vol1} />
+    </ModalContext.Provider>,
   );
-  return {
-    user: userEvent.setup(),
-    closeModal,
-    ...view,
-    rerenderWithUpdate: (update: Partial<ProgressUpdate>) =>
-      view.rerender(
-        renderVolume({
-          ...volume,
-          updates: {
-            ...volume.updates,
-            new: { at: NOW, lookups: 0, aiQuestions: 0, ...update },
-          },
-        }),
-      ),
-  };
+  return { user: userEvent.setup(), closeModal, ...view };
 };
 
 describe('ProgressUpdateForm', () => {
@@ -150,39 +133,28 @@ describe('ProgressUpdateForm', () => {
     });
   });
 
-  describe('adding one lookup', () => {
-    describe('before anything else is saved', () => {
-      it('starts an update with one lookup, at the page I am up to', async () => {
-        const { user, storageContext } = renderForm();
+  describe('the page', () => {
+    it('starts empty, whatever page I am up to', () => {
+      renderForm();
 
-        await user.click(
-          screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
-        );
-
-        expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
-          at: NOW,
-          lookups: 1,
-          aiQuestions: 0,
-          page: 41,
-        });
-      });
+      expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue(
+        null,
+      );
     });
+  });
 
-    describe('once the update is started', () => {
-      it('adds the lookup to that update', async () => {
-        const { user, storageContext, rerenderWithUpdate } = renderForm();
-        const addLookup = screen.getByRole('button', {
-          name: 'Add a lookup to Volume 1',
-        });
+  describe('adding one lookup', () => {
+    it('counts it without saving an update yet', async () => {
+      const { user, storageContext } = renderForm();
 
-        await user.click(addLookup);
-        rerenderWithUpdate({ lookups: 1 });
-        await user.click(addLookup);
+      await user.click(
+        screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
+      );
 
-        expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
-          lookups: 2,
-        });
-      });
+      expect(screen.getByRole('spinbutton', { name: 'Looked up' })).toHaveValue(
+        1,
+      );
+      expect(storageContext.updateItem).not.toHaveBeenCalled();
     });
 
     it('keeps the form open', async () => {
@@ -197,71 +169,68 @@ describe('ProgressUpdateForm', () => {
   });
 
   describe('adding one AI question', () => {
-    it('starts an update with one AI question', async () => {
-      const { user, storageContext } = renderForm();
+    it('counts it', async () => {
+      const { user } = renderForm();
 
       await user.click(
         screen.getByRole('button', { name: 'Add an AI question to Volume 1' }),
       );
 
-      expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
-        at: NOW,
-        lookups: 0,
-        aiQuestions: 1,
-        page: 41,
-      });
+      expect(screen.getByRole('spinbutton', { name: 'Asked AI' })).toHaveValue(
+        1,
+      );
     });
   });
 
   describe('clicking save', () => {
-    describe('after moving the understood slider', () => {
-      it('saves an update of how much I understood', async () => {
-        const { user, storageContext } = renderForm();
-
+    describe('with a page', () => {
+      const saveWithPage = async () => {
+        const view = renderForm();
+        await view.user.click(
+          screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
+        );
         fireEvent.change(screen.getByRole('slider', { name: 'Understood' }), {
           target: { value: '85' },
         });
-        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await view.user.type(
+          screen.getByRole('spinbutton', { name: 'Page' }),
+          '60',
+        );
+        await view.user.click(screen.getByRole('button', { name: 'Save' }));
+        return view;
+      };
+
+      it('saves an update with everything I recorded', async () => {
+        const { storageContext } = await saveWithPage();
 
         expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
           at: NOW,
-          lookups: 0,
+          lookups: 1,
           aiQuestions: 0,
           understood: 85,
-          page: 41,
+          page: 60,
+        });
+      });
+
+      it('saves where I am up to', async () => {
+        const { storageContext } = await saveWithPage();
+
+        expect(storageContext.updateItem).toHaveBeenCalledWith(['yotsuba'], {
+          upTo: { volume: 1, page: 60 },
         });
       });
     });
 
-    describe('after adding a lookup', () => {
-      it('finishes that update', async () => {
-        const { user, storageContext, rerenderWithUpdate } = renderForm();
-
+    describe('without a page', () => {
+      it('discards the update', async () => {
+        const { user, storageContext } = renderForm();
         await user.click(
           screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
         );
-        rerenderWithUpdate({ lookups: 1 });
-        await user.click(screen.getByRole('button', { name: 'Save' }));
-
-        expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
-          lookups: 1,
-          aiQuestions: 0,
-          understood: undefined,
-          page: 41,
-        });
-      });
-    });
-
-    describe('with nothing recorded', () => {
-      it('saves no update', async () => {
-        const { user, storageContext } = renderForm();
 
         await user.click(screen.getByRole('button', { name: 'Save' }));
 
-        expect(storageContext.updateItem).not.toHaveBeenCalledWith(
-          UPDATE_PATH,
-          expect.anything(),
-        );
+        expect(storageContext.updateItem).not.toHaveBeenCalled();
       });
     });
 
@@ -277,45 +246,18 @@ describe('ProgressUpdateForm', () => {
   describe('pressing enter in a field', () => {
     it('saves the update', async () => {
       const { user, storageContext } = renderForm();
-      const askedAi = screen.getByRole('spinbutton', { name: 'Asked AI' });
 
-      await user.clear(askedAi);
-      await user.type(askedAi, '5{Enter}');
+      await user.type(screen.getByRole('spinbutton', { name: 'Page' }), '60');
+      await user.type(
+        screen.getByRole('spinbutton', { name: 'Looked up' }),
+        '{Enter}',
+      );
 
       expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
         at: NOW,
         lookups: 0,
-        aiQuestions: 5,
-        page: 41,
-      });
-    });
-
-    describe('with a page', () => {
-      const typePage = async () => {
-        const view = renderForm();
-        const page = screen.getByRole('spinbutton', { name: 'Page' });
-        await view.user.clear(page);
-        await view.user.type(page, '60{Enter}');
-        return view;
-      };
-
-      it('saves where I am up to', async () => {
-        const { storageContext } = await typePage();
-
-        expect(storageContext.updateItem).toHaveBeenCalledWith(['yotsuba'], {
-          upTo: { volume: 1, page: 60 },
-        });
-      });
-
-      it('saves an update at that page', async () => {
-        const { storageContext } = await typePage();
-
-        expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
-          at: NOW,
-          lookups: 0,
-          aiQuestions: 0,
-          page: 60,
-        });
+        aiQuestions: 0,
+        page: 60,
       });
     });
 

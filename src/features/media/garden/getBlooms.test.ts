@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getBlooms } from './getBlooms';
+import { readVolumeProgress } from './volumeProgress';
 import { PrintSeries, ProgressUpdate, Volume } from './types';
 
 type KeyedUpdate = [string, ProgressUpdate];
@@ -13,7 +14,7 @@ const createUpdate = (
 const createVolume = (number: number, updates: KeyedUpdate[]): Volume => ({
   id: `vol${number}`,
   number,
-  pages: 200,
+  pages: 400,
   updates: Object.fromEntries(updates),
 });
 
@@ -35,20 +36,20 @@ describe('getBlooms', () => {
       [
         createVolume(1, [
           createUpdate('u2', '2026-10-03T10:00:00Z', {
-            page: 100,
+            page: 200,
             understood: 55,
           }),
           createUpdate('u1', '2026-10-01T10:00:00Z', {
-            page: 50,
+            page: 100,
             understood: 40,
           }),
           createUpdate('u3', '2026-10-04T10:00:00Z', {
-            page: 120,
+            page: 240,
             lookups: 3,
           }),
         ]),
       ],
-      { volume: 1, page: 150 },
+      { volume: 1, page: 300 },
     );
 
     it('grows a flower for each update that says how much was understood, at its page, in the order they were saved', () => {
@@ -81,7 +82,7 @@ describe('getBlooms', () => {
             createUpdate('u1', '2026-10-01T10:00:00Z', { understood: 40 }),
           ]),
         ],
-        { volume: 1, page: 120 },
+        { volume: 1, page: 240 },
       );
 
       expect(getBlooms(series)[0].at).toBe(0.6);
@@ -94,12 +95,12 @@ describe('getBlooms', () => {
         [
           createVolume(1, [
             createUpdate('u1', '2026-10-01T10:00:00Z', {
-              page: 180,
+              page: 360,
               understood: 40,
             }),
           ]),
         ],
-        { volume: 1, page: 100 },
+        { volume: 1, page: 200 },
       );
 
       expect(getBlooms(series)[0].at).toBe(0.5);
@@ -107,20 +108,43 @@ describe('getBlooms', () => {
   });
 
   describe('when reading was barely started', () => {
-    it('keeps the flower a little way out from the trunk', () => {
+    it('puts the flower at the end of the bit of branch grown so far', () => {
       const series = createSeries(
         [
           createVolume(1, [
             createUpdate('u1', '2026-10-01T10:00:00Z', {
-              page: 2,
+              page: 4,
               understood: 10,
             }),
           ]),
         ],
-        { volume: 1, page: 2 },
+        { volume: 1, page: 4 },
       );
 
-      expect(getBlooms(series)[0].at).toBe(0.1);
+      expect(getBlooms(series)[0].at).toBe(
+        readVolumeProgress(series, series.volumes!.vol1),
+      );
+    });
+  });
+
+  describe('for a volume with no page count', () => {
+    it('keeps the flower where its branch starts, as the branch has not grown', () => {
+      const series = createSeries(
+        [
+          {
+            ...createVolume(1, [
+              createUpdate('u1', '2026-10-01T10:00:00Z', {
+                page: 60,
+                understood: 10,
+              }),
+            ]),
+            pages: undefined,
+          },
+        ],
+        { volume: 1, page: 60 },
+      );
+
+      expect(getBlooms(series)[0].at).toBe(0);
     });
   });
 });

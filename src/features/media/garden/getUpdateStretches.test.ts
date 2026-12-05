@@ -29,8 +29,8 @@ const createSeries = (
   type: 'book',
   name: 'Series',
   language: 'french',
-  volumes: { vol1: { id: 'vol1', number: 1, pages: 100, updates } },
-  upTo: { volume: 1, page: 80 },
+  volumes: { vol1: { id: 'vol1', number: 1, pages: 400, updates } },
+  upTo: { volume: 1, page: 320 },
 });
 
 const findStretchEnds = (series: PrintSeries) =>
@@ -44,8 +44,8 @@ describe('getUpdateStretches', () => {
   describe('for a volume with several updates', () => {
     it('gives each update the stretch of branch since the update before it', () => {
       const series = createSeries({
-        later: createUpdate(2, 80),
-        earlier: createUpdate(1, 30),
+        later: createUpdate(2, 320),
+        earlier: createUpdate(1, 120),
       });
 
       expect(findStretchEnds(series)).toEqual([
@@ -57,8 +57,8 @@ describe('getUpdateStretches', () => {
     describe('when an update did not move the page on', () => {
       it('still gives it a short stretch to tap', () => {
         const series = createSeries({
-          first: createUpdate(1, 30),
-          second: createUpdate(2, 30),
+          first: createUpdate(1, 120),
+          second: createUpdate(2, 120),
         });
 
         expect(findStretchEnds(series)[1]).toEqual({
@@ -73,8 +73,8 @@ describe('getUpdateStretches', () => {
       it('gives the update after it a short stretch at the end', () => {
         const series: PrintSeries = {
           ...createSeries({
-            last: createUpdate(1, 100),
-            again: createUpdate(2, 100),
+            last: createUpdate(1, 400),
+            again: createUpdate(2, 400),
           }),
           upTo: { volume: 2, page: 10 },
         };
@@ -90,7 +90,7 @@ describe('getUpdateStretches', () => {
 
   describe('for a volume whose branch has not grown', () => {
     it('gives its updates no stretch', () => {
-      const series = createSeries({ first: createUpdate(1, 30) });
+      const series = createSeries({ first: createUpdate(1, 120) });
 
       expect(getUpdateStretches(series, [])).toEqual([]);
     });

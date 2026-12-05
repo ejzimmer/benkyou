@@ -43,6 +43,14 @@ describe('readVolumeProgress', () => {
       ).toBe(0.25);
     });
 
+    describe('and I have only just started it', () => {
+      it('grows enough of its branch to show past the trunk', () => {
+        expect(
+          readVolumeProgress(createSeries({ volume: 2, page: 4 }), volume),
+        ).toBeCloseTo(0.2, 2);
+      });
+    });
+
     describe('and it has no page count', () => {
       it('has not started it', () => {
         expect(
