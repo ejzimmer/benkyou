@@ -331,6 +331,64 @@ describe('ProgressUpdateForm', () => {
     });
   });
 
+  describe('in a volume with no page to start from', () => {
+    const noPageYet: PrintSeries = { ...yotsuba, upTo: undefined };
+
+    describe('adding one lookup', () => {
+      it('counts it without saving an update', async () => {
+        const { user, storageContext } = renderForm(noPageYet);
+
+        await user.click(
+          screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
+        );
+
+        expect(
+          screen.getByRole('spinbutton', { name: 'Looked up' }),
+        ).toHaveValue(1);
+        expect(storageContext.updateItem).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('clicking save', () => {
+      describe('without a page', () => {
+        it('discards the update', async () => {
+          const { user, storageContext, closeModal } = renderForm(noPageYet);
+          await user.click(
+            screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
+          );
+
+          await user.click(screen.getByRole('button', { name: 'Save' }));
+
+          expect(closeModal).toHaveBeenCalled();
+          expect(storageContext.updateItem).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('with a page', () => {
+        it('saves the update with what I counted', async () => {
+          const { user, storageContext } = renderForm(noPageYet);
+          await user.click(
+            screen.getByRole('button', { name: 'Add a lookup to Volume 1' }),
+          );
+          await user.type(
+            screen.getByRole('spinbutton', { name: 'Page' }),
+            '12',
+          );
+
+          await user.click(screen.getByRole('button', { name: 'Save' }));
+
+          expect(storageContext.updateItem).toHaveBeenCalledWith(UPDATE_PATH, {
+            at: NOW,
+            lookups: 1,
+            aiQuestions: 0,
+            understood: undefined,
+            page: 12,
+          });
+        });
+      });
+    });
+  });
+
   describe('editing an existing update', () => {
     const EXISTING_PATH = ['yotsuba', 'volumes', 'vol1', 'updates', 'u1'];
     const earlierUpdate: ProgressUpdate = {

@@ -15,6 +15,8 @@ import { PrintSeries, ProgressUpdate, Volume } from './types';
 
 import './ProgressUpdateForm.css';
 
+type UnsavedCounts = Pick<ProgressUpdate, 'lookups' | 'aiQuestions'>;
+
 type ProgressUpdateFormProps = {
   series: PrintSeries;
   volume: Volume;
@@ -52,6 +54,11 @@ export function ProgressUpdateForm({
       ? series.upTo.page
       : undefined;
 
+  const [unsavedCounts, setUnsavedCounts] = useState<UnsavedCounts>({
+    lookups: 0,
+    aiQuestions: 0,
+  });
+
   const saveUpdate = (changes: Partial<ProgressUpdate>) =>
     updateItem(
       updatePath,
@@ -65,6 +72,16 @@ export function ProgressUpdateForm({
             ...changes,
           },
     );
+
+  const addOne = (count: keyof UnsavedCounts) => {
+    if (update) {
+      saveUpdate({ [count]: update[count] + 1 });
+    } else if (startingPage === undefined) {
+      setUnsavedCounts({ ...unsavedCounts, [count]: unsavedCounts[count] + 1 });
+    } else {
+      saveUpdate({ ...unsavedCounts, [count]: unsavedCounts[count] + 1 });
+    }
+  };
 
   const saveProgress = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -83,8 +100,9 @@ export function ProgressUpdateForm({
       changes.aiQuestions > 0 ||
       changes.understood !== undefined ||
       (page !== undefined && page !== startingPage);
-    if (update || hasProgress) {
-      saveUpdate({ ...changes, page: page ?? startingPage });
+    const savedPage = page ?? startingPage;
+    if (update || (hasProgress && savedPage !== undefined)) {
+      saveUpdate({ ...changes, page: savedPage });
     }
     closeModal();
   };
@@ -121,18 +139,16 @@ export function ProgressUpdateForm({
             label="Looked up"
             addLabel={`Add a lookup to ${name}`}
             icon={<LadyBeetleIcon colour="red" width="45px" />}
-            count={update?.lookups ?? 0}
-            onAdd={() => saveUpdate({ lookups: (update?.lookups ?? 0) + 1 })}
+            count={update?.lookups ?? unsavedCounts.lookups}
+            onAdd={() => addOne('lookups')}
           />
           <CountTile
             name="aiQuestions"
             label="Asked AI"
             addLabel={`Add an AI question to ${name}`}
             icon={<LadyBeetleIcon colour="yellow" width="45px" />}
-            count={update?.aiQuestions ?? 0}
-            onAdd={() =>
-              saveUpdate({ aiQuestions: (update?.aiQuestions ?? 0) + 1 })
-            }
+            count={update?.aiQuestions ?? unsavedCounts.aiQuestions}
+            onAdd={() => addOne('aiQuestions')}
           />
           <PageTile page={startingPage} pages={volume.pages} />
           <UnderstoodTile
