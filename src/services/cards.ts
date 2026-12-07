@@ -29,7 +29,7 @@ import {
   isSuspendedDue,
   serializeFsrs,
 } from '../lib/srs/schedule';
-import { recordTombstone } from '../lib/sync/tombstones';
+import { clearTombstone, recordTombstone } from '../lib/sync/tombstones';
 import {
   markCardEdited,
   removeSessionEditedCardIds,
@@ -136,6 +136,7 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
     .toArray();
   for (const r of existingRows) {
     if (!modes.has(r.modeId)) {
+      await recordTombstone('scheduling', r.id, now);
       await db.scheduling.delete(r.id);
     } else if (r.isLeech) {
       // Editing the card is the user's intervention on a leech — clear the
@@ -156,6 +157,7 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
         due: fsrsCard.due.getTime(),
         updatedAt: now,
       };
+      await clearTombstone('scheduling', id);
       await db.scheduling.put(row);
     }
   }

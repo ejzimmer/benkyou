@@ -36,7 +36,7 @@ import {
 import { purgeTombstonedMediaStorage } from './purgeMediaStorage';
 import { runWithConcurrency } from './runWithConcurrency';
 import { mergeTombstone } from './tombstoneMerge';
-import { pruneOrphanMediaTombstones, recordTombstone } from './tombstones';
+import { pruneOrphanMediaTombstones } from './tombstones';
 import { buildTombstoneId } from './syncCompare';
 import {
   LAST_FULL_SYNC_AT_KEY,
@@ -116,24 +116,6 @@ function tombstoneWins(
   if (!tomb) return false;
   if (entityUpdatedAt == null) return true;
   return tomb.deletedAt >= entityUpdatedAt;
-}
-
-/**
- * A local entity with no tombstone is missing from the remote snapshot. If
- * this device already knew about it as of the last successful sync and
- * hasn't touched it since, its absence can only mean another device deleted
- * it (and that device's tombstone just hasn't reached Firestore yet — the
- * tombstone push is debounced). Otherwise — first-ever sync, or created/
- * edited locally since — it simply hasn't been pushed yet, so it should be
- * left alone; `pushLocalToRemote` will upload it later in this same sync.
- * Without this check, an unrelated device's full sync would re-upload its
- * (still-local) copy of a just-deleted deck and resurrect it for everyone.
- */
-function vanishedFromRemote(
-  local: { updatedAt: number },
-  lastSyncedAt: number | null,
-): boolean {
-  return lastSyncedAt != null && local.updatedAt <= lastSyncedAt;
 }
 
 function getRemoteEntityUpdatedAt(
@@ -292,13 +274,10 @@ async function collectEntityConflicts(
     if (tombstoneIds.has(buildTombstoneId('deck', local.id))) continue;
     const remoteDeck = remote.decks.get(local.id);
     if (!remoteDeck) {
-      if (vanishedFromRemote(local, lastSyncedAt)) {
-        syncLog('deck vanished from remote, deleting locally', {
-          entityId: local.id,
-        });
-        await recordTombstone('deck', local.id);
-        await db.decks.delete(local.id);
-      }
+      // Not in the cloud and not deleted here: keep it, and the push below
+      // uploads it. Deletions only travel as tombstones, so a missing cloud
+      // copy never means "delete" (an empty or failed read must not wipe
+      // this device).
       continue;
     }
     // Content already matches remote — nothing to reconcile. Checking this
@@ -373,14 +352,7 @@ async function collectEntityConflicts(
     if (tombstoneIds.has(buildTombstoneId('card', local.id))) continue;
     const remoteCard = remote.cards.get(local.id);
     if (!remoteCard) {
-      if (vanishedFromRemote(local, lastSyncedAt)) {
-        syncLog('card vanished from remote, deleting locally', {
-          entityId: local.id,
-        });
-        await recordTombstone('card', local.id);
-        await db.cards.delete(local.id);
-        await db.scheduling.where('cardId').equals(local.id).delete();
-      }
+      // Kept and uploaded below: see the deck loop.
       continue;
     }
     // See the deck loop above: skip entities whose content already matches
@@ -445,13 +417,7 @@ async function collectEntityConflicts(
     if (tombstoneIds.has(buildTombstoneId('scheduling', local.id))) continue;
     const remoteRow = remote.scheduling.get(local.id);
     if (!remoteRow) {
-      if (vanishedFromRemote(local, lastSyncedAt)) {
-        syncLog('scheduling row vanished from remote, deleting locally', {
-          entityId: local.id,
-        });
-        await recordTombstone('scheduling', local.id);
-        await db.scheduling.delete(local.id);
-      }
+      // Kept and uploaded below: see the deck loop.
       continue;
     }
     // See the deck loop above: skip entities whose content already matches
