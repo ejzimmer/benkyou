@@ -28,7 +28,7 @@
   --display: var(--system);
   --display-weight: 500;
 
-  height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
+  height: calc(100dvh - var(--tab-bar-height, 0px));
   overflow-y: auto;
   background: linear-gradient(hsl(150 50% 93%), hsl(160 40% 87%)) fixed;
   color: var(--ink);

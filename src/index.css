@@ -33,8 +33,7 @@
 
 body {
   margin: 0;
-  /* Shrink with on-screen keyboard; --vvh set from visualViewport in App */
-  min-height: var(--vvh, 100dvh);
+  min-height: 100dvh;
 }
 
 a:where(:not(:is(.wanikani, .media) *)) {
@@ -598,7 +597,7 @@ fieldset.plain legend {
      open they shrink to fit alongside the question text instead of
      overflowing the question card. */
   .card-image-row .card-image {
-    max-height: min(34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
+    max-height: min(320px, 30dvh);
   }
 
   .card-image-row-multi .card-image {
@@ -612,7 +611,7 @@ fieldset.plain legend {
   }
 
   .review-question-content > .stack > .card-image-row .card-image {
-    max-height: min(100%, 34vh, 320px, calc(var(--vvh, 100dvh) * 0.3));
+    max-height: min(100%, 320px, 30dvh);
   }
 
   /* The back of the card is as tall as the front, so a short answer is
@@ -957,7 +956,7 @@ fieldset.plain legend {
 .page:has(.build-footer) {
   display: flex;
   flex-direction: column;
-  min-height: calc(var(--vvh, 100dvh) - 4rem);
+  min-height: calc(100dvh - 4rem);
 }
 
 .build-footer {
