@@ -3,7 +3,7 @@ import {
   deleteDoc,
   doc,
   getCountFromServer,
-  getDocs,
+  getDocsFromServer,
   limit,
   query,
   setDoc,
@@ -81,16 +81,20 @@ export async function fetchRemoteSnapshot(
   }
   const [snapDecks, snapCards, snapSched, snapTombs, snapMedia] =
     await Promise.all([
-      fetchCollection('decks', () => getDocs(getDecksCollection(fs, uid))),
-      fetchCollection('cards', () => getDocs(getCardsCollection(fs, uid))),
+      fetchCollection('decks', () =>
+        getDocsFromServer(getDecksCollection(fs, uid)),
+      ),
+      fetchCollection('cards', () =>
+        getDocsFromServer(getCardsCollection(fs, uid)),
+      ),
       fetchCollection('scheduling', () =>
-        getDocs(getSchedulingCollection(fs, uid)),
+        getDocsFromServer(getSchedulingCollection(fs, uid)),
       ),
       fetchCollection('tombstones', () =>
-        getDocs(getTombstonesCollection(fs, uid)),
+        getDocsFromServer(getTombstonesCollection(fs, uid)),
       ),
       fetchCollection('media meta', () =>
-        getDocs(getMediaMetaCollection(fs, uid)),
+        getDocsFromServer(getMediaMetaCollection(fs, uid)),
       ),
     ]);
 
@@ -168,7 +172,7 @@ export async function hasAnyRemoteChangesSince(
   const results = await Promise.all(
     checks.map(([label, col, field]) =>
       syncLogTimed(`Firestore changed-since check ${label}`, async () => {
-        const snap = await getDocs(
+        const snap = await getDocsFromServer(
           query(col, where(field, '>', sinceMs), limit(1)),
         );
         return snap.docs.length > 0;
@@ -433,34 +437,29 @@ export async function pushLocalToRemote(
     skippedUnchanged: skipped,
   });
   const tombstoned = new Set(localTombs.map((t) => t.id));
-  const localDeckIds = new Set(localDecks.map((d) => d.id));
-  const localCardIds = new Set(localCards.map((c) => c.id));
-  const localSchedIds = new Set(localSched.map((s) => s.id));
-  const localMediaIds = new Set(localMedia.map((m) => m.id));
 
+  // Only what this device has a tombstone for is deleted remotely. Something
+  // that is merely missing here (a device that hasn't pulled it yet, an image
+  // that failed to download) must never be deleted from the cloud.
   const deleteOps: ReturnType<typeof doc>[] = [];
 
   for (const id of remoteSnapshot.decks.keys()) {
-    const tid = `deck:${id}`;
-    if (!localDeckIds.has(id) || tombstoned.has(tid)) {
+    if (tombstoned.has(`deck:${id}`)) {
       deleteOps.push(doc(getDecksCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.cards.keys()) {
-    const tid = `card:${id}`;
-    if (!localCardIds.has(id) || tombstoned.has(tid)) {
+    if (tombstoned.has(`card:${id}`)) {
       deleteOps.push(doc(getCardsCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.scheduling.keys()) {
-    const tid = `scheduling:${id}`;
-    if (!localSchedIds.has(id) || tombstoned.has(tid)) {
+    if (tombstoned.has(`scheduling:${id}`)) {
       deleteOps.push(doc(getSchedulingCollection(fs, uid), id));
     }
   }
   for (const id of remoteSnapshot.mediaMeta.keys()) {
-    const tid = `media:${id}`;
-    if (!localMediaIds.has(id) || tombstoned.has(tid)) {
+    if (tombstoned.has(`media:${id}`)) {
       deleteOps.push(doc(getMediaMetaCollection(fs, uid), id));
     }
   }

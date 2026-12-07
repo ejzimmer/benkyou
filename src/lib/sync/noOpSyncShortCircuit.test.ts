@@ -19,6 +19,7 @@ vi.mock('firebase/firestore', async () => {
     collection: mod.fakeCollection,
     doc: mod.fakeDoc,
     getDocs: mod.fakeGetDocs,
+    getDocsFromServer: mod.fakeGetDocs,
     query: mod.fakeQuery,
     where: mod.fakeWhere,
     limit: mod.fakeLimit,
