@@ -17,13 +17,14 @@
 @media (max-width: 759.98px) {
   /* The whole review screen is bounded to the visible viewport, which
      shrinks to the space above the on-screen keyboard while typing
-     (`--vvh`, from `visualViewport` in App). Each card scrolls its own
-     content instead of the page scrolling, so the question can't end up
-     pushed off-screen above the keyboard with no way back to it. */
+     (`interactive-widget=resizes-content` in index.html). Each card
+     scrolls its own content instead of the page scrolling, so the question
+     can't end up pushed off-screen above the keyboard with no way back to
+     it. */
   .app-shell:has(.page.review) {
     display: flex;
     flex-direction: column;
-    height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
+    height: calc(100dvh - var(--tab-bar-height, 0px));
     padding-top: 0.25rem;
     padding-bottom: 0.75rem;
   }
@@ -38,7 +39,7 @@
   .app-shell:has(.page.review) {
     display: flex;
     flex-direction: column;
-    height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
+    height: calc(100dvh - var(--tab-bar-height, 0px));
   }
 }
 
@@ -48,6 +49,6 @@
 .app-shell:has(.page.collection) {
   display: flex;
   flex-direction: column;
-  height: calc(var(--vvh, 100dvh) - var(--tab-bar-height, 0px));
+  height: calc(100dvh - var(--tab-bar-height, 0px));
   padding-bottom: 0.5rem;
 }
