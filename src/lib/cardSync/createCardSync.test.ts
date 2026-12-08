@@ -6,6 +6,7 @@ import {
   createInMemoryCardSyncRemote,
   type InMemoryCardSyncRemote,
 } from '../../test/createInMemoryCardSyncRemote';
+import { createInMemoryCardImageRemote } from '../../test/createInMemoryCardImageRemote';
 import { createCardSync, SEND_DELAY_MS, type CardSync } from './createCardSync';
 import type { CardSyncHandlers, CardSyncRemote } from './cardSyncTypes';
 import {
@@ -32,7 +33,12 @@ function createDevice(cloud: CardSyncRemote = remote): Device {
   const device = {
     database,
     handlers,
-    sync: createCardSync({ database, remote: cloud, handlers }),
+    sync: createCardSync({
+      database,
+      remote: cloud,
+      images: createInMemoryCardImageRemote(),
+      handlers,
+    }),
   };
   devices.push(device);
   return device;

@@ -84,3 +84,26 @@ export function buildQueuedChangeKey(
 ): string {
   return `${collection}/${docId}`;
 }
+
+/** A new image on this device waiting to be uploaded. */
+export type QueuedImageUpload = {
+  mediaId: string;
+  queuedAt: number;
+};
+
+/** An image some card uses that the cloud doesn't have. Recorded so it isn't
+ *  asked for again on every sync. */
+export type MissingImage = {
+  mediaId: string;
+  checkedAt: number;
+};
+
+export type DownloadedImage = { blob: Blob; mimeType: string };
+
+/** Where card images live in the cloud. Firebase Storage in the app, in
+ *  memory in tests. */
+export type CardImageRemote = {
+  uploadImage: (mediaId: string, blob: Blob, mimeType: string) => Promise<void>;
+  /** Resolves to null when the cloud has no such image. */
+  downloadImage: (mediaId: string) => Promise<DownloadedImage | null>;
+};

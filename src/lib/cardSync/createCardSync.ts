@@ -3,6 +3,7 @@ import { applyRemoteChanges } from './applyRemoteChanges';
 import { advanceCursor, readCatchUpStart } from './cardSyncCursors';
 import {
   SYNCED_COLLECTIONS,
+  type CardImageRemote,
   type CardSyncHandlers,
   type CardSyncRemote,
   type SyncedCollection,
@@ -10,6 +11,10 @@ import {
 import { logCardSync } from './logCardSync';
 import { subscribeToQueuedChanges } from './queuedChanges';
 import { sendQueuedChanges } from './sendQueuedChanges';
+import {
+  downloadMissingImages,
+  uploadQueuedImages,
+} from './transferCardImages';
 
 export const SEND_DELAY_MS = 3000;
 const FIRST_RETRY_MS = 1000;
@@ -18,12 +23,14 @@ const LONGEST_RETRY_MS = 60_000;
 export type CardSync = {
   start: () => Promise<void>;
   syncNow: () => Promise<void>;
+  downloadImagesNow: () => Promise<void>;
   stop: () => void;
 };
 
 type CreateCardSyncOptions = {
   database: BenkyouDB;
   remote: CardSyncRemote;
+  images: CardImageRemote;
   handlers: CardSyncHandlers;
 };
 
@@ -35,8 +42,12 @@ type CreateCardSyncOptions = {
 export function createCardSync({
   database,
   remote,
+  images,
   handlers,
 }: CreateCardSyncOptions): CardSync {
+  let downloading: Promise<void> | undefined;
+  let imagesMayBeMissing = true;
+  let cancelled = false;
   let running: Promise<void> | undefined;
   let rerunRequested = false;
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
@@ -51,15 +62,29 @@ export function createCardSync({
     if (changes.length === 0) return;
     const counts = await applyRemoteChanges(database, changes, handlers);
     await advanceCursor(database, collection, changes);
+    if (collection === 'cards' && counts.saved > 0) imagesMayBeMissing = true;
     logCardSync(`received ${collection}`, {
       changes: changes.length,
       ...counts,
     });
   }
 
+  /** A card change is only sent once the card's images are uploaded, so
+   *  another device never gets a card whose image isn't in the cloud yet. */
   async function catchUpAndSend() {
     for (const collection of SYNCED_COLLECTIONS) await catchUp(collection);
+    await uploadQueuedImages(database, images);
     await sendQueuedChanges(database, remote);
+  }
+
+  function downloadImagesNow(): Promise<void> {
+    imagesMayBeMissing = false;
+    downloading ??= downloadMissingImages(database, images, () => cancelled)
+      .then(() => {})
+      .finally(() => {
+        downloading = undefined;
+      });
+    return downloading;
   }
 
   function syncNow(): Promise<void> {
@@ -96,6 +121,11 @@ export function createCardSync({
     try {
       await syncNow();
       retryDelayMs = FIRST_RETRY_MS;
+      if (imagesMayBeMissing) {
+        void downloadImagesNow().catch((error) =>
+          logCardSync('downloading images failed', { error: String(error) }),
+        );
+      }
     } catch (error) {
       logCardSync('sync failed, will retry', {
         error: String(error),
@@ -131,6 +161,8 @@ export function createCardSync({
 
   async function start() {
     stopped = false;
+    cancelled = false;
+    imagesMayBeMissing = true;
     cleanups.push(subscribeToQueuedChanges(() => scheduleSync(SEND_DELAY_MS)));
     const onOnline = () => scheduleSync(0);
     window.addEventListener('online', onOnline);
@@ -143,10 +175,11 @@ export function createCardSync({
 
   function stop() {
     stopped = true;
+    cancelled = true;
     clearTimeout(syncTimer);
     syncTimerDueAt = Infinity;
     for (const cleanup of cleanups.splice(0)) cleanup();
   }
 
-  return { start, syncNow, stop };
+  return { start, syncNow, downloadImagesNow, stop };
 }

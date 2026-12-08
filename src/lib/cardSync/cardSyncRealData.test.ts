@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BenkyouDB } from '../db/schema';
 import type { CardsExport } from '../../services/exportCards';
 import { createInMemoryCardSyncRemote } from '../../test/createInMemoryCardSyncRemote';
+import { createInMemoryCardImageRemote } from '../../test/createInMemoryCardImageRemote';
 import { createCardSync } from './createCardSync';
 import {
   deleteCardForSync,
@@ -23,12 +24,16 @@ afterEach(async () => {
   }
 });
 
-function createDevice(remote: ReturnType<typeof createInMemoryCardSyncRemote>) {
+function createDevice(
+  remote: ReturnType<typeof createInMemoryCardSyncRemote>,
+  images = createInMemoryCardImageRemote(),
+) {
   const database = new BenkyouDB(`real-${crypto.randomUUID()}`);
   openDatabases.push(database);
   const sync = createCardSync({
     database,
     remote,
+    images,
     handlers: {
       chooseCardVersion: async () => 'local',
       confirmDeletions: async () => true,
@@ -124,6 +129,53 @@ describe.skipIf(!exportPath)(
         expect(await laptop.database.cards.count()).toBe(
           cardsExport.cards.length - deletedIds.length,
         );
+      });
+    });
+    describe('card images', () => {
+      async function setUpImageCloud() {
+        const images = createInMemoryCardImageRemote();
+        const imageIds = [
+          ...new Set(cardsExport.cards.flatMap((card) => card.content.images)),
+        ];
+        const lostIds = imageIds.filter((_, index) => index % 50 === 0);
+        for (const mediaId of imageIds) {
+          if (lostIds.includes(mediaId)) continue;
+          images.images.set(mediaId, {
+            blob: new Blob([mediaId], { type: 'image/jpeg' }),
+            mimeType: 'image/jpeg',
+          });
+        }
+        const remote = createInMemoryCardSyncRemote();
+        const phone = createDevice(remote, images);
+        await saveCardsForSync(cardsExport.cards, phone.database);
+        await saveSchedulingRowsForSync(cardsExport.scheduling, phone.database);
+        await phone.sync.syncNow();
+        const laptop = createDevice(remote, images);
+        await laptop.sync.syncNow();
+        await laptop.sync.downloadImagesNow();
+        return { images, imageIds, lostIds, laptop };
+      }
+
+      describe('on a new device', () => {
+        it('downloads every image the cloud has', async () => {
+          const { imageIds, lostIds, laptop } = await setUpImageCloud();
+
+          expect(await laptop.database.media.count()).toBe(
+            imageIds.length - lostIds.length,
+          );
+        });
+      });
+
+      describe('on the next sync', () => {
+        it('asks for no image again, found or missing', async () => {
+          const { images, laptop } = await setUpImageCloud();
+          images.downloadRequests.length = 0;
+
+          await laptop.sync.syncNow();
+          await laptop.sync.downloadImagesNow();
+
+          expect(images.downloadRequests).toEqual([]);
+        });
       });
     });
   },
