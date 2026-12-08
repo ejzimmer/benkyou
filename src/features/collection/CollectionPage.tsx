@@ -11,6 +11,7 @@ import { SrsStageDiagram } from '../../ui/SrsStageDiagram';
 import { NextReviewBar } from '../../ui/NextReviewBar';
 import { LeechBadge } from '../../ui/LeechBadge';
 import { ReviewButton } from './ReviewButton';
+import { ExportCardsButton } from './ExportCardsButton';
 import { BUILD_LABEL_LOCAL } from '../../lib/buildInfo';
 import './CollectionPage.css';
 
@@ -90,6 +91,7 @@ export function CollectionPage() {
               <span className="reel-counter muted small">
                 {filtered.length}枚
               </span>
+              <ExportCardsButton />
             </div>
 
             <div className="reel-window">
