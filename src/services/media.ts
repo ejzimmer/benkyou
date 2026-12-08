@@ -1,8 +1,11 @@
 import { db, type MediaRow } from '../lib/db/schema';
 import { createId } from '../lib/db/id';
+import {
+  deleteImageOnDevice,
+  saveImageForSync,
+} from '../lib/cardSync/localImages';
 import { downloadMediaFromRemote } from '../lib/sync/mediaSync';
 import { digestMediaBlob } from '../lib/sync/syncCompare';
-import { recordTombstone } from '../lib/sync/tombstones';
 import type { User } from 'firebase/auth';
 
 export async function saveImageBlob(blob: Blob): Promise<string> {
@@ -16,14 +19,12 @@ export async function saveImageBlob(blob: Blob): Promise<string> {
     updatedAt: now,
     digest,
   };
-  await db.media.put(row);
+  await saveImageForSync(row);
   return id;
 }
 
-/** Remove an image's blob locally and mark it for removal on the next sync. */
 export async function deleteImageBlob(mediaId: string): Promise<void> {
-  await recordTombstone('media', mediaId);
-  await db.media.delete(mediaId);
+  await deleteImageOnDevice(mediaId);
 }
 
 /** Ensure image bytes exist in IndexedDB; download from Storage when missing. */

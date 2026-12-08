@@ -6,6 +6,7 @@ import {
   createInMemoryCardSyncRemote,
   type InMemoryCardSyncRemote,
 } from '../../test/createInMemoryCardSyncRemote';
+import { createInMemoryCardImageRemote } from '../../test/createInMemoryCardImageRemote';
 import { createCardSync, type CardSync } from './createCardSync';
 import {
   deleteCardForSync,
@@ -40,6 +41,7 @@ function createDevice(remote: InMemoryCardSyncRemote): Device {
     sync: createCardSync({
       database,
       remote,
+      images: createInMemoryCardImageRemote(),
       handlers: {
         chooseCardVersion: async () => 'local',
         confirmDeletions: async () => true,

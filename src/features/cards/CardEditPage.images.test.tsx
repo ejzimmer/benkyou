@@ -87,10 +87,6 @@ describe('CardEditPage removing an image', () => {
         expect(await db.media.get('media-1')).toBeUndefined();
       });
 
-      const tombstone = await db.tombstones.get('media:media-1');
-      expect(tombstone?.entityType).toBe('media');
-      expect(tombstone?.entityId).toBe('media-1');
-
       const savedCard = await db.cards.get('card-1');
       expect(savedCard?.content.images).toEqual([]);
     });
@@ -125,7 +121,6 @@ describe('CardEditPage removing an image', () => {
       });
 
       expect(await db.media.get('media-1')).toBeDefined();
-      expect(await db.tombstones.get('media:media-1')).toBeUndefined();
       const other = await db.cards.get('card-2');
       expect(other?.content.images).toEqual(['media-1']);
     });

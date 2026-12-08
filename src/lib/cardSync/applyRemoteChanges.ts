@@ -8,7 +8,7 @@ import {
   type QueuedChange,
   type SyncedCollection,
 } from './cardSyncTypes';
-import { logCardSync } from './logCardSync';
+import { describeCardForLog, logCardSync } from './logCardSync';
 import { announceQueuedChanges, queueChanges } from './queuedChanges';
 import { isKnownVersion, rememberSyncedVersions } from './syncedVersions';
 
@@ -27,12 +27,6 @@ type BatchContext = {
   deletedWords: string[];
   queuedByKey: Map<string, QueuedChange>;
 };
-
-function describeCard(card: Card): string {
-  return card.kind === 'vocabulary'
-    ? card.content.wordJa
-    : card.content.sentenceWithGap;
-}
 
 function findLaterReview(
   local: SchedulingRow,
@@ -105,7 +99,7 @@ async function applyCardDeletion(context: BatchContext, cardId: string) {
   }
   const card = await database.cards.get(cardId);
   if (!card) return;
-  context.deletedWords.push(describeCard(card));
+  context.deletedWords.push(describeCardForLog(card));
   await database.cards.delete(cardId);
   await database.scheduling.where('cardId').equals(cardId).delete();
   counts.deleted++;
@@ -143,7 +137,9 @@ async function saveRemoteVersion(
 ) {
   const { database } = context;
   if (collection === 'cards') {
-    await database.cards.put(remote as Card);
+    const card = remote as Card;
+    await database.cards.put(card);
+    await database.missingImages.bulkDelete(card.content.images);
   } else {
     await database.scheduling.put(remote as SchedulingRow);
   }
@@ -212,6 +208,7 @@ async function applyChangeBatch(
       database.scheduling,
       database.queuedChanges,
       database.syncedVersions,
+      database.missingImages,
     ],
     async () => {
       conflicts.length = 0;

@@ -4,7 +4,9 @@ import type { Card as FsrsCard } from 'ts-fsrs';
 import type { Tombstone } from '../sync/syncTypes';
 import type {
   CardSyncCursor,
+  MissingImage,
   QueuedChange,
+  QueuedImageUpload,
   SyncedVersion,
 } from '../cardSync/cardSyncTypes';
 
@@ -102,6 +104,8 @@ export class BenkyouDB extends Dexie {
   queuedChanges!: EntityTable<QueuedChange, 'key'>;
   cardSyncCursors!: EntityTable<CardSyncCursor, 'collection'>;
   syncedVersions!: EntityTable<SyncedVersion, 'key'>;
+  queuedImageUploads!: EntityTable<QueuedImageUpload, 'mediaId'>;
+  missingImages!: EntityTable<MissingImage, 'mediaId'>;
 
   constructor(name = 'benkyou') {
     super(name);
@@ -157,6 +161,10 @@ export class BenkyouDB extends Dexie {
       queuedChanges: 'key, queuedAt',
       cardSyncCursors: 'collection',
       syncedVersions: 'key',
+    });
+    this.version(6).stores({
+      queuedImageUploads: 'mediaId, queuedAt',
+      missingImages: 'mediaId, checkedAt',
     });
   }
 }
