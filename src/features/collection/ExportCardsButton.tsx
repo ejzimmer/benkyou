@@ -20,12 +20,12 @@ export function ExportCardsButton() {
     <>
       <button
         type="button"
-        className="btn secondary export-cards-btn"
+        className="btn secondary icon export-cards-btn"
         aria-label="カードを書き出す"
         title="カードを書き出す"
         onClick={() => void exportCards()}
       >
-        <DownloadIcon className="export-cards-icon" />
+        <DownloadIcon />
       </button>
       {failed && (
         <span role="alert" className="error small">
