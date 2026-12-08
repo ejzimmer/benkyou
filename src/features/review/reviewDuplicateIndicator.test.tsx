@@ -552,7 +552,7 @@ describe('the duplicate modal on the review screen', () => {
 
       // Make the dismissal write fail once, so the modal shows an error.
       const put = vi
-        .spyOn(db.cards, 'put')
+        .spyOn(db.cards, 'bulkPut')
         .mockRejectedValueOnce(new Error('書き込み失敗'));
       await user.click(within(dialog).getByRole('radio', { name: '違う' }));
       await user.click(within(dialog).getByRole('button', { name: '保存' }));
