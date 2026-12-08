@@ -1,8 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Card sync never deletes a card or schedule document: deleting marks
+    // it deleted. Refusing deletes here means no app bug can erase them.
+    function isCardSyncCollection(collectionName) {
+      return collectionName in ['cardsV2', 'schedulesV2'];
+    }
+
+    match /users/{userId}/{collectionName}/{docId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && (!isCardSyncCollection(collectionName)
+          || request.resource.data.changedAt == request.time);
+      allow delete: if isOwner(userId)
+        && !isCardSyncCollection(collectionName);
     }
   }
 }

@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-benkyou 'vitest run --config vitest.rules.config.ts'",
     "firebase:login": "firebase login",
     "firebase:deploy-rules": "firebase deploy --only firestore:rules,storage --project benkyou-c1a8b",
     "format": "prettier --write .",

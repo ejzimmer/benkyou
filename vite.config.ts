@@ -77,6 +77,7 @@ export default defineConfig({
             'src/features/media/**',
             'src/features/wanikani/status/**',
             'src/journal/**',
+            'firestore-rules/**',
             '**/node_modules/**',
           ],
         },
