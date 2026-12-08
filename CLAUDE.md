@@ -12,6 +12,7 @@ Benkyou is a local-first Japanese SRS (FSRS spaced repetition) flashcard app. Re
 npm install
 npm run dev            # Vite dev server, http://localhost:5173
 npm test                # vitest run — full suite
+npm run test:rules      # Firestore security rules, against the emulator (needs Java)
 npm run build           # tsc --noEmit && vite build (output: build/)
 npm run preview         # preview the production build
 npm run format          # Prettier: rewrite every file in place
