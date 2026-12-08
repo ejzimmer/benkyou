@@ -2,6 +2,11 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { Card, Deck, ReviewModeId } from '../../domain/types';
 import type { Card as FsrsCard } from 'ts-fsrs';
 import type { Tombstone } from '../sync/syncTypes';
+import type {
+  CardSyncCursor,
+  QueuedChange,
+  SyncedVersion,
+} from '../cardSync/cardSyncTypes';
 
 export type SchedulingRow = {
   id: string;
@@ -94,9 +99,12 @@ export class BenkyouDB extends Dexie {
   tombstones!: EntityTable<Tombstone, 'id'>;
   syncOutbox!: EntityTable<SyncOutboxRow, 'id'>;
   timingSamples!: EntityTable<TimingSampleRow, 'id'>;
+  queuedChanges!: EntityTable<QueuedChange, 'key'>;
+  cardSyncCursors!: EntityTable<CardSyncCursor, 'collection'>;
+  syncedVersions!: EntityTable<SyncedVersion, 'key'>;
 
-  constructor() {
-    super('benkyou');
+  constructor(name = 'benkyou') {
+    super(name);
     this.version(1).stores({
       decks: 'id, name, updatedAt',
       cards: 'id, deckId, kind, updatedAt',
@@ -144,6 +152,11 @@ export class BenkyouDB extends Dexie {
       tombstones: 'id, entityType, entityId, deletedAt',
       syncOutbox: 'id, collection, updatedAt',
       timingSamples: 'id, ts, modeId',
+    });
+    this.version(5).stores({
+      queuedChanges: 'key, queuedAt',
+      cardSyncCursors: 'collection',
+      syncedVersions: 'key',
     });
   }
 }

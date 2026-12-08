@@ -21,6 +21,12 @@ import {
   normalizeGapAnswers,
   splitGapAnswers,
 } from '../domain/grammarGaps';
+import {
+  deleteCardForSync,
+  deleteSchedulingRowsForSync,
+  saveCardsForSync,
+  saveSchedulingRowsForSync,
+} from '../lib/cardSync/localWrites';
 import { db, type SchedulingRow } from '../lib/db/schema';
 import { createId } from '../lib/db/id';
 import {
@@ -137,11 +143,11 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
   for (const r of existingRows) {
     if (!modes.has(r.modeId)) {
       await recordTombstone('scheduling', r.id, now);
-      await db.scheduling.delete(r.id);
+      await deleteSchedulingRowsForSync([r.id]);
     } else if (r.isLeech) {
       // Editing the card is the user's intervention on a leech — clear the
       // flag so it doesn't keep showing the badge indefinitely.
-      await db.scheduling.put(clearLeechFromRow(r, now));
+      await saveSchedulingRowsForSync([clearLeechFromRow(r, now)]);
     }
   }
   for (const modeId of modes) {
@@ -158,13 +164,13 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
         updatedAt: now,
       };
       await clearTombstone('scheduling', id);
-      await db.scheduling.put(row);
+      await saveSchedulingRowsForSync([row]);
     }
   }
 }
 
 export async function saveCard(card: Card): Promise<void> {
-  await db.cards.put(card);
+  await saveCardsForSync([card]);
   await ensureSchedulingForCard(card);
   markCardEdited(card.id);
 }
@@ -187,7 +193,7 @@ async function setNotDuplicatePair(
   if (cardIdA === cardIdB) return;
   const now = Temporal.Now.instant().epochMilliseconds;
   const written: string[] = [];
-  await db.transaction('rw', db.cards, async () => {
+  await db.transaction('rw', db.cards, db.queuedChanges, async () => {
     // Both sides are rewritten or neither is, so the pair can't end up
     // half-marked; `written` is reset on each attempt because a retried
     // transaction replays this whole body.
@@ -205,11 +211,13 @@ async function setNotDuplicatePair(
       // Already in the wanted state — don't churn `updatedAt` (and with it
       // the sync comparison) for a no-op.
       if (next.length === current.length) continue;
-      await db.cards.put({
-        ...card,
-        notDuplicateOf: next.length > 0 ? next : undefined,
-        updatedAt: now,
-      });
+      await saveCardsForSync([
+        {
+          ...card,
+          notDuplicateOf: next.length > 0 ? next : undefined,
+          updatedAt: now,
+        },
+      ]);
       written.push(id);
     }
   });
@@ -431,15 +439,18 @@ export async function deleteCard(
   }
   await recordTombstone('card', cardId, now);
 
-  await db.transaction('rw', db.cards, db.scheduling, db.media, async () => {
-    if (card && !keepMedia) {
-      for (const imgId of card.content.images) {
-        await db.media.delete(imgId);
+  await db.transaction(
+    'rw',
+    [db.cards, db.scheduling, db.media, db.queuedChanges],
+    async () => {
+      if (card && !keepMedia) {
+        for (const imgId of card.content.images) {
+          await db.media.delete(imgId);
+        }
       }
-    }
-    await db.cards.delete(cardId);
-    await db.scheduling.where('cardId').equals(cardId).delete();
-  });
+      await deleteCardForSync(cardId);
+    },
+  );
 
   // A deleted card can't be pushed by "Sync edits" any more — drop it so the
   // button doesn't keep counting it, or silently no-op a push for it later.
@@ -626,7 +637,7 @@ export async function loadSchedulingRow(
 }
 
 export async function updateSchedulingRow(row: SchedulingRow): Promise<void> {
-  await db.scheduling.put(row);
+  await saveSchedulingRowsForSync([row]);
 }
 
 /** Bring a suspended/leech card (see ankiSrs.ts) back into review by
