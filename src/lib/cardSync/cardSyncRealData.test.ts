@@ -10,6 +10,7 @@ import {
   saveCardsForSync,
   saveSchedulingRowsForSync,
 } from './localWrites';
+import { clearCardsOnDevice, queueDeviceCardsForCloud } from './moveToCardSync';
 
 /** Points at a file from the app's Export cards button. Real cards stay out
  *  of the repo, so this only runs when a file is given. */
@@ -176,6 +177,29 @@ describe.skipIf(!exportPath)(
 
           expect(images.downloadRequests).toEqual([]);
         });
+      });
+    });
+    describe('moving from the old sync', () => {
+      it("gives the replaced device exactly the copied device's cards", async () => {
+        const remote = createInMemoryCardSyncRemote();
+        const phone = createDevice(remote);
+        const laptop = createDevice(remote);
+        for (const device of [phone, laptop]) {
+          await device.database.cards.bulkPut(cardsExport.cards);
+          await device.database.scheduling.bulkPut(cardsExport.scheduling);
+        }
+
+        await queueDeviceCardsForCloud(phone.database);
+        await phone.sync.syncNow();
+        await clearCardsOnDevice(laptop.database);
+        await laptop.sync.syncNow();
+
+        expect(await readSortedState(laptop.database)).toEqual(
+          await readSortedState(phone.database),
+        );
+        expect(await laptop.database.cards.count()).toBe(
+          cardsExport.cards.length,
+        );
       });
     });
   },

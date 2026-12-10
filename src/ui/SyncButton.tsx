@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../lib/auth/AuthContext';
 import { useSync } from '../lib/sync/SyncContext';
+import { useCardSync } from '../features/cardSync/CardSyncContext';
+import { CardSyncButton } from './CardSyncButton';
 import { useSessionEditedCardIds } from '../lib/sync/sessionEdits';
 import { formatDateTimeJa } from '../lib/formatDate';
 import { RefreshIcon } from './RefreshIcon';
@@ -19,8 +21,10 @@ export function SyncButton() {
     useSync();
   const editedCardIds = useSessionEditedCardIds();
   const [error, setError] = useState<string | null>(null);
+  const { moveState } = useCardSync();
 
   if (offlineOnly || !user) return null;
+  if (moveState.status === 'moved') return <CardSyncButton />;
 
   const hasEdits = editedCardIds.length > 0;
 

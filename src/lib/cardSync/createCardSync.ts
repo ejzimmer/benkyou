@@ -100,6 +100,7 @@ export function createCardSync({
         } while (rerunRequested);
       } finally {
         running = undefined;
+        handlers.onSyncFinished?.();
       }
     })();
     return running;
