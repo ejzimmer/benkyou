@@ -39,6 +39,17 @@ export function removeOutliers(values: number[]) {
   return values.filter((value) => value <= limit);
 }
 
+export function countDaysOnLevel(
+  levelProgressions: LevelProgression[],
+  level: number,
+): number | undefined {
+  const unlockedAt =
+    findLatestProgressionsByLevel(levelProgressions).get(level)?.unlockedAt;
+  return unlockedAt
+    ? Math.floor(measureDays(unlockedAt, Temporal.Now.instant()))
+    : undefined;
+}
+
 export function predictDaysToFinish(
   levelProgressions: LevelProgression[],
   currentLevel: number,

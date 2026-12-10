@@ -278,6 +278,24 @@ describe('WaniKaniProgress', () => {
         expect(screen.getByRole('tooltip')).toHaveTextContent('23 Apr 2028');
       });
 
+      it('shows how many days have been spent on the current level on the level badge', async () => {
+        vi.useFakeTimers({
+          now: new Date('2026-09-15T12:00:00Z'),
+          toFake: ['Date', 'Temporal'],
+        });
+        const user = userEvent.setup({
+          advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+        });
+        renderWaniKani('my-key');
+        const level = await screen.findByRole('region', { name: 'Level 2' });
+
+        await user.hover(within(level).getByTestId('level-badge'));
+
+        expect(screen.getByRole('tooltip')).toHaveTextContent(
+          '4 days on this level',
+        );
+      });
+
       it('hides the tooltip when the pointer moves away', async () => {
         const user = userEvent.setup();
         renderWaniKani('my-key');

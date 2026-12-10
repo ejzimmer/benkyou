@@ -4,11 +4,15 @@ import {
   formatDayMonthAndYear,
   getDateDaysAhead,
 } from '../../../journal/dates';
-import { LevelBadge } from './LevelBadge';
+import { CurrentLevelBadge } from './CurrentLevelBadge';
 import { LevelRings } from './LevelRings';
-import { predictDaysToFinish } from './levelPrediction';
+import { countDaysOnLevel, predictDaysToFinish } from './levelPrediction';
 import { calculateLevelProgress } from './levelProgress';
 import { MAX_LEVEL, WaniKaniData } from './types';
+
+function formatDaysOnLevel(days: number) {
+  return days === 1 ? '1 day on this level' : `${days} days on this level`;
+}
 
 type CurrentLevelProps = { data: WaniKaniData };
 
@@ -20,16 +24,20 @@ export function CurrentLevel({ data }: CurrentLevelProps) {
   );
 
   const daysToFinish = predictDaysToFinish(data.levelProgressions, data.level);
+  const daysOnLevel = countDaysOnLevel(data.levelProgressions, data.level);
 
   return (
     <section className="current-level" aria-label={`Level ${data.level}`}>
       <LevelRings radical={radical} kanji={kanji} />
-      <div className="current-level-badge">
-        <LevelBadge />
-        <div className="level-number" aria-hidden="true">
-          {data.level}
-        </div>
-      </div>
+      {daysOnLevel === undefined ? (
+        <CurrentLevelBadge level={data.level} />
+      ) : (
+        <Tooltip label={formatDaysOnLevel(daysOnLevel)} position="top">
+          {(triggerProps) => (
+            <CurrentLevelBadge level={data.level} triggerProps={triggerProps} />
+          )}
+        </Tooltip>
+      )}
       {daysToFinish !== undefined && (
         <Tooltip label={formatDayMonthAndYear(getDateDaysAhead(daysToFinish))}>
           {(triggerProps) => (
