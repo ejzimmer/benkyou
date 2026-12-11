@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SyncButton } from './SyncButton';
 import type { SyncProgress } from '../lib/sync/syncTypes';
@@ -27,9 +27,22 @@ vi.mock('../lib/sync/SyncContext', () => ({
   }),
 }));
 
+const syncCardsNow = vi.fn();
+let mockMoveStatus = 'unavailable';
+vi.mock('../features/cardSync/CardSyncContext', () => ({
+  useCardSync: () => ({
+    moveState: { status: mockMoveStatus },
+    syncCardsNow: (...args: unknown[]) => syncCardsNow(...args),
+  }),
+}));
+
 describe('SyncButton', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     syncNow.mockReset();
+    syncCardsNow.mockReset();
+    mockMoveStatus = 'unavailable';
+    const { db } = await import('../lib/db/schema');
+    await db.queuedChanges.clear();
     mockAuth = { user: { uid: 'u1' }, offlineOnly: false };
     mockSync = {
       syncing: false,
@@ -109,6 +122,50 @@ describe('SyncButton', () => {
       mockAuth = { user: null, offlineOnly: false };
       const { container } = render(<SyncButton />);
       expect(container).toBeEmptyDOMElement();
+    });
+  });
+
+  describe('once this device has moved to the new card sync', () => {
+    beforeEach(() => {
+      mockMoveStatus = 'moved';
+    });
+
+    it('runs the new sync on click', async () => {
+      const user = userEvent.setup();
+      render(<SyncButton />);
+
+      await user.click(screen.getByRole('button', { name: '同期' }));
+
+      expect(syncCardsNow).toHaveBeenCalledTimes(1);
+      expect(syncNow).not.toHaveBeenCalled();
+    });
+
+    it('says how many changes are waiting to be sent', async () => {
+      const { db } = await import('../lib/db/schema');
+      await db.queuedChanges.put({
+        key: 'cards/card-1',
+        collection: 'cards',
+        docId: 'card-1',
+        deleted: false,
+        queuedAt: 1,
+        version: 'v1',
+      });
+
+      render(<SyncButton />);
+
+      const button = screen.getByRole('button', { name: '同期' });
+      await waitFor(() =>
+        expect(button).toHaveAttribute('title', '未送信 1件'),
+      );
+    });
+
+    it('says when everything is sent', async () => {
+      render(<SyncButton />);
+
+      expect(screen.getByRole('button', { name: '同期' })).toHaveAttribute(
+        'title',
+        '同期済み',
+      );
     });
   });
 });

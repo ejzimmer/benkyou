@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getCountFromServer,
   getDocsFromServer,
   limit,
   onSnapshot,
@@ -102,6 +103,13 @@ export function createFirestoreCardSyncRemote(
         limit(1),
       );
       return onSnapshot(newestChange, () => onChange(), onError);
+    },
+
+    async countDocuments(syncedCollection) {
+      const snapshot = await getCountFromServer(
+        getCollection(syncedCollection),
+      );
+      return snapshot.data().count;
     },
   };
 }

@@ -87,5 +87,10 @@ export function createInMemoryCardSyncRemote(): InMemoryCardSyncRemote {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+
+    async countDocuments(collection) {
+      failIfOffline();
+      return documents[collection].size;
+    },
   };
 }

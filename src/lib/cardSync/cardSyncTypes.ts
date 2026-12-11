@@ -67,6 +67,7 @@ export type CardSyncRemote = {
     onChange: () => void,
     onError: (error: unknown) => void,
   ) => () => void;
+  countDocuments: (collection: SyncedCollection) => Promise<number>;
 };
 
 export type CardConflictChoice = 'local' | 'remote';
@@ -76,6 +77,7 @@ export type CardSyncHandlers = {
   /** Asked before a large number of cards is deleted. Refusing keeps them on
    *  this device and restores them in the cloud. */
   confirmDeletions: (cards: Card[]) => Promise<boolean>;
+  onSyncFinished?: () => void;
 };
 
 export function buildQueuedChangeKey(

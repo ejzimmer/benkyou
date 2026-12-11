@@ -9,6 +9,10 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import {
+  CardSyncProvider,
+  useCardSync,
+} from '../../features/cardSync/CardSyncContext';
 import { getFirestoreDb, getFirebaseStorage } from '../firebase';
 import { SyncConflictModal } from './SyncConflictModal';
 import { readLastSyncedAt, runFullSync, runPushOnly } from './runSync';
@@ -59,7 +63,21 @@ type SyncState = {
 const Ctx = createContext<SyncState | null>(null);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
+  return (
+    <CardSyncProvider>
+      <OldSyncProvider>{children}</OldSyncProvider>
+    </CardSyncProvider>
+  );
+}
+
+/** Runs the old sync until this device has moved to the new card sync, then
+ *  passes every sync request on to the new one. */
+function OldSyncProvider({ children }: { children: ReactNode }) {
   const { user, offlineOnly } = useAuth();
+  const cardSync = useCardSync();
+  const usesCardSync =
+    cardSync.moveState.status === 'moving' ||
+    cardSync.moveState.status === 'moved';
   const [syncing, setSyncing] = useState(false);
   const [syncPhase, setSyncPhase] = useState<SyncPhase>('idle');
   const [lastError, setLastError] = useState<string | null>(null);
@@ -218,7 +236,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   // Kick off a full sync after 5 minutes with no input activity, so devices
   // stay roughly in step even if the user never presses the sync button.
   useIdleSync(
-    !offlineOnly && Boolean(user),
+    !offlineOnly && Boolean(user) && !usesCardSync,
     useCallback(() => {
       syncLog('idle sync triggered');
       syncNow().catch(() => {
@@ -327,8 +345,23 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return operationInFlightRef.current;
   }, [offlineOnly, user, reportProgress, clearProgress]);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo<SyncState>(() => {
+    if (usesCardSync) {
+      return {
+        syncing: false,
+        syncPhase: 'idle',
+        syncProgress: null,
+        syncLog: syncLogEntries,
+        lastError: null,
+        lastSyncedAt,
+        syncNow: cardSync.syncCardsNow,
+        pushNow: cardSync.syncCardsNow,
+        syncEditsNow: cardSync.syncCardsNow,
+        conflictActive: false,
+        conflictResolutionVersion: cardSync.conflictResolutionVersion,
+      };
+    }
+    return {
       syncing,
       syncPhase,
       syncProgress,
@@ -340,21 +373,23 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       syncEditsNow,
       conflictActive: activeConflict != null,
       conflictResolutionVersion,
-    }),
-    [
-      syncing,
-      syncPhase,
-      syncProgress,
-      syncLogEntries,
-      lastError,
-      lastSyncedAt,
-      syncNow,
-      pushNow,
-      syncEditsNow,
-      activeConflict,
-      conflictResolutionVersion,
-    ],
-  );
+    };
+  }, [
+    usesCardSync,
+    cardSync.syncCardsNow,
+    cardSync.conflictResolutionVersion,
+    syncing,
+    syncPhase,
+    syncProgress,
+    syncLogEntries,
+    lastError,
+    lastSyncedAt,
+    syncNow,
+    pushNow,
+    syncEditsNow,
+    activeConflict,
+    conflictResolutionVersion,
+  ]);
 
   return (
     <Ctx.Provider value={value}>
