@@ -9,6 +9,7 @@ export interface FeedEntry {
   characters: string;
   isUp: boolean;
   stageName: string;
+  isBurned: boolean;
 }
 
 export function getFeedEntry(
@@ -30,5 +31,6 @@ export function getFeedEntry(
     characters: getCharacters(item.subject.data),
     isUp: nextStage > currentStage,
     stageName: getStageName(nextStage),
+    isBurned: nextStage === system.burning_stage_position,
   };
 }

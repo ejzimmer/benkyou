@@ -1,0 +1,59 @@
+@scope (.burn-fireworks) {
+  :scope {
+    --gold: #e8a317;
+
+    position: relative;
+    display: inline-block;
+    width: 26px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: middle;
+  }
+
+  .burst {
+    --spark: var(--gold);
+
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    translate: -50% -50%;
+    opacity: 0;
+    animation: burn-burst 1.4s ease-out 2 both;
+  }
+
+  .burst.pink {
+    --spark: var(--kanji);
+  }
+
+  .burst.red {
+    --spark: var(--red);
+  }
+
+  .spark {
+    fill: var(--spark);
+  }
+
+  .trail {
+    stroke: var(--spark);
+    stroke-width: 10;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+}
+
+@keyframes burn-burst {
+  0% {
+    opacity: 1;
+    scale: 0.1;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  80%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}

@@ -1,4 +1,5 @@
 import { StageUpIcon } from '../icons';
+import { BurnFireworks } from './BurnFireworks';
 import type { FeedEntry } from '../review/getFeedEntry';
 
 interface Props {
@@ -10,7 +11,12 @@ export function SrsFeed({ entries, onFaded }: Props) {
   return (
     <ul className="feed" aria-label="Recent SRS changes" aria-live="polite">
       {entries.map((entry) => (
-        <li key={entry.id} onAnimationEnd={() => onFaded(entry.id)}>
+        <li
+          key={entry.id}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) onFaded(entry.id);
+          }}
+        >
           <span className="characters" lang="ja">
             {entry.characters}
           </span>
@@ -21,6 +27,7 @@ export function SrsFeed({ entries, onFaded }: Props) {
             </span>
           </span>
           {entry.stageName}
+          {entry.isBurned && <BurnFireworks />}
         </li>
       ))}
     </ul>
