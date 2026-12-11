@@ -10,20 +10,18 @@ import {
   createDefaultVocabulary,
 } from '../services/cards';
 
-function vocab(id: string, deckId: string, overrides = {}): Card {
+function vocab(id: string, overrides = {}): Card {
   return {
     id,
-    deckId,
     kind: 'vocabulary',
     content: { ...createDefaultVocabulary(), ...overrides },
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
 }
 
-function grammar(id: string, deckId: string, overrides = {}): Card {
+function grammar(id: string, overrides = {}): Card {
   return {
     id,
-    deckId,
     kind: 'grammar',
     content: { ...createDefaultGrammar(), ...overrides },
     updatedAt: Temporal.Now.instant().epochMilliseconds,
@@ -38,11 +36,11 @@ describe('partitionDuplicateCards', () => {
 
   describe('by headword', () => {
     it('matches another card teaching the same word', () => {
-      const target = vocab('a', 'deck-1', {
+      const target = vocab('a', {
         wordJa: '猫',
         definitionsEn: ['cat'],
       });
-      const other = vocab('b', 'deck-1', {
+      const other = vocab('b', {
         wordJa: '猫',
         definitionsEn: ['a cat'],
       });
@@ -54,9 +52,9 @@ describe('partitionDuplicateCards', () => {
     it('matches a phrase built on the same word', () => {
       // Kana break the kanji run, so 結論 and 至る are words in their own right
       // inside 結論に至る rather than parts of one.
-      const target = vocab('a', 'deck-1', { wordJa: '結論' });
-      const verb = vocab('b', 'deck-1', { wordJa: '至る' });
-      const phrase = vocab('c', 'deck-1', { wordJa: '結論に至る' });
+      const target = vocab('a', { wordJa: '結論' });
+      const verb = vocab('b', { wordJa: '至る' });
+      const phrase = vocab('c', { wordJa: '結論に至る' });
       const all = [target, verb, phrase];
 
       expect(partitionDuplicateCards(target, all).matches).toEqual([phrase]);
@@ -70,9 +68,9 @@ describe('partitionDuplicateCards', () => {
     it('matches a headword sitting at either end of a phrase', () => {
       // The boundary either side of a match can be the end of the string, not
       // just a kana — 結論 starts 結論に至る and 至る ends it.
-      const first = vocab('a', 'deck-1', { wordJa: '結論' });
-      const last = vocab('b', 'deck-1', { wordJa: '至る' });
-      const phrase = vocab('c', 'deck-1', { wordJa: '結論に至る' });
+      const first = vocab('a', { wordJa: '結論' });
+      const last = vocab('b', { wordJa: '至る' });
+      const phrase = vocab('c', { wordJa: '結論に至る' });
 
       expect(partitionDuplicateCards(first, [first, phrase]).matches).toEqual([
         phrase,
@@ -91,8 +89,8 @@ describe('partitionDuplicateCards', () => {
         ['食べる', '食べる物'],
         ['同じ', '同じ日'],
       ]) {
-        const a = vocab('a', 'deck-1', { wordJa: word });
-        const b = vocab('b', 'deck-1', { wordJa: longer });
+        const a = vocab('a', { wordJa: word });
+        const b = vocab('b', { wordJa: longer });
         expect(partitionDuplicateCards(a, [a, b]).matches).toEqual([b]);
         expect(partitionDuplicateCards(b, [a, b]).matches).toEqual([a]);
       }
@@ -101,11 +99,11 @@ describe('partitionDuplicateCards', () => {
     it('survives a headword that collides with an Object prototype member', () => {
       // A bare `parts[headword]` lookup would resolve to the inherited
       // function and throw, taking the whole duplicate scan down with it.
-      const weird = vocab('a', 'deck-1', {
+      const weird = vocab('a', {
         wordJa: 'toString',
         readingParts: { 頻繁: 'ひんぱん' },
       });
-      const other = vocab('b', 'deck-1', { wordJa: 'toString' });
+      const other = vocab('b', { wordJa: 'toString' });
       expect(getCardIdentity(weird)).toEqual({
         headwords: ['toString'],
         readings: [],
@@ -118,8 +116,8 @@ describe('partitionDuplicateCards', () => {
     it('does not read a non-BMP kanji as a break in the run', () => {
       // 𠮟 (U+20B9F, the jōyō form of 叱) is a surrogate pair — read as a half
       // it looks like a boundary and lets 責 match 𠮟責.
-      const seki = vocab('a', 'deck-1', { wordJa: '責', reading: 'せき' });
-      const shisseki = vocab('b', 'deck-1', {
+      const seki = vocab('a', { wordJa: '責', reading: 'せき' });
+      const shisseki = vocab('b', {
         wordJa: '𠮟責',
         reading: 'しっせき',
       });
@@ -134,14 +132,14 @@ describe('partitionDuplicateCards', () => {
     it('does not match a kanji that is only part of a longer run', () => {
       // A run of kanji is one word: 大人 is not 大 plus 人, and 日本語 is not
       // 日 plus 本 plus 語.
-      const hito = vocab('a', 'deck-1', { wordJa: '人', reading: 'ひと' });
-      const otona = vocab('b', 'deck-1', { wordJa: '大人', reading: 'おとな' });
-      const hi = vocab('c', 'deck-1', { wordJa: '日', reading: 'ひ' });
-      const nihongo = vocab('d', 'deck-1', {
+      const hito = vocab('a', { wordJa: '人', reading: 'ひと' });
+      const otona = vocab('b', { wordJa: '大人', reading: 'おとな' });
+      const hi = vocab('c', { wordJa: '日', reading: 'ひ' });
+      const nihongo = vocab('d', {
         wordJa: '日本語',
         reading: 'にほんご',
       });
-      const ashita = vocab('e', 'deck-1', {
+      const ashita = vocab('e', {
         wordJa: '明日',
         reading: 'あした',
       });
@@ -155,18 +153,18 @@ describe('partitionDuplicateCards', () => {
     it('treats iteration marks and counter ヶ as part of the kanji run', () => {
       // 々 and ヶ aren't kanji by codepoint, but they don't end a word either:
       // 時々 is one word, and the ヶ in 一ヶ月 doesn't make 月 a word there.
-      const toki = vocab('a', 'deck-1', { wordJa: '時', reading: 'とき' });
-      const tokidoki = vocab('b', 'deck-1', {
+      const toki = vocab('a', { wordJa: '時', reading: 'とき' });
+      const tokidoki = vocab('b', {
         wordJa: '時々',
         reading: 'ときどき',
       });
-      const hito = vocab('c', 'deck-1', { wordJa: '人', reading: 'ひと' });
-      const hitobito = vocab('d', 'deck-1', {
+      const hito = vocab('c', { wordJa: '人', reading: 'ひと' });
+      const hitobito = vocab('d', {
         wordJa: '人々',
         reading: 'ひとびと',
       });
-      const tsuki = vocab('e', 'deck-1', { wordJa: '月', reading: 'つき' });
-      const ikkagetsu = vocab('f', 'deck-1', {
+      const tsuki = vocab('e', { wordJa: '月', reading: 'つき' });
+      const ikkagetsu = vocab('f', {
         wordJa: '一ヶ月',
         reading: 'いっかげつ',
       });
@@ -179,12 +177,12 @@ describe('partitionDuplicateCards', () => {
 
     it('does not match a compound against its own parts', () => {
       // Same judgement as 大人/人 — 子猫 is one word, not 子 plus 猫.
-      const neko = vocab('a', 'deck-1', { wordJa: '猫', reading: 'ねこ' });
-      const koneko = vocab('b', 'deck-1', {
+      const neko = vocab('a', { wordJa: '猫', reading: 'ねこ' });
+      const koneko = vocab('b', {
         wordJa: '子猫',
         reading: 'こねこ',
       });
-      const nekojita = vocab('c', 'deck-1', {
+      const nekojita = vocab('c', {
         wordJa: '猫舌',
         reading: 'ねこじた',
       });
@@ -200,18 +198,18 @@ describe('partitionDuplicateCards', () => {
     it('counts each "/" alternate on a card as its own identity', () => {
       // 食べる/食べます is the authoring convention for "either answer", so a
       // card for one alone is a possible duplicate of it.
-      const alternates = vocab('a', 'deck-1', { wordJa: 'たべる/たべます' });
-      const plain = vocab('b', 'deck-1', { wordJa: 'たべる' });
+      const alternates = vocab('a', { wordJa: 'たべる/たべます' });
+      const plain = vocab('b', { wordJa: 'たべる' });
       expect(
         partitionDuplicateCards(plain, [alternates, plain]).matches,
       ).toEqual([alternates]);
 
       // Same for a reading holding alternates.
-      const tsuitachi = vocab('c', 'deck-1', {
+      const tsuitachi = vocab('c', {
         wordJa: '一日',
         reading: 'ついたち/いちにち',
       });
-      const kana = vocab('d', 'deck-1', { wordJa: 'いちにち' });
+      const kana = vocab('d', { wordJa: 'いちにち' });
       expect(partitionDuplicateCards(kana, [tsuitachi, kana]).matches).toEqual([
         tsuitachi,
       ]);
@@ -220,19 +218,19 @@ describe('partitionDuplicateCards', () => {
     it('splits a fullwidth slash list too', () => {
       // Comparison is NFKC-normalized, which folds ／ to /, so a fullwidth
       // list must split or its text would compare as though it had.
-      const alternates = vocab('a', 'deck-1', { wordJa: 'たべる／たべます' });
-      const plain = vocab('b', 'deck-1', { wordJa: 'たべる' });
+      const alternates = vocab('a', { wordJa: 'たべる／たべます' });
+      const plain = vocab('b', { wordJa: 'たべる' });
       expect(
         partitionDuplicateCards(plain, [alternates, plain]).matches,
       ).toEqual([alternates]);
     });
 
     it('treats a lone slash as ordinary text, not an alternate list', () => {
-      const half = vocab('a', 'deck-1', {
+      const half = vocab('a', {
         wordJa: '1/2',
         definitionsEn: ['half'],
       });
-      const alsoHalf = vocab('b', 'deck-1', {
+      const alsoHalf = vocab('b', {
         wordJa: '1/2',
         definitionsEn: ['a half'],
       });
@@ -245,13 +243,13 @@ describe('partitionDuplicateCards', () => {
       // The first answer carries a "/" list. Expanding it into extra headwords
       // before the readings are paired positionally would misalign the second
       // gap's reading onto the wrong word.
-      const multi = grammar('a', 'deck-1', {
+      const multi = grammar('a', {
         construction: '頻繁/しきりに, 交換',
         constructionReading: 'ひんぱん/しきりに, こうかん',
         sentenceWithGap: 'ペン先は___に___する',
       });
-      const koukan = vocab('b', 'deck-1', { wordJa: 'こうかん' });
-      const hinpan = vocab('c', 'deck-1', { wordJa: 'ひんぱん' });
+      const koukan = vocab('b', { wordJa: 'こうかん' });
+      const hinpan = vocab('c', { wordJa: 'ひんぱん' });
       const all = [multi, koukan, hinpan];
 
       // こうかん is the *second* gap's reading, so it only matches if the
@@ -265,7 +263,7 @@ describe('partitionDuplicateCards', () => {
       // single answer is punctuation, as in a 〜たり、〜たり construction.
       // Splitting it would claim the card teaches two words it doesn't, and
       // leave its one reading unable to pair with either of them.
-      const tari = grammar('a', 'deck-1', {
+      const tari = grammar('a', {
         construction: '食べたり、飲んだり',
         constructionReading: 'たべたりのんだり',
         sentenceWithGap: 'パーティーで___した',
@@ -275,7 +273,7 @@ describe('partitionDuplicateCards', () => {
         readings: ['たべたりのんだり'],
       });
 
-      const kana = vocab('b', 'deck-1', { wordJa: 'たべたりのんだり' });
+      const kana = vocab('b', { wordJa: 'たべたりのんだり' });
       expect(partitionDuplicateCards(kana, [tari, kana]).matches).toEqual([
         tari,
       ]);
@@ -284,8 +282,8 @@ describe('partitionDuplicateCards', () => {
 
   describe('by reading', () => {
     it("matches a kana card against the same word's reading", () => {
-      const target = vocab('a', 'deck-1', { wordJa: 'ひんぱん' });
-      const kanji = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'ひんぱん' });
+      const kanji = vocab('b', {
         wordJa: '頻繁',
         reading: 'ひんぱん',
       });
@@ -295,8 +293,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('matches a reading authored as a single reading part', () => {
-      const target = vocab('a', 'deck-1', { wordJa: 'ひんぱん' });
-      const kanji = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'ひんぱん' });
+      const kanji = vocab('b', {
         wordJa: '頻繁',
         readingParts: { 頻繁: 'ひんぱん' },
       });
@@ -307,8 +305,8 @@ describe('partitionDuplicateCards', () => {
 
     it('matches reading parts authored one kanji at a time', () => {
       // The whole-word reading only exists once the clusters are joined.
-      const target = vocab('a', 'deck-1', { wordJa: 'ひんぱん' });
-      const kanji = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'ひんぱん' });
+      const kanji = vocab('b', {
         wordJa: '頻繁',
         readingParts: { 頻: 'ひん', 繁: 'ぱん' },
       });
@@ -318,8 +316,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('matches a reading split across readingParts', () => {
-      const target = vocab('a', 'deck-1', { wordJa: 'けつろんにいたる' });
-      const parts = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'けつろんにいたる' });
+      const parts = vocab('b', {
         wordJa: '結論に至る',
         readingParts: { 結論: 'けつろん', 至る: 'いたる' },
       });
@@ -331,8 +329,8 @@ describe('partitionDuplicateCards', () => {
     it('carries un-annotated okurigana into the headword reading', () => {
       // 至る=いたる is authored narrowed to the kanji (至=いた), per the
       // readings field's own convention.
-      const target = vocab('a', 'deck-1', { wordJa: 'いたる' });
-      const kanji = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'いたる' });
+      const kanji = vocab('b', {
         wordJa: '至る',
         readingParts: { 至: 'いた' },
       });
@@ -342,8 +340,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('matches a two-mora reading, the shortest that says anything', () => {
-      const target = vocab('a', 'deck-1', { wordJa: 'ねこ' });
-      const kanji = vocab('b', 'deck-1', { wordJa: '猫', reading: 'ねこ' });
+      const target = vocab('a', { wordJa: 'ねこ' });
+      const kanji = vocab('b', { wordJa: '猫', reading: 'ねこ' });
       expect(partitionDuplicateCards(target, [target, kanji]).matches).toEqual([
         kanji,
       ]);
@@ -351,12 +349,12 @@ describe('partitionDuplicateCards', () => {
 
     it('does not match a one-mora reading against a card for that kana', () => {
       // に is a particle every deck drills, and 荷 is not a duplicate of it.
-      const ni = grammar('a', 'deck-1', {
+      const ni = grammar('a', {
         construction: 'に',
         sentenceWithGap: '日本___行く',
         gapMarker: '___',
       });
-      const ka = vocab('b', 'deck-1', { wordJa: '荷', reading: 'に' });
+      const ka = vocab('b', { wordJa: '荷', reading: 'に' });
       const all = [ni, ka];
       // Symmetrically: the pair must be silent from whichever side is reviewed.
       expect(partitionDuplicateCards(ni, all).matches).toEqual([]);
@@ -364,8 +362,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('counts a small ゃゅょ with the mora it rides on, not as one of its own', () => {
-      const cha = vocab('a', 'deck-1', { wordJa: 'ちゃ' });
-      const kanji = vocab('b', 'deck-1', { wordJa: '茶', reading: 'ちゃ' });
+      const cha = vocab('a', { wordJa: 'ちゃ' });
+      const kanji = vocab('b', { wordJa: '茶', reading: 'ちゃ' });
       expect(partitionDuplicateCards(cha, [cha, kanji]).matches).toEqual([]);
     });
 
@@ -373,8 +371,8 @@ describe('partitionDuplicateCards', () => {
       // 𠮟 lives outside the Basic Multilingual Plane, so a kanji check
       // written against U+4E00–U+9FFF alone reads it as two stray surrogate
       // halves — and 𠮟責 becomes "𠮟せき", a reading with a kanji in it.
-      const target = vocab('a', 'deck-1', { wordJa: '𠮟せき' });
-      const shisseki = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: '𠮟せき' });
+      const shisseki = vocab('b', {
         wordJa: '𠮟責',
         readingParts: { 責: 'せき' },
       });
@@ -386,8 +384,8 @@ describe('partitionDuplicateCards', () => {
     it('builds no reading from a furigana map that leaves a headword kanji unread', () => {
       // 人=ひと is an example-sentence entry; 大 has no reading, so there is no
       // whole-word reading here — and 大人 must not become おおひと or ひと.
-      const target = vocab('a', 'deck-1', { wordJa: 'ひと' });
-      const otona = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: 'ひと' });
+      const otona = vocab('b', {
         wordJa: '大人',
         readings: { 人: 'ひと' },
       });
@@ -400,12 +398,12 @@ describe('partitionDuplicateCards', () => {
       // The map annotates the headword and the card's sentence alike, with no
       // record of which is which, so a reading assembled from it is a guess —
       // {大: おお, 人: ひと} would make 大人 read おおひと.
-      const otona = vocab('a', 'deck-1', {
+      const otona = vocab('a', {
         wordJa: '大人',
         readings: { 大: 'おお', 人: 'ひと' },
         definitionsEn: ['adult'],
       });
-      const oohito = vocab('b', 'deck-1', { wordJa: 'おおひと' });
+      const oohito = vocab('b', { wordJa: 'おおひと' });
       expect(partitionDuplicateCards(otona, [otona, oohito]).matches).toEqual(
         [],
       );
@@ -415,13 +413,13 @@ describe('partitionDuplicateCards', () => {
     });
 
     it("does not let the furigana map override the card's own reading", () => {
-      const tsuitachi = vocab('a', 'deck-1', {
+      const tsuitachi = vocab('a', {
         wordJa: '一日',
         reading: 'ついたち',
         readings: { 一: 'いち', 日: 'にち' },
       });
-      const ichinichi = vocab('b', 'deck-1', { wordJa: 'いちにち' });
-      const kana = vocab('c', 'deck-1', { wordJa: 'ついたち' });
+      const ichinichi = vocab('b', { wordJa: 'いちにち' });
+      const kana = vocab('c', { wordJa: 'ついたち' });
       const all = [tsuitachi, ichinichi, kana];
 
       expect(partitionDuplicateCards(tsuitachi, all).matches).toEqual([kana]);
@@ -431,8 +429,8 @@ describe('partitionDuplicateCards', () => {
 
   describe('kana-only words', () => {
     it('matches two cards for the same kana-only word', () => {
-      const koto = grammar('a', 'deck-1', { construction: 'こと' });
-      const alsoKoto = grammar('b', 'deck-1', {
+      const koto = grammar('a', { construction: 'こと' });
+      const alsoKoto = grammar('b', {
         construction: 'こと',
         translationEn: 'nominalizer',
       });
@@ -444,15 +442,15 @@ describe('partitionDuplicateCards', () => {
     it('does not match a short katakana word inside a longer one', () => {
       // Katakana is kana: a short loanword lands inside unrelated longer ones
       // just as ことわざ swallows こと.
-      const pan = vocab('a', 'deck-1', {
+      const pan = vocab('a', {
         wordJa: 'パン',
         definitionsEn: ['bread'],
       });
-      const panda = vocab('b', 'deck-1', {
+      const panda = vocab('b', {
         wordJa: 'パンダ',
         definitionsEn: ['panda'],
       });
-      const japan = vocab('c', 'deck-1', {
+      const japan = vocab('c', {
         wordJa: 'ジャパン',
         definitionsEn: ['Japan'],
       });
@@ -464,11 +462,11 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('matches two cards for the same katakana word', () => {
-      const pen = vocab('a', 'deck-1', {
+      const pen = vocab('a', {
         wordJa: 'ペン',
         definitionsEn: ['pen'],
       });
-      const alsoPen = vocab('b', 'deck-1', {
+      const alsoPen = vocab('b', {
         wordJa: 'ペン',
         definitionsEn: ['a pen'],
       });
@@ -481,11 +479,11 @@ describe('partitionDuplicateCards', () => {
       // Kana are syllables, so a one- or two-kana construction turns up
       // inside unrelated words constantly. Only a headword with kanji in it
       // may match as a substring.
-      const koto = grammar('a', 'deck-1', { construction: 'こと' });
-      const ni = grammar('b', 'deck-1', { construction: 'に' });
-      const kotowaza = vocab('c', 'deck-1', { wordJa: 'ことわざ' });
-      const ninjin = vocab('d', 'deck-1', { wordJa: 'にんじん' });
-      const itaru = vocab('e', 'deck-1', { wordJa: '結論に至る' });
+      const koto = grammar('a', { construction: 'こと' });
+      const ni = grammar('b', { construction: 'に' });
+      const kotowaza = vocab('c', { wordJa: 'ことわざ' });
+      const ninjin = vocab('d', { wordJa: 'にんじん' });
+      const itaru = vocab('e', { wordJa: '結論に至る' });
       const all = [koto, ni, kotowaza, ninjin, itaru];
 
       expect(partitionDuplicateCards(koto, all).matches).toEqual([]);
@@ -498,8 +496,8 @@ describe('partitionDuplicateCards', () => {
 
   describe('grammar cards', () => {
     it('reports a pair from whichever side is being reviewed', () => {
-      const word = vocab('a', 'deck-1', { wordJa: '結論' });
-      const phrase = vocab('b', 'deck-1', { wordJa: '結論に至る' });
+      const word = vocab('a', { wordJa: '結論' });
+      const phrase = vocab('b', { wordJa: '結論に至る' });
 
       // "These might be the same word" is symmetric, and so is the dismissal
       // that answers it, so neither direction may go silent.
@@ -512,8 +510,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('matches a fill-in-the-gap card whose answer is the same word', () => {
-      const target = vocab('a', 'deck-1', { wordJa: '交換' });
-      const match = grammar('b', 'deck-1', {
+      const target = vocab('a', { wordJa: '交換' });
+      const match = grammar('b', {
         construction: '交換',
         sentenceWithGap: 'ペン先は頻繁に___する',
       });
@@ -525,16 +523,16 @@ describe('partitionDuplicateCards', () => {
     it('ignores a reading that merely contains a short construction', () => {
       // A two-kana grammar point would otherwise sweep up half the deck on
       // syllable coincidence alone — these words have nothing to do with こと.
-      const koto = grammar('a', 'deck-1', {
+      const koto = grammar('a', {
         construction: 'こと',
         constructionReading: 'こと',
         sentenceWithGap: '泳ぐ___ができる',
       });
-      const kotonaru = vocab('b', 'deck-1', {
+      const kotonaru = vocab('b', {
         wordJa: '異なる',
         reading: 'ことなる',
       });
-      const makoto = vocab('c', 'deck-1', { wordJa: '誠', reading: 'まこと' });
+      const makoto = vocab('c', { wordJa: '誠', reading: 'まこと' });
 
       expect(
         partitionDuplicateCards(koto, [koto, kotonaru, makoto]).matches,
@@ -552,17 +550,17 @@ describe('partitionDuplicateCards', () => {
       // two words: a card for either alone is a possible duplicate of it. The
       // editor writes both readings into one comma-joined field in gap order,
       // and leaves `constructionReadingParts` empty.
-      const multi = grammar('a', 'deck-1', {
+      const multi = grammar('a', {
         construction: '頻繁, 交換',
         constructionReading: 'ひんぱん, こうかん',
         constructionReadingParts: {},
         sentenceWithGap: 'ペン先は___に___する',
       });
-      const hinpan = vocab('b', 'deck-1', {
+      const hinpan = vocab('b', {
         wordJa: '頻繁',
         definitionsEn: ['frequent'],
       });
-      const koukanKana = vocab('c', 'deck-1', { wordJa: 'こうかん' });
+      const koukanKana = vocab('c', { wordJa: 'こうかん' });
       const all = [multi, hinpan, koukanKana];
 
       expect(partitionDuplicateCards(multi, all).matches).toEqual([
@@ -575,12 +573,12 @@ describe('partitionDuplicateCards', () => {
 
     it('matches multi-gap answers whose readings are stored per part', () => {
       // The shape a bulk import or a card merge produces.
-      const multi = grammar('a', 'deck-1', {
+      const multi = grammar('a', {
         construction: '頻繁, 交換',
         constructionReadingParts: { 頻繁: 'ひんぱん', 交換: 'こうかん' },
         sentenceWithGap: 'ペン先は___に___する',
       });
-      const koukanKana = vocab('b', 'deck-1', { wordJa: 'こうかん' });
+      const koukanKana = vocab('b', { wordJa: 'こうかん' });
       expect(
         partitionDuplicateCards(koukanKana, [multi, koukanKana]).matches,
       ).toEqual([multi]);
@@ -588,12 +586,12 @@ describe('partitionDuplicateCards', () => {
 
     it('uses no reading at all when the field does not split per gap', () => {
       // One reading for two gaps says nothing reliable about either answer.
-      const multi = grammar('a', 'deck-1', {
+      const multi = grammar('a', {
         construction: '頻繁, 交換',
         constructionReading: 'ひんぱん',
         sentenceWithGap: 'ペン先は___に___する',
       });
-      const kana = vocab('b', 'deck-1', { wordJa: 'ひんぱん' });
+      const kana = vocab('b', { wordJa: 'ひんぱん' });
       expect(partitionDuplicateCards(kana, [multi, kana]).matches).toEqual([]);
     });
   });
@@ -602,8 +600,8 @@ describe('partitionDuplicateCards', () => {
     it('ignores homophones written with different kanji', () => {
       // Same reading, different word — a shared reading only identifies a
       // duplicate when it's the *headword* of the other card.
-      const hashi = vocab('a', 'deck-1', { wordJa: '橋', reading: 'はし' });
-      const chopsticks = vocab('b', 'deck-1', {
+      const hashi = vocab('a', { wordJa: '橋', reading: 'はし' });
+      const chopsticks = vocab('b', {
         wordJa: '箸',
         reading: 'はし',
       });
@@ -613,11 +611,11 @@ describe('partitionDuplicateCards', () => {
     });
 
     it("ignores a word that only appears in another card's example sentence", () => {
-      const target = vocab('a', 'deck-1', {
+      const target = vocab('a', {
         wordJa: '交換',
         definitionsEn: ['exchange'],
       });
-      const other = vocab('b', 'deck-1', {
+      const other = vocab('b', {
         wordJa: '頻繁',
         definitionsEn: ['frequent'],
         exampleSentences: ['磨墨をつけて使うペン先は＿＿に交換する'],
@@ -628,11 +626,11 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('ignores a word that only appears in a gap sentence or its furigana', () => {
-      const target = vocab('a', 'deck-1', {
+      const target = vocab('a', {
         wordJa: '頻繁',
         definitionsEn: ['frequent'],
       });
-      const other = grammar('b', 'deck-1', {
+      const other = grammar('b', {
         construction: '交換',
         sentenceWithGap: '磨墨をつけて使うペン先は頻繁に___する',
         translationEn: 'replace the nib frequently',
@@ -644,14 +642,14 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('ignores two words that only share a sentence', () => {
-      const hinpan = vocab('a', 'deck-1', {
+      const hinpan = vocab('a', {
         wordJa: '頻繁',
         reading: 'ひんぱん',
         definitionsEn: ['frequent'],
         exampleSentences: ['磨墨をつけて使うペン先は＿＿に交換する'],
         readings: { 磨墨: 'まずみ', 交換: 'こうかん' },
       });
-      const koukan = grammar('b', 'deck-1', {
+      const koukan = grammar('b', {
         sentenceWithGap: '磨墨をつけて使うペン先は頻繁に___する',
         construction: '交換',
         constructionReading: 'こうかん',
@@ -668,8 +666,8 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('ignores a word that only appears inside an English definition', () => {
-      const target = vocab('a', 'deck-1', { wordJa: '猫' });
-      const other = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: '猫' });
+      const other = vocab('b', {
         wordJa: '動物',
         definitionsEn: ['a 猫 is a kind of animal'],
       });
@@ -679,21 +677,21 @@ describe('partitionDuplicateCards', () => {
     });
 
     it('does not match itself', () => {
-      const target = vocab('a', 'deck-1', { wordJa: '猫' });
+      const target = vocab('a', { wordJa: '猫' });
       expect(partitionDuplicateCards(target, [target]).matches).toEqual([]);
     });
 
     it('returns nothing for an empty Japanese word', () => {
-      const target = vocab('a', 'deck-1', { wordJa: '' });
-      const other = vocab('b', 'deck-1', { definitionsEn: [''] });
+      const target = vocab('a', { wordJa: '' });
+      const other = vocab('b', { definitionsEn: [''] });
       expect(partitionDuplicateCards(target, [target, other]).matches).toEqual(
         [],
       );
     });
 
     it('does not match unrelated cards', () => {
-      const target = vocab('a', 'deck-1', { wordJa: '猫' });
-      const other = vocab('b', 'deck-1', {
+      const target = vocab('a', { wordJa: '猫' });
+      const other = vocab('b', {
         wordJa: '犬',
         definitionsEn: ['dog'],
       });
@@ -706,12 +704,12 @@ describe('partitionDuplicateCards', () => {
 
 describe('partitionDuplicateCards with cards marked as not duplicates', () => {
   it('drops a match the card has marked as not a duplicate', () => {
-    const other = vocab('b', 'deck-1', {
+    const other = vocab('b', {
       wordJa: '猫',
       definitionsEn: ['a cat'],
     });
     const target: Card = {
-      ...vocab('a', 'deck-1', { wordJa: '猫' }),
+      ...vocab('a', { wordJa: '猫' }),
       notDuplicateOf: ['b'],
     };
 
@@ -724,9 +722,9 @@ describe('partitionDuplicateCards with cards marked as not duplicates', () => {
   });
 
   it('honours the mark from whichever side of the pair still carries it', () => {
-    const target = vocab('a', 'deck-1', { wordJa: '猫' });
+    const target = vocab('a', { wordJa: '猫' });
     const other: Card = {
-      ...vocab('b', 'deck-1', { wordJa: '猫', definitionsEn: ['a cat'] }),
+      ...vocab('b', { wordJa: '猫', definitionsEn: ['a cat'] }),
       notDuplicateOf: ['a'],
     };
 
@@ -738,13 +736,13 @@ describe('partitionDuplicateCards with cards marked as not duplicates', () => {
   });
 
   it('leaves other matches alone', () => {
-    const dismissed = vocab('b', 'deck-1', {
+    const dismissed = vocab('b', {
       wordJa: '結論',
       definitionsEn: ['conclusion'],
     });
-    const stillMatching = vocab('c', 'deck-1', { wordJa: '結論に至る' });
+    const stillMatching = vocab('c', { wordJa: '結論に至る' });
     const target: Card = {
-      ...vocab('a', 'deck-1', { wordJa: '結論' }),
+      ...vocab('a', { wordJa: '結論' }),
       notDuplicateOf: ['b'],
     };
 
@@ -756,11 +754,11 @@ describe('partitionDuplicateCards with cards marked as not duplicates', () => {
 
   it('ignores a dismissed card that does not match at all', () => {
     const unrelated: Card = {
-      ...vocab('b', 'deck-1', { wordJa: '犬', definitionsEn: ['dog'] }),
+      ...vocab('b', { wordJa: '犬', definitionsEn: ['dog'] }),
       notDuplicateOf: ['a'],
     };
     const target: Card = {
-      ...vocab('a', 'deck-1', { wordJa: '猫' }),
+      ...vocab('a', { wordJa: '猫' }),
       notDuplicateOf: ['b'],
     };
 

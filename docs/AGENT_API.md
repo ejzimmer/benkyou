@@ -2,7 +2,7 @@
 
 HTTPS endpoints for an AI agent to run **translation exercises** against your deck: it fetches Japanese words/constructions due for review, gives you an English prompt to translate, and reports back whether you got it right.
 
-Implemented as Netlify Functions (`netlify/functions/agent-*.ts`) reading/writing the same Firestore mirror the app's own sync uses (`users/{uid}/cards`, `users/{uid}/scheduling`) via the Firebase Admin SDK — no separate database, no local IndexedDB access (functions run outside the browser). This means **cards must have been synced to Firestore at least once** (Settings → Sync now) before the agent can see them, and any updates the agent makes land on the next "Sync now"/pull on your device, same as an edit made on another device.
+Implemented as Netlify Functions (`netlify/functions/agent-*.ts`) reading and writing the same Firestore collections the app's card sync uses (`users/{uid}/cardsV2`, `users/{uid}/schedulesV2`) via the Firebase Admin SDK, with no separate database and no access to a device's IndexedDB. A schedule the agent updates gets a server `changedAt`, so the app picks it up like an edit made on another device.
 
 The pure selection/grading logic lives in `netlify/lib/agentCore.ts` (unit tested in `netlify/lib/agentCore.test.ts`); `src/services/agentLocal.ts` is a separate, older local-only helper (used for on-device heuristics, not by these routes).
 

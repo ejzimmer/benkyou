@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDatabase } from '../test/db';
-import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
 import { listDueItemsForAgent, listTroubleCardsForAgent } from './agentLocal';
 import { db } from '../lib/db/schema';
@@ -26,8 +25,7 @@ describe('agentLocal', () => {
   });
 
   async function createBookCard() {
-    const deck = await createDeck('T');
-    return createVocabularyCard(deck.id, {
+    return createVocabularyCard({
       wordJa: '本',
       reading: 'ほん',
       definitionsEn: ['book'],

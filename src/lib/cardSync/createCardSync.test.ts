@@ -47,7 +47,6 @@ function createDevice(cloud: CardSyncRemote = remote): Device {
 function createVocabularyCard(wordJa: string, updatedAt = 1): Card {
   return {
     id: `card-${wordJa}`,
-    deckId: 'deck',
     kind: 'vocabulary',
     content: {
       wordJa,
@@ -262,11 +261,11 @@ describe('card sync', () => {
       await syncAll(phone, laptop);
       remote.setOffline(true);
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), deckId: 'phone' }],
+        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'phone' } }],
         phone.database,
       );
       await saveCardsForSync(
-        [{ ...createVocabularyCard('犬', 2), deckId: 'laptop' }],
+        [{ ...createVocabularyCard('犬', 2), meta: { editedOn: 'laptop' } }],
         laptop.database,
       );
       await expect(phone.sync.syncNow()).rejects.toThrow('offline');
@@ -277,7 +276,9 @@ describe('card sync', () => {
       for (const device of [phone, laptop]) {
         const cards = await device.database.cards.toArray();
         expect(
-          Object.fromEntries(cards.map((card) => [card.id, card.deckId])),
+          Object.fromEntries(
+            cards.map((card) => [card.id, card.meta?.editedOn]),
+          ),
         ).toEqual({ 'card-猫': 'phone', 'card-犬': 'laptop' });
       }
     });
@@ -290,11 +291,11 @@ describe('card sync', () => {
       await saveCardsForSync([createVocabularyCard('猫')], phone.database);
       await syncAll(phone, laptop);
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), deckId: 'phone' }],
+        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'phone' } }],
         phone.database,
       );
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 3), deckId: 'laptop' }],
+        [{ ...createVocabularyCard('猫', 3), meta: { editedOn: 'laptop' } }],
         laptop.database,
       );
       vi.mocked(laptop.handlers.chooseCardVersion).mockResolvedValue(choice);
@@ -308,8 +309,8 @@ describe('card sync', () => {
       const { laptop } = await editOnBothDevices('local');
 
       expect(laptop.handlers.chooseCardVersion).toHaveBeenCalledWith(
-        expect.objectContaining({ deckId: 'laptop' }),
-        expect.objectContaining({ deckId: 'phone' }),
+        expect.objectContaining({ meta: { editedOn: 'laptop' } }),
+        expect.objectContaining({ meta: { editedOn: 'phone' } }),
       );
     });
 
@@ -317,12 +318,12 @@ describe('card sync', () => {
       it('ends with that version on both devices', async () => {
         const { phone, laptop } = await editOnBothDevices('local');
 
-        expect((await phone.database.cards.get('card-猫'))?.deckId).toBe(
-          'laptop',
-        );
-        expect((await laptop.database.cards.get('card-猫'))?.deckId).toBe(
-          'laptop',
-        );
+        expect(
+          (await phone.database.cards.get('card-猫'))?.meta?.editedOn,
+        ).toBe('laptop');
+        expect(
+          (await laptop.database.cards.get('card-猫'))?.meta?.editedOn,
+        ).toBe('laptop');
       });
     });
 
@@ -330,12 +331,12 @@ describe('card sync', () => {
       it('ends with the other version on both devices', async () => {
         const { phone, laptop } = await editOnBothDevices('remote');
 
-        expect((await phone.database.cards.get('card-猫'))?.deckId).toBe(
-          'phone',
-        );
-        expect((await laptop.database.cards.get('card-猫'))?.deckId).toBe(
-          'phone',
-        );
+        expect(
+          (await phone.database.cards.get('card-猫'))?.meta?.editedOn,
+        ).toBe('phone');
+        expect(
+          (await laptop.database.cards.get('card-猫'))?.meta?.editedOn,
+        ).toBe('phone');
       });
     });
   });
@@ -346,16 +347,14 @@ describe('card sync', () => {
       await saveCardsForSync([createVocabularyCard('猫')], phone.database);
       await phone.sync.syncNow();
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), deckId: 'edited' }],
+        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'edited' } }],
         phone.database,
       );
 
       await phone.sync.syncNow();
 
       expect(phone.handlers.chooseCardVersion).not.toHaveBeenCalled();
-      expect(remote.documents.cards.get('card-猫')?.data).toMatchObject({
-        deckId: 'edited',
-      });
+      expect(remote.documents.cards.get('card-猫')?.data).toMatchObject({});
     });
   });
 

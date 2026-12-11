@@ -1,5 +1,5 @@
 import type { BenkyouDB } from '../db/schema';
-import { normalizeForCompare } from '../sync/firestoreData';
+import { normalizeForCompare } from './firestoreData';
 import { buildQueuedChangeKey, type SyncedCollection } from './cardSyncTypes';
 
 /** FNV-1a over the document's stable JSON: a short stand-in for its

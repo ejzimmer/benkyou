@@ -16,7 +16,6 @@ import {
 
 const vocabCard: Card = {
   id: 'card-vocab',
-  deckId: 'deck-1',
   kind: 'vocabulary',
   content: {
     wordJa: '本',
@@ -30,7 +29,6 @@ const vocabCard: Card = {
 
 const grammarCard: Card = {
   id: 'card-grammar',
-  deckId: 'deck-1',
   kind: 'grammar',
   content: {
     sentenceWithGap: '私は___です',

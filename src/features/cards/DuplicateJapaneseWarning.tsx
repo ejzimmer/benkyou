@@ -27,7 +27,7 @@ export function DuplicateJapaneseWarning({
           {i > 0 && '、'}
           {/* New tab, so following the link doesn't throw away this draft. */}
           <Link
-            to={`/decks/${card.deckId}/cards/${encodeURIComponent(card.id)}`}
+            to={`/cards/${encodeURIComponent(card.id)}`}
             target="_blank"
             rel="noreferrer"
           >

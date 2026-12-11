@@ -35,11 +35,6 @@ import {
   isSuspendedDue,
   serializeFsrs,
 } from '../lib/srs/schedule';
-import { clearTombstone, recordTombstone } from '../lib/sync/tombstones';
-import {
-  markCardEdited,
-  removeSessionEditedCardIds,
-} from '../lib/sync/sessionEdits';
 
 export type VocabularyValidationField = 'wordJa' | 'reading' | 'definitionsEn';
 export type GrammarValidationField = 'sentenceWithGap' | 'construction';
@@ -142,7 +137,6 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
     .toArray();
   for (const r of existingRows) {
     if (!modes.has(r.modeId)) {
-      await recordTombstone('scheduling', r.id, now);
       await deleteSchedulingRowsForSync([r.id]);
     } else if (r.isLeech) {
       // Editing the card is the user's intervention on a leech — clear the
@@ -163,7 +157,6 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
         due: fsrsCard.due.getTime(),
         updatedAt: now,
       };
-      await clearTombstone('scheduling', id);
       await saveSchedulingRowsForSync([row]);
     }
   }
@@ -172,7 +165,6 @@ export async function ensureSchedulingForCard(card: Card): Promise<void> {
 export async function saveCard(card: Card): Promise<void> {
   await saveCardsForSync([card]);
   await ensureSchedulingForCard(card);
-  markCardEdited(card.id);
 }
 
 /**
@@ -192,12 +184,9 @@ async function setNotDuplicatePair(
 ): Promise<void> {
   if (cardIdA === cardIdB) return;
   const now = Temporal.Now.instant().epochMilliseconds;
-  const written: string[] = [];
   await db.transaction('rw', db.cards, db.queuedChanges, async () => {
     // Both sides are rewritten or neither is, so the pair can't end up
-    // half-marked; `written` is reset on each attempt because a retried
-    // transaction replays this whole body.
-    written.length = 0;
+    // half-marked.
     for (const [id, otherId] of [
       [cardIdA, cardIdB],
       [cardIdB, cardIdA],
@@ -218,13 +207,8 @@ async function setNotDuplicatePair(
           updatedAt: now,
         },
       ]);
-      written.push(id);
     }
   });
-  // Only once the transaction has actually committed: this flag lives in
-  // localStorage, which doesn't roll back with Dexie, so marking inside
-  // would leave a card queued for push after an aborted write.
-  for (const id of written) markCardEdited(id);
 }
 
 /** Stop reporting `cardIdB` as a possible duplicate of `cardIdA`, and vice versa. */
@@ -427,18 +411,6 @@ export async function deleteCard(
 ): Promise<void> {
   const keepMedia = options?.keepMedia ?? false;
   const card = await db.cards.get(cardId);
-  const now = Temporal.Now.instant().epochMilliseconds;
-  if (card && !keepMedia) {
-    for (const imgId of card.content.images) {
-      await recordTombstone('media', imgId, now);
-    }
-  }
-  const sched = await db.scheduling.where('cardId').equals(cardId).toArray();
-  for (const row of sched) {
-    await recordTombstone('scheduling', row.id, now);
-  }
-  await recordTombstone('card', cardId, now);
-
   await db.transaction(
     'rw',
     [db.cards, db.scheduling, db.media, db.queuedChanges],
@@ -451,10 +423,6 @@ export async function deleteCard(
       await deleteCardForSync(cardId);
     },
   );
-
-  // A deleted card can't be pushed by "Sync edits" any more — drop it so the
-  // button doesn't keep counting it, or silently no-op a push for it later.
-  removeSessionEditedCardIds([cardId]);
 }
 
 export function createDefaultVocabulary(): VocabularyCardContent {
@@ -593,7 +561,6 @@ export function switchFormToGrammar(
 }
 
 export async function createVocabularyCard(
-  deckId: string,
   content: VocabularyCardContent,
 ): Promise<Card> {
   const err = validateVocabulary(content);
@@ -601,7 +568,6 @@ export async function createVocabularyCard(
   const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
     id: createId(),
-    deckId,
     kind: 'vocabulary',
     content,
     updatedAt: now,
@@ -611,7 +577,6 @@ export async function createVocabularyCard(
 }
 
 export async function createGrammarCard(
-  deckId: string,
   content: GrammarCardContent,
 ): Promise<Card> {
   const normalized = normalizeGrammarContent(content);
@@ -620,7 +585,6 @@ export async function createGrammarCard(
   const now = Temporal.Now.instant().epochMilliseconds;
   const card: Card = {
     id: createId(),
-    deckId,
     kind: 'grammar',
     content: normalized,
     updatedAt: now,
@@ -669,7 +633,6 @@ export async function markLeech(cardId: string, modeId: string): Promise<void> {
     isLeech: true,
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   });
-  markCardEdited(cardId);
 }
 
 /** A leeched row with its flag cleared by hand. Lapses start over too, like
@@ -699,13 +662,10 @@ export async function clearLeech(
       )
     : await db.scheduling.where('cardId').equals(cardId).toArray();
   const now = Temporal.Now.instant().epochMilliseconds;
-  let cleared = false;
   for (const row of rows) {
     if (!row.isLeech) continue;
     await updateSchedulingRow(clearLeechFromRow(row, now));
-    cleared = true;
   }
-  if (cleared) markCardEdited(cardId);
 }
 
 /** Deserialize FSRS card from scheduling row */

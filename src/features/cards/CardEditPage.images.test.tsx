@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -23,16 +23,13 @@ vi.mock('../../ui/CardImage', () => ({
 
 function renderExistingCardPage() {
   render(
-    <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+    <MemoryRouter initialEntries={['/cards/card-1']}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
-            <Route
-              path="/decks/:deckId/cards/:cardId"
-              element={<CardEditPage />}
-            />
+            <Route path="/cards/:cardId" element={<CardEditPage />} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -43,7 +40,6 @@ describe('CardEditPage removing an image', () => {
     await resetDatabase();
     await db.cards.put({
       id: 'card-1',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -96,7 +92,6 @@ describe('CardEditPage removing an image', () => {
     it('removes it from this card but keeps the blob', async () => {
       await db.cards.put({
         id: 'card-2',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),

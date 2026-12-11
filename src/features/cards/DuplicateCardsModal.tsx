@@ -111,7 +111,7 @@ export function DuplicateCardsModal({
                 <li key={card.id}>
                   <div className="duplicate-card-label">
                     <Link
-                      to={`/decks/${card.deckId}/cards/${encodeURIComponent(card.id)}`}
+                      to={`/cards/${encodeURIComponent(card.id)}`}
                       target="_blank"
                       rel="noreferrer"
                     >

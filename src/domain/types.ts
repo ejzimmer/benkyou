@@ -1,10 +1,4 @@
 /** Deck groups cards with a display name. */
-export type Deck = {
-  id: string;
-  name: string;
-  updatedAt: number;
-};
-
 import {
   containsKanji,
   hasVocabularyEnglishDefinition,
@@ -104,7 +98,6 @@ export type GrammarCardContent = {
 export type Card =
   | {
       id: string;
-      deckId: string;
       kind: 'vocabulary';
       content: VocabularyCardContent;
       updatedAt: number;
@@ -115,7 +108,6 @@ export type Card =
     }
   | {
       id: string;
-      deckId: string;
       kind: 'grammar';
       content: GrammarCardContent;
       updatedAt: number;

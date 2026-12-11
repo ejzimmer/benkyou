@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 
 vi.mock('../../lib/firebase', () => ({
@@ -22,11 +22,11 @@ function wrapVocab() {
   return (
     <MemoryRouter initialEntries={['/decks/d1/cards/new?vocab=1']}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
             <Route path="/decks/:deckId/cards/new" element={<CardEditPage />} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>
   );

@@ -4,7 +4,6 @@ import type { Card } from '../../domain/types';
 
 const vocabCard = (): Card => ({
   id: 'c1',
-  deckId: 'd1',
   kind: 'vocabulary',
   updatedAt: 1,
   content: {
@@ -18,7 +17,6 @@ const vocabCard = (): Card => ({
 
 const grammarCard = (): Card => ({
   id: 'c2',
-  deckId: 'd1',
   kind: 'grammar',
   updatedAt: 1,
   content: {

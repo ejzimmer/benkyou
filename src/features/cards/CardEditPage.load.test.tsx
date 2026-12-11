@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -27,7 +27,6 @@ describe('CardEditPage opening an existing card', () => {
   it('fills in a word card from IndexedDB', async () => {
     const card = {
       id: 'card-1',
-      deckId: 'deck-1',
       kind: 'vocabulary' as const,
       content: {
         ...createDefaultVocabulary(),
@@ -39,20 +38,14 @@ describe('CardEditPage opening an existing card', () => {
     await db.cards.put(card);
 
     render(
-      <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+      <MemoryRouter initialEntries={['/cards/card-1']}>
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
-              <Route
-                path="/decks/:deckId/cards/new"
-                element={<CardEditPage />}
-              />
-              <Route
-                path="/decks/:deckId/cards/:cardId"
-                element={<CardEditPage />}
-              />
+              <Route path="/cards/new" element={<CardEditPage />} />
+              <Route path="/cards/:cardId" element={<CardEditPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -62,31 +55,17 @@ describe('CardEditPage opening an existing card', () => {
     });
   });
 
-  describe('when the card is not in the deck in the address', () => {
+  describe('when no card has the id in the address', () => {
     it('says the card was not found', async () => {
-      await db.cards.put({
-        id: 'card-1',
-        deckId: 'deck-other',
-        kind: 'vocabulary',
-        content: { ...createDefaultVocabulary(), wordJa: '猫' },
-        updatedAt: Temporal.Now.instant().epochMilliseconds,
-      });
-
       render(
-        <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+        <MemoryRouter initialEntries={['/cards/card-1']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
-                <Route
-                  path="/decks/:deckId/cards/new"
-                  element={<CardEditPage />}
-                />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/new" element={<CardEditPage />} />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -102,7 +81,6 @@ describe('CardEditPage opening an existing card', () => {
       const user = userEvent.setup();
       await db.cards.put({
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'grammar',
         content: {
           ...createDefaultGrammar(),
@@ -117,17 +95,14 @@ describe('CardEditPage opening an existing card', () => {
       });
 
       render(
-        <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+        <MemoryRouter initialEntries={['/cards/card-1']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/" element={<div>Home page</div>} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -167,7 +142,6 @@ describe('CardEditPage opening an existing card', () => {
       const user = userEvent.setup();
       await db.cards.put({
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'grammar',
         content: {
           ...createDefaultGrammar(),
@@ -180,17 +154,14 @@ describe('CardEditPage opening an existing card', () => {
       });
 
       render(
-        <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+        <MemoryRouter initialEntries={['/cards/card-1']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/" element={<div>Home page</div>} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -217,7 +188,6 @@ describe('CardEditPage opening an existing card', () => {
       const user = userEvent.setup();
       const original = {
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'grammar' as const,
         content: {
           ...createDefaultGrammar(),
@@ -230,17 +200,14 @@ describe('CardEditPage opening an existing card', () => {
       await db.cards.put(original);
 
       render(
-        <MemoryRouter initialEntries={['/decks/deck-1/cards/card-1']}>
+        <MemoryRouter initialEntries={['/cards/card-1']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/" element={<div>Home page</div>} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );

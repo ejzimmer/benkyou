@@ -1,7 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Card, Deck, ReviewModeId } from '../../domain/types';
+import type { Card, ReviewModeId } from '../../domain/types';
 import type { Card as FsrsCard } from 'ts-fsrs';
-import type { Tombstone } from '../sync/syncTypes';
 import type {
   CardSyncCursor,
   MissingImage,
@@ -39,7 +38,6 @@ export type ReviewEventRow = {
   id: string;
   ts: number;
   cardId: string;
-  deckId: string;
   modeId: ReviewModeId;
   /** Prompt shown → “Show answer” (ms); used for FSRS grade heuristic */
   responseMs: number | null;
@@ -64,22 +62,11 @@ export type MediaRow = {
   blob: Blob;
   mimeType: string;
   updatedAt: number;
-  /** SHA-256 hex digest of `blob`, cached so sync can compare content without
-   *  re-hashing (or re-downloading) unchanged media every run. */
-  digest?: string;
-};
-
-export type SyncOutboxRow = {
-  id: string;
-  collection: string;
-  docId: string;
-  payload: string;
-  updatedAt: number;
 };
 
 /**
  * Raw prompt→reveal timing sample, kept deliberately separate from
- * cards/scheduling/reviewEvents (no cardId/deckId) so the whole table can be
+ * cards/scheduling/reviewEvents (no cardId) so the whole table can be
  * bulk-deleted once thresholds are calibrated from it (see
  * lib/srs/time-to-rating.ts) without touching real review data.
  */
@@ -92,14 +79,11 @@ export type TimingSampleRow = {
 };
 
 export class BenkyouDB extends Dexie {
-  decks!: EntityTable<Deck, 'id'>;
   cards!: EntityTable<Card, 'id'>;
   scheduling!: EntityTable<SchedulingRow, 'id'>;
   reviewEvents!: EntityTable<ReviewEventRow, 'id'>;
   reviewUndo!: EntityTable<ReviewUndoRow, 'id'>;
   media!: EntityTable<MediaRow, 'id'>;
-  tombstones!: EntityTable<Tombstone, 'id'>;
-  syncOutbox!: EntityTable<SyncOutboxRow, 'id'>;
   timingSamples!: EntityTable<TimingSampleRow, 'id'>;
   queuedChanges!: EntityTable<QueuedChange, 'key'>;
   cardSyncCursors!: EntityTable<CardSyncCursor, 'collection'>;
@@ -165,6 +149,12 @@ export class BenkyouDB extends Dexie {
     this.version(6).stores({
       queuedImageUploads: 'mediaId, queuedAt',
       missingImages: 'mediaId, checkedAt',
+    });
+    this.version(7).stores({
+      decks: null,
+      tombstones: null,
+      syncOutbox: null,
+      cards: 'id, kind, updatedAt',
     });
   }
 }

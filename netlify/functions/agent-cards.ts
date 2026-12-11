@@ -8,6 +8,10 @@ import {
   sampleWeightedWithoutReplacement,
 } from '../lib/agentCore';
 import { getAdminFirestore, requireAgentUid } from '../lib/firebaseAdmin';
+import {
+  readSyncedData,
+  SYNCED_COLLECTION_NAMES,
+} from '../lib/syncedDocuments';
 import { isAuthorized, createJsonResponse } from '../lib/http';
 
 const DEFAULT_COUNT = 10;
@@ -35,13 +39,20 @@ export const handler: Handler = async (event) => {
     const usersDoc = db.collection('users').doc(uid);
 
     const [cardsSnap, schedulingSnap] = await Promise.all([
-      usersDoc.collection('cards').get(),
-      usersDoc.collection('scheduling').get(),
+      usersDoc
+        .collection(SYNCED_COLLECTION_NAMES.cards)
+        .where('deleted', '==', false)
+        .get(),
+      usersDoc
+        .collection(SYNCED_COLLECTION_NAMES.scheduling)
+        .where('deleted', '==', false)
+        .get(),
     ]);
 
     const cardsById = new Map<string, Card>();
     for (const doc of cardsSnap.docs) {
-      cardsById.set(doc.id, { ...(doc.data() as Card), id: doc.id });
+      const card = readSyncedData<Card>(doc);
+      if (card) cardsById.set(card.id, card);
     }
 
     const now = Temporal.Now.instant().epochMilliseconds;
@@ -50,9 +61,9 @@ export const handler: Handler = async (event) => {
       weight: number;
     }[] = [];
     for (const doc of schedulingSnap.docs) {
-      const row = { ...(doc.data() as SchedulingRow), id: doc.id };
-      const card = cardsById.get(row.cardId);
-      if (!card || !isDueForTranslation(card, row, now)) continue;
+      const row = readSyncedData<SchedulingRow>(doc);
+      const card = row && cardsById.get(row.cardId);
+      if (!row || !card || !isDueForTranslation(card, row, now)) continue;
       candidates.push({
         item: { card, row },
         weight: computeSchedulingPriorityWeight(row, now),

@@ -4,7 +4,6 @@ import type { Card } from '../../domain/types';
 
 const vocabCard = (confusedWith?: string[]): Card => ({
   id: 'c1',
-  deckId: 'd1',
   kind: 'vocabulary',
   updatedAt: 1,
   content: {

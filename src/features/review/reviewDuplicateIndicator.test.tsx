@@ -3,10 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { ReviewSessionPage } from './ReviewSessionPage';
 import { resetDatabase } from '../../test/db';
-import { createDeck } from '../../services/decks';
 import { createVocabularyCard } from '../../services/cards';
 import { db } from '../../lib/db/schema';
 
@@ -26,12 +25,12 @@ function renderReview() {
   render(
     <MemoryRouter initialEntries={['/review']}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
             <Route path="/review" element={<ReviewSessionPage />} />
             <Route path="/" element={<p>Landing page</p>} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -43,8 +42,7 @@ function renderReview() {
  * single review mode.
  */
 async function seedCard(wordJa: string, reading: string) {
-  const deck = await createDeck('T');
-  return createVocabularyCard(deck.id, {
+  return createVocabularyCard({
     wordJa,
     reading,
     definitionsEn: [],
@@ -59,8 +57,7 @@ async function seedReadingOnlyCard(
   reading: string,
   extras: { definitionsEn?: string[]; exampleSentences?: string[] } = {},
 ) {
-  const deck = await createDeck('T');
-  const card = await createVocabularyCard(deck.id, {
+  const card = await createVocabularyCard({
     wordJa,
     reading,
     definitionsEn: extras.definitionsEn ?? [],
@@ -81,8 +78,7 @@ async function seedReadingOnlyCard(
  * scheduling rows — the due queue is built from those.
  */
 async function seedOralOnlyCard(wordJa: string, definition: string) {
-  const deck = await createDeck('T');
-  const card = await createVocabularyCard(deck.id, {
+  const card = await createVocabularyCard({
     wordJa,
     definitionsEn: [definition],
     images: [],
@@ -120,10 +116,9 @@ describe('the duplicate badge on the review screen', () => {
 
   describe('when the card has a duplicate', () => {
     it('flags it and lists it without leaving the session', async () => {
-      const card = await seedCard('猫', 'ねこ');
+      await seedCard('猫', 'ねこ');
       await db.cards.put({
         id: 'other-card',
-        deckId: card.deckId,
         kind: 'vocabulary',
         content: {
           wordJa: '猫',
@@ -162,10 +157,9 @@ describe('the duplicate badge on the review screen', () => {
     });
 
     it('opens the modal from the keyboard', async () => {
-      const card = await seedOralOnlyCard('猫', 'cat');
+      await seedOralOnlyCard('猫', 'cat');
       await db.cards.put({
         id: 'other-card',
-        deckId: card.deckId,
         kind: 'vocabulary',
         content: {
           wordJa: '猫',
@@ -196,7 +190,6 @@ describe('the duplicate badge on the review screen', () => {
       const card = await seedCard('猫', 'ねこ');
       await db.cards.put({
         id: 'other-card',
-        deckId: card.deckId,
         kind: 'vocabulary',
         content: {
           wordJa: '猫',
@@ -235,7 +228,6 @@ describe('the duplicate badge on the review screen', () => {
       const card = await seedCard('猫', 'ねこ');
       await db.cards.put({
         id: 'other-card',
-        deckId: card.deckId,
         kind: 'vocabulary',
         content: {
           wordJa: '猫',
@@ -273,7 +265,6 @@ describe('the duplicate badge on the review screen', () => {
       const card = await seedCard('猫', 'ねこ');
       await db.cards.put({
         id: 'other-card',
-        deckId: card.deckId,
         kind: 'vocabulary',
         content: {
           wordJa: '猫',
@@ -360,10 +351,9 @@ describe('the duplicate modal on the review screen', () => {
     await resetDatabase();
   });
 
-  async function addDuplicateOf(card: { deckId: string }) {
+  async function addDuplicate() {
     await db.cards.put({
       id: 'other-card',
-      deckId: card.deckId,
       kind: 'vocabulary',
       content: {
         wordJa: '猫',
@@ -378,8 +368,8 @@ describe('the duplicate modal on the review screen', () => {
 
   describe('after closing it', () => {
     it('returns focus to the typing input', async () => {
-      const card = await seedReadingOnlyCard('猫', 'ねこ');
-      await addDuplicateOf(card);
+      await seedReadingOnlyCard('猫', 'ねこ');
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -401,8 +391,8 @@ describe('the duplicate modal on the review screen', () => {
     });
 
     it('returns focus to the reveal button in an oral mode', async () => {
-      const card = await seedOralOnlyCard('猫', 'cat');
-      await addDuplicateOf(card);
+      await seedOralOnlyCard('猫', 'cat');
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -425,8 +415,8 @@ describe('the duplicate modal on the review screen', () => {
     });
 
     it('returns focus to the grading controls once the answer is revealed', async () => {
-      const card = await seedOralOnlyCard('猫', 'cat');
-      await addDuplicateOf(card);
+      await seedOralOnlyCard('猫', 'cat');
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -448,8 +438,8 @@ describe('the duplicate modal on the review screen', () => {
     });
 
     it('returns focus to the grading controls when marking 違う removed the badge', async () => {
-      const card = await seedOralOnlyCard('猫', 'cat');
-      await addDuplicateOf(card);
+      await seedOralOnlyCard('猫', 'cat');
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -473,11 +463,11 @@ describe('the duplicate modal on the review screen', () => {
     });
 
     it('leaves an opened hint disclosure open', async () => {
-      const card = await seedReadingOnlyCard('猫', 'ねこ', {
+      await seedReadingOnlyCard('猫', 'ねこ', {
         definitionsEn: ['cat'],
         exampleSentences: ['猫がいます'],
       });
-      await addDuplicateOf(card);
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -506,7 +496,7 @@ describe('the duplicate modal on the review screen', () => {
   describe('while it is open', () => {
     it('leaves the time out of the answer latency', async () => {
       const card = await seedOralOnlyCard('猫', 'cat');
-      await addDuplicateOf(card);
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();
@@ -539,8 +529,8 @@ describe('the duplicate modal on the review screen', () => {
 
   describe('after a failed save', () => {
     it('reopens without the old error', async () => {
-      const card = await seedOralOnlyCard('猫', 'cat');
-      await addDuplicateOf(card);
+      await seedOralOnlyCard('猫', 'cat');
+      await addDuplicate();
 
       const user = userEvent.setup();
       renderReview();

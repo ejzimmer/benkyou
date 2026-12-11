@@ -9,12 +9,6 @@ import {
   startReviewSessionTimer,
 } from './reviewSessionTimer';
 
-const syncEditsNow = vi.fn(async () => {});
-
-vi.mock('../../lib/sync/SyncContext', () => ({
-  useSync: () => ({ syncEditsNow }),
-}));
-
 vi.mock('../../lib/auth/AuthContext', () => ({
   useAuth: () => ({ user: null, offlineOnly: true }),
 }));
@@ -88,46 +82,6 @@ describe('ReviewSessionComplete', () => {
       );
 
       expect(screen.getByText('3分で12枚を復習しました')).toBeInTheDocument();
-    });
-
-    it("uploads the session's judgements", () => {
-      render(
-        <MemoryRouter>
-          <ReviewSessionComplete
-            backTo="/"
-            scopeKey="all"
-            onUndoLastJudgement={() => {}}
-          />
-        </MemoryRouter>,
-      );
-
-      expect(syncEditsNow).toHaveBeenCalledTimes(1);
-    });
-
-    it('uploads only once, however often it re-renders', () => {
-      syncEditsNow.mockClear();
-      const { rerender } = render(
-        <MemoryRouter>
-          <ReviewSessionComplete
-            backTo="/"
-            scopeKey="all"
-            onUndoLastJudgement={() => {}}
-          />
-        </MemoryRouter>,
-      );
-      expect(syncEditsNow).toHaveBeenCalledTimes(1);
-
-      rerender(
-        <MemoryRouter>
-          <ReviewSessionComplete
-            backTo="/decks/1"
-            scopeKey="all"
-            onUndoLastJudgement={() => {}}
-          />
-        </MemoryRouter>,
-      );
-
-      expect(syncEditsNow).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -83,7 +83,7 @@ export function ReviewSessionPage() {
     const { card } = session.leechJudgement.item;
     session.dismissLeechJudgement();
     navigate(
-      `/decks/${card.deckId}/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent('/review')}`,
+      `/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent('/review')}`,
     );
   }
 

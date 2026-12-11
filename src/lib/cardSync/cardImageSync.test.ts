@@ -62,7 +62,6 @@ function createImage(mediaId: string): MediaRow {
 function createCardWithImages(word: string, images: string[]): Card {
   return {
     id: `card-${word}`,
-    deckId: 'deck',
     kind: 'vocabulary',
     content: {
       wordJa: word,

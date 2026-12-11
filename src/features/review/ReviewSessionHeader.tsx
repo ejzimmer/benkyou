@@ -67,7 +67,7 @@ export function ReviewSessionHeader({
           </button>
         )}
         <Link
-          to={`/decks/${card.deckId}/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent(
+          to={`/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent(
             editReturnTo,
           )}`}
           className="review-header-icon-btn"

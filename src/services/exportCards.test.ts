@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDatabase } from '../test/db';
-import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
 import { db } from '../lib/db/schema';
 import { buildCardsExport, createCardsExportFileName } from './exportCards';
@@ -16,9 +15,8 @@ describe('buildCardsExport', () => {
 
   describe('with cards on the device', () => {
     it('includes every card and every review schedule', async () => {
-      const deck = await createDeck('A');
-      await createVocabularyCard(deck.id, vocab('猫'));
-      await createVocabularyCard(deck.id, vocab('犬'));
+      await createVocabularyCard(vocab('猫'));
+      await createVocabularyCard(vocab('犬'));
 
       const cardsExport = await buildCardsExport();
 

@@ -1,109 +1,4 @@
-import type { Card, Deck } from '../../domain/types';
-import type { MediaRow, SchedulingRow } from '../db/schema';
-import { compareJsonStably } from './firestoreData';
-import type {
-  RemoteMediaMeta,
-  SyncConflictChoice,
-  Tombstone,
-} from './syncTypes';
-
-export function buildTombstoneId(
-  entityType: Tombstone['entityType'],
-  entityId: string,
-): string {
-  return `${entityType}:${entityId}`;
-}
-
-function buildDeckPayload(deck: Deck) {
-  return { name: deck.name };
-}
-
-function buildCardPayload(card: Card) {
-  return {
-    deckId: card.deckId,
-    kind: card.kind,
-    content: card.content,
-    // Sorted so two devices that dismissed the same duplicate pairs in a
-    // different order don't read as a conflicting edit.
-    notDuplicateOf: [...(card.notDuplicateOf ?? [])].sort(),
-    meta: card.meta ?? null,
-  };
-}
-
-function buildSchedulingPayload(row: SchedulingRow) {
-  return {
-    cardId: row.cardId,
-    modeId: row.modeId,
-    fsrs: row.fsrs,
-    due: row.due,
-    // Normalized so a field Firestore dropped as undefined compares equal to
-    // its local default, and a leech flag change alone still syncs.
-    isLeech: row.isLeech === true,
-    leechCorrectStreak: row.isLeech ? (row.leechCorrectStreak ?? 0) : null,
-  };
-}
-
-export function deckChanged(local: Deck, remote: Deck): boolean {
-  return !compareJsonStably(buildDeckPayload(local), buildDeckPayload(remote));
-}
-
-export function cardChanged(local: Card, remote: Card): boolean {
-  return !compareJsonStably(buildCardPayload(local), buildCardPayload(remote));
-}
-
-export function schedulingChanged(
-  local: SchedulingRow,
-  remote: SchedulingRow,
-): boolean {
-  return !compareJsonStably(
-    buildSchedulingPayload(local),
-    buildSchedulingPayload(remote),
-  );
-}
-
-export function resolveByTimestamp<T extends { updatedAt: number }>(
-  local: T,
-  remote: T,
-  lastSyncedAt: number | null,
-  changed: boolean,
-): SyncConflictChoice | 'conflict' {
-  if (!changed) {
-    return remote.updatedAt >= local.updatedAt ? 'remote' : 'local';
-  }
-  if (lastSyncedAt == null) {
-    return remote.updatedAt >= local.updatedAt ? 'remote' : 'local';
-  }
-  const localChanged = local.updatedAt > lastSyncedAt;
-  const remoteChanged = remote.updatedAt > lastSyncedAt;
-  if (localChanged && remoteChanged) return 'conflict';
-  if (remoteChanged) return 'remote';
-  if (localChanged) return 'local';
-  return remote.updatedAt >= local.updatedAt ? 'remote' : 'local';
-}
-
-/** Pick a side without prompting when payloads match (only timestamps / metadata differ). */
-export function resolveEntityMerge<T extends { updatedAt: number }>(
-  local: T,
-  remote: T,
-  lastSyncedAt: number | null,
-  payloadEqual: boolean,
-): SyncConflictChoice | 'conflict' {
-  if (payloadEqual) {
-    return remote.updatedAt >= local.updatedAt ? 'remote' : 'local';
-  }
-  return resolveByTimestamp(local, remote, lastSyncedAt, true);
-}
-
-export function summariesLookIdentical(
-  localSummary: string,
-  remoteSummary: string,
-): boolean {
-  return localSummary.trim() === remoteSummary.trim();
-}
-
-export function summarizeDeck(deck: Deck): string {
-  return `Deck “${deck.name}”`;
-}
+import type { Card } from '../../domain/types';
 
 export function summarizeCard(card: Card): string {
   if (card.kind === 'vocabulary') {
@@ -114,43 +9,11 @@ export function summarizeCard(card: Card): string {
   return card.content.construction || card.content.sentenceWithGap;
 }
 
-/** A vocabulary card with a blank Japanese word can't have come from a
- *  completed save — `validateVocabulary` blocks that at the form. Reaching
- *  one here means a stale/partial write, not a real edit worth asking the
- *  user to arbitrate. */
-function isEmptyVocabularyCard(card: Card): boolean {
-  return card.kind === 'vocabulary' && !card.content.wordJa.trim();
-}
-
-/** When exactly one side of a card conflict is an empty vocabulary card,
- *  the other side is the only one that can possibly be right — auto-resolve
- *  to it instead of asking the user to choose. Returns `null` when both
- *  sides are equally (in)valid, so the normal conflict flow still applies. */
-export function preferNonEmptyCard(
-  local: Card,
-  remote: Card,
-): SyncConflictChoice | null {
-  const localEmpty = isEmptyVocabularyCard(local);
-  const remoteEmpty = isEmptyVocabularyCard(remote);
-  if (localEmpty === remoteEmpty) return null;
-  return localEmpty ? 'remote' : 'local';
-}
-
-export function summarizeScheduling(row: SchedulingRow): string {
-  const due = Temporal.Instant.fromEpochMilliseconds(row.due).toLocaleString();
-  return `Review mode ${row.modeId} · due ${due}`;
-}
-
 /** FSRS card states, in the order a card progresses through them. */
 export const FSRS_STATE_ORDER = ['新規', '学習中', '復習中', '再学習中'];
 
 export function getFsrsStateLabel(state: number): string {
   return FSRS_STATE_ORDER[state];
-}
-
-/** Two decimal places is enough precision to describe FSRS drift to a user. */
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 export type DiffKind = 'text' | 'date' | 'stage' | 'integer' | 'decimal';
@@ -161,99 +24,6 @@ export type DiffRow = {
   local: string | number | undefined;
   remote: string | number | undefined;
 };
-
-/** Per-field breakdown of what differs between two scheduling rows, for the
- *  conflict modal's table — only fields that actually differ, so the table
- *  doesn't repeat values both sides already agree on. */
-export function buildSchedulingDiffRows(
-  local: SchedulingRow,
-  remote: SchedulingRow,
-): DiffRow[] {
-  const rows: DiffRow[] = [];
-  if (local.due !== remote.due) {
-    rows.push({
-      label: '期日',
-      kind: 'date',
-      local: local.due,
-      remote: remote.due,
-    });
-  }
-  if (local.fsrs.state !== remote.fsrs.state) {
-    rows.push({
-      label: '復習段階',
-      kind: 'stage',
-      local: local.fsrs.state,
-      remote: remote.fsrs.state,
-    });
-  }
-  if (local.fsrs.reps !== remote.fsrs.reps) {
-    rows.push({
-      label: '完了レビュー数',
-      kind: 'integer',
-      local: local.fsrs.reps,
-      remote: remote.fsrs.reps,
-    });
-  }
-  if (local.fsrs.lapses !== remote.fsrs.lapses) {
-    rows.push({
-      label: '間違い数',
-      kind: 'integer',
-      local: local.fsrs.lapses,
-      remote: remote.fsrs.lapses,
-    });
-  }
-  if (round2(local.fsrs.stability) !== round2(remote.fsrs.stability)) {
-    rows.push({
-      label: '定着度',
-      kind: 'decimal',
-      local: local.fsrs.stability,
-      remote: remote.fsrs.stability,
-    });
-  }
-  if (round2(local.fsrs.difficulty) !== round2(remote.fsrs.difficulty)) {
-    rows.push({
-      label: '難易度',
-      kind: 'decimal',
-      local: local.fsrs.difficulty,
-      remote: remote.fsrs.difficulty,
-    });
-  }
-  if (local.fsrs.last_review !== remote.fsrs.last_review) {
-    rows.push({
-      label: '最終復習日',
-      kind: 'date',
-      local: local.fsrs.last_review,
-      remote: remote.fsrs.last_review,
-    });
-  }
-  if (local.fsrs.learning_steps !== remote.fsrs.learning_steps) {
-    rows.push({
-      label: '学習ステップ',
-      kind: 'integer',
-      local: local.fsrs.learning_steps,
-      remote: remote.fsrs.learning_steps,
-    });
-  }
-  if (round2(local.fsrs.elapsed_days) !== round2(remote.fsrs.elapsed_days)) {
-    rows.push({
-      label: '経過日数',
-      kind: 'decimal',
-      local: local.fsrs.elapsed_days,
-      remote: remote.fsrs.elapsed_days,
-    });
-  }
-  if (
-    round2(local.fsrs.scheduled_days) !== round2(remote.fsrs.scheduled_days)
-  ) {
-    rows.push({
-      label: '予定日数',
-      kind: 'decimal',
-      local: local.fsrs.scheduled_days,
-      remote: remote.fsrs.scheduled_days,
-    });
-  }
-  return rows;
-}
 
 function arraysEqual(a: string[] = [], b: string[] = []): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -492,28 +262,4 @@ export function buildCardDiffRows(
   }
 
   return rows;
-}
-
-export function summarizeMedia(meta: {
-  mimeType: string;
-  updatedAt: number;
-}): string {
-  return `${meta.mimeType} · ${Temporal.Instant.fromEpochMilliseconds(meta.updatedAt).toLocaleString()}`;
-}
-
-export async function digestMediaBlob(blob: Blob): Promise<string> {
-  const buf = await blob.arrayBuffer();
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return [...new Uint8Array(hash)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-export function mediaChanged(
-  local: MediaRow,
-  remote: RemoteMediaMeta,
-  localDigest: string,
-  remoteDigest: string,
-): boolean {
-  return localDigest !== remoteDigest || local.mimeType !== remote.mimeType;
 }

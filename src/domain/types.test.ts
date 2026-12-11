@@ -20,7 +20,6 @@ describe('getReviewModesForCard', () => {
   it('vocabulary without kanji omits reading mode', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {
@@ -39,7 +38,6 @@ describe('getReviewModesForCard', () => {
   it('vocabulary with kanji inserts reading mode', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {
@@ -60,7 +58,6 @@ describe('getReviewModesForCard', () => {
   it('pronunciation-only card has type-reading mode only', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {
@@ -77,7 +74,6 @@ describe('getReviewModesForCard', () => {
   it('image-only card omits oral and reading modes', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {
@@ -93,7 +89,6 @@ describe('getReviewModesForCard', () => {
   it('grammar has construction + oral modes', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'grammar',
       updatedAt: 1,
       content: {
@@ -114,7 +109,6 @@ describe('getReviewModesForCard', () => {
   it('grammar inserts a reading mode once constructionReading is set', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'grammar',
       updatedAt: 1,
       content: {
@@ -137,7 +131,6 @@ describe('getReviewModesForCard', () => {
   it('grammar with singleSided set only gets the construction mode, even with a reading and translation', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'grammar',
       updatedAt: 1,
       content: {
@@ -163,7 +156,6 @@ describe('getReviewModesForCard', () => {
     // would silently start testing both sides again.
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'grammar',
       updatedAt: 1,
       content: {
@@ -189,7 +181,6 @@ describe('getReviewModesForCard', () => {
     // than showing a degraded fallback.
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'grammar',
       updatedAt: 1,
       content: {
@@ -207,7 +198,6 @@ describe('getReviewModesForCard', () => {
   it('vocabulary phrase word gets a reading mode from readingParts', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {
@@ -228,7 +218,6 @@ describe('getReviewModesForCard', () => {
   it('vocabulary phrase word omits the reading mode with only a single reading part', () => {
     const card: Card = {
       id: '1',
-      deckId: 'd',
       kind: 'vocabulary',
       updatedAt: 1,
       content: {

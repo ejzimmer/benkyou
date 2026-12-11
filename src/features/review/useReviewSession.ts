@@ -7,7 +7,7 @@ import {
   type DueItem,
 } from '../../services/review';
 import { clearLeech, deleteCard, markLeech } from '../../services/cards';
-import { useSync } from '../../lib/sync/SyncContext';
+import { useCardSync } from '../cardSync/CardSyncContext';
 import {
   decrementReviewedCount,
   incrementReviewedCount,
@@ -60,7 +60,7 @@ export function useReviewSession(scopeKey: string) {
    *  its result is on screen. A second click on 正解 or 不正解 before then
    *  would grade the card again and drop the next card unseen. */
   const busyRef = useRef(false);
-  const { conflictResolutionVersion } = useSync();
+  const { conflictResolutionVersion } = useCardSync();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const conflictReloadPendingRef = useRef(false);

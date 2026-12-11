@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -17,14 +17,14 @@ vi.mock('../../lib/firebase', () => ({
 
 function renderNewCardPage() {
   render(
-    <MemoryRouter initialEntries={['/decks/deck-1/cards/new']}>
+    <MemoryRouter initialEntries={['/cards/new']}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
-            <Route path="/decks/:deckId/cards/new" element={<CardEditPage />} />
+            <Route path="/cards/new" element={<CardEditPage />} />
             <Route path="/" element={<div>Home page</div>} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -39,7 +39,6 @@ describe('CardEditPage duplicate warning', () => {
     it('warns, linking to that card, and still saves', async () => {
       await db.cards.put({
         id: 'existing-card',
-        deckId: 'deck-2',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -63,7 +62,7 @@ describe('CardEditPage duplicate warning', () => {
       );
       // Links to the matching card in a new tab, so the draft survives.
       const link = within(warning).getByRole('link', { name: 'cat' });
-      expect(link).toHaveAttribute('href', '/decks/deck-2/cards/existing-card');
+      expect(link).toHaveAttribute('href', '/cards/existing-card');
       expect(link).toHaveAttribute('target', '_blank');
 
       await user.type(screen.getByLabelText('意味'), 'cat');
@@ -83,9 +82,7 @@ describe('CardEditPage duplicate warning', () => {
         expect(
           cards.some(
             (card) =>
-              card.deckId === 'deck-1' &&
-              card.kind === 'vocabulary' &&
-              card.content.wordJa === '猫',
+              card.kind === 'vocabulary' && card.content.wordJa === '猫',
           ),
         ).toBe(true);
       });

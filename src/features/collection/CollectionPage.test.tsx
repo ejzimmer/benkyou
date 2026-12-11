@@ -3,12 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CollectionPage } from './CollectionPage';
-import { NewCardRedirect } from './NewCardRedirect';
 import { DueCardCountProvider } from './DueCardCountProvider';
 import { resetDatabase } from '../../test/db';
-import { createDeck, DEFAULT_DECK_NAME } from '../../services/decks';
 import { createVocabularyCard, markLeech } from '../../services/cards';
 import { db } from '../../lib/db/schema';
 
@@ -26,18 +24,14 @@ function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <DueCardCountProvider>
             <Routes>
               <Route path="/" element={<CollectionPage />} />
-              <Route path="/cards/new" element={<NewCardRedirect />} />
-              <Route
-                path="/decks/:deckId/cards/new"
-                element={<p>Add form</p>}
-              />
+              <Route path="/cards/new" element={<p>Add form</p>} />
             </Routes>
           </DueCardCountProvider>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -49,17 +43,15 @@ describe('CollectionPage', () => {
   });
 
   async function renderTwoCards() {
-    const a = await createDeck('A');
-    const b = await createDeck('B');
-    await createVocabularyCard(a.id, vocab('猫'));
-    await createVocabularyCard(b.id, vocab('犬'));
+    await createVocabularyCard(vocab('猫'));
+    await createVocabularyCard(vocab('犬'));
     renderAt('/');
     expect(
       await screen.findByRole('link', { name: /^\d+枚を復習する$/ }),
     ).toBeInTheDocument();
   }
 
-  it('lists cards from every deck in one list', async () => {
+  it('lists every card in one list', async () => {
     await renderTwoCards();
 
     expect(await screen.findByText('猫')).toBeInTheDocument();
@@ -83,8 +75,7 @@ describe('CollectionPage', () => {
 
   describe('while the due cards are being counted', () => {
     it('shows a busy review button', async () => {
-      const deck = await createDeck('A');
-      await createVocabularyCard(deck.id, vocab('猫'));
+      await createVocabularyCard(vocab('猫'));
       renderAt('/');
 
       const countingButton = screen.getByRole('button', { name: '復習する' });
@@ -96,22 +87,9 @@ describe('CollectionPage', () => {
     });
   });
 
-  describe('adding a card when there are no decks', () => {
-    it('creates one default deck for it', async () => {
-      renderAt('/cards/new');
-
-      await waitFor(() =>
-        expect(screen.getByText('Add form')).toBeInTheDocument(),
-      );
-      const decks = await db.decks.toArray();
-      expect(decks.map((d) => d.name)).toEqual([DEFAULT_DECK_NAME]);
-    });
-  });
-
   describe("clicking a card's leech badge", () => {
     it('clears every leeched mode of the card', async () => {
-      const deck = await createDeck('A');
-      const card = await createVocabularyCard(deck.id, vocab('猫'));
+      const card = await createVocabularyCard(vocab('猫'));
       const rows = await db.scheduling
         .where('cardId')
         .equals(card.id)

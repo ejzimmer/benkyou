@@ -103,7 +103,7 @@ export function CollectionPage() {
                   return (
                     <li key={c.id}>
                       <Link
-                        to={`/decks/${c.deckId}/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
+                        to={`/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
                       >
                         {c.kind === 'vocabulary'
                           ? c.content.wordJa

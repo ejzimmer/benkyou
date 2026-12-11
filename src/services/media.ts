@@ -4,20 +4,18 @@ import {
   deleteImageOnDevice,
   saveImageForSync,
 } from '../lib/cardSync/localImages';
-import { downloadMediaFromRemote } from '../lib/sync/mediaSync';
-import { digestMediaBlob } from '../lib/sync/syncCompare';
+import { createStorageCardImageRemote } from '../lib/cardSync/storageCardImageRemote';
+import { getFirebaseStorage } from '../lib/firebase';
 import type { User } from 'firebase/auth';
 
 export async function saveImageBlob(blob: Blob): Promise<string> {
   const id = createId();
   const now = Temporal.Now.instant().epochMilliseconds;
-  const digest = await digestMediaBlob(blob);
   const row = {
     id,
     blob,
     mimeType: blob.type || 'image/png',
     updatedAt: now,
-    digest,
   };
   await saveImageForSync(row);
   return id;
@@ -35,15 +33,18 @@ export async function ensureMediaCached(
   const existing = await db.media.get(mediaId);
   if (existing?.blob && existing.blob.size > 0) return existing;
 
-  if (!user) return existing ?? null;
+  const storage = getFirebaseStorage();
+  if (!user || !storage) return existing ?? null;
 
-  const blob = await downloadMediaFromRemote(user.uid, mediaId);
-  if (!blob || blob.size === 0) return null;
+  const downloaded = await createStorageCardImageRemote(storage, user.uid)
+    .downloadImage(mediaId)
+    .catch(() => null);
+  if (!downloaded || downloaded.blob.size === 0) return null;
 
   const row: MediaRow = {
     id: mediaId,
-    blob,
-    mimeType: existing?.mimeType ?? blob.type ?? 'image/jpeg',
+    blob: downloaded.blob,
+    mimeType: existing?.mimeType ?? downloaded.mimeType,
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
   await db.media.put(row);

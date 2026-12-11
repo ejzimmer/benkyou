@@ -53,7 +53,6 @@ function createDevice(remote: InMemoryCardSyncRemote): Device {
 function createCard(id: string, word: string, updatedAt: number): Card {
   return {
     id,
-    deckId: 'deck',
     kind: 'vocabulary',
     content: {
       wordJa: word,
