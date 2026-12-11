@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { predictDaysToFinish, removeOutliers } from './levelPrediction';
+import {
+  countDaysOnLevel,
+  predictDaysToFinish,
+  removeOutliers,
+} from './levelPrediction';
 import { LevelProgression } from './types';
 
 describe('removeOutliers', () => {
@@ -14,28 +18,28 @@ describe('removeOutliers', () => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function setToday(date: string) {
+  vi.useFakeTimers({ now: new Date(`${date}T00:00:00Z`) });
+}
+
+function createProgression(
+  level: number,
+  unlockedOn: string,
+  passedOn?: string,
+): LevelProgression {
+  return {
+    level,
+    unlockedAt: `${unlockedOn}T00:00:00Z`,
+    passedAt: passedOn ? `${passedOn}T00:00:00Z` : null,
+    abandonedAt: null,
+  };
+}
+
 describe('predictDaysToFinish', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  function setToday(date: string) {
-    vi.useFakeTimers({ now: new Date(`${date}T00:00:00Z`) });
-  }
-
-  function createProgression(
-    level: number,
-    unlockedOn: string,
-    passedOn?: string,
-  ): LevelProgression {
-    return {
-      level,
-      unlockedAt: `${unlockedOn}T00:00:00Z`,
-      passedAt: passedOn ? `${passedOn}T00:00:00Z` : null,
-      abandonedAt: null,
-    };
-  }
-
   describe('on level 58 after two 10-day levels', () => {
     const progressions = [
       createProgression(56, '2026-01-01', '2026-01-11'),
@@ -117,6 +121,43 @@ describe('predictDaysToFinish', () => {
 
       expect(
         predictDaysToFinish([createProgression(1, '2026-01-01')], 1),
+      ).toBeUndefined();
+    });
+  });
+});
+
+describe('countDaysOnLevel', () => {
+  describe('part way through a day on the level', () => {
+    it('counts only the whole days', () => {
+      vi.useFakeTimers({ now: new Date('2026-01-25T18:00:00Z') });
+
+      expect(countDaysOnLevel([createProgression(58, '2026-01-21')], 58)).toBe(
+        4,
+      );
+    });
+  });
+
+  describe('after a reset back to the level', () => {
+    it('counts from when the level was unlocked again', () => {
+      setToday('2026-03-05');
+      const progressions = [
+        {
+          ...createProgression(5, '2026-01-01'),
+          abandonedAt: '2026-02-01T00:00:00Z',
+        },
+        createProgression(5, '2026-03-01'),
+      ];
+
+      expect(countDaysOnLevel(progressions, 5)).toBe(4);
+    });
+  });
+
+  describe('with no record of unlocking the level', () => {
+    it('has no count', () => {
+      setToday('2026-01-25');
+
+      expect(
+        countDaysOnLevel([createProgression(57, '2026-01-11')], 58),
       ).toBeUndefined();
     });
   });
