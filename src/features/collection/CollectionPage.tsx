@@ -79,8 +79,8 @@ export function CollectionPage() {
 
           <div className="reel-machine">
             <div className="reel-topbar">
-              <div className="deck-search">
-                <SearchIcon className="deck-search-icon" />
+              <div className="collection-search">
+                <SearchIcon className="collection-search-icon" />
                 <input
                   type="search"
                   value={q}

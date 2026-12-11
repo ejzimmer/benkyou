@@ -26,7 +26,7 @@ npx vitest run src/features/review/ReviewSessionPage.test.tsx
 npx vitest run -t "blocks submitting a reading answer"
 ```
 
-There is no ESLint config or `lint` script despite `eslint` being a devDependency. Type checking (`tsc --noEmit`, part of `npm run build`) and Prettier (`npm run format:check`, config in `.prettierrc.json`) are the static checks; run both before pushing.
+There is no ESLint. Type checking (`tsc --noEmit`, part of `npm run build`) and Prettier (`npm run format:check`, config in `.prettierrc.json`) are the static checks; run both before pushing.
 
 Requires Node **26+** (`engines` in `package.json`; `.nvmrc`/`.node-version` pin it), which has `Temporal` built in. Use npm (`package-lock.json`), not yarn.
 
