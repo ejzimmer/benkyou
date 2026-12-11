@@ -52,6 +52,7 @@ export function useMoveToCardSync(uid: string | null) {
     }
     let cancelled = false;
     const check = () => {
+      if (hasMovedToCardSync(uid)) return;
       setState({ status: 'checking' });
       checkWhichMoveIsNeeded(uid)
         .then((nextState) => {
