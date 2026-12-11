@@ -44,18 +44,28 @@ function createDevice(cloud: CardSyncRemote = remote): Device {
   return device;
 }
 
-function createVocabularyCard(wordJa: string, updatedAt = 1): Card {
+function createVocabularyCard(
+  wordJa: string,
+  updatedAt = 1,
+  definition = 'meaning',
+): Card {
   return {
     id: `card-${wordJa}`,
     kind: 'vocabulary',
     content: {
       wordJa,
-      definitionsEn: ['meaning'],
+      definitionsEn: [definition],
       images: [],
       exampleSentences: [],
     },
     updatedAt,
   };
+}
+
+function findFirstDefinition(card: Card | undefined) {
+  return card?.kind === 'vocabulary'
+    ? card.content.definitionsEn[0]
+    : undefined;
 }
 
 function createSchedulingRow(card: Card, lastReviewMs?: number): SchedulingRow {
@@ -261,11 +271,11 @@ describe('card sync', () => {
       await syncAll(phone, laptop);
       remote.setOffline(true);
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'phone' } }],
+        [createVocabularyCard('猫', 2, 'phone')],
         phone.database,
       );
       await saveCardsForSync(
-        [{ ...createVocabularyCard('犬', 2), meta: { editedOn: 'laptop' } }],
+        [createVocabularyCard('犬', 2, 'laptop')],
         laptop.database,
       );
       await expect(phone.sync.syncNow()).rejects.toThrow('offline');
@@ -277,7 +287,7 @@ describe('card sync', () => {
         const cards = await device.database.cards.toArray();
         expect(
           Object.fromEntries(
-            cards.map((card) => [card.id, card.meta?.editedOn]),
+            cards.map((card) => [card.id, findFirstDefinition(card)]),
           ),
         ).toEqual({ 'card-猫': 'phone', 'card-犬': 'laptop' });
       }
@@ -291,11 +301,11 @@ describe('card sync', () => {
       await saveCardsForSync([createVocabularyCard('猫')], phone.database);
       await syncAll(phone, laptop);
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'phone' } }],
+        [createVocabularyCard('猫', 2, 'phone')],
         phone.database,
       );
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 3), meta: { editedOn: 'laptop' } }],
+        [createVocabularyCard('猫', 3, 'laptop')],
         laptop.database,
       );
       vi.mocked(laptop.handlers.chooseCardVersion).mockResolvedValue(choice);
@@ -309,8 +319,8 @@ describe('card sync', () => {
       const { laptop } = await editOnBothDevices('local');
 
       expect(laptop.handlers.chooseCardVersion).toHaveBeenCalledWith(
-        expect.objectContaining({ meta: { editedOn: 'laptop' } }),
-        expect.objectContaining({ meta: { editedOn: 'phone' } }),
+        createVocabularyCard('猫', 3, 'laptop'),
+        createVocabularyCard('猫', 2, 'phone'),
       );
     });
 
@@ -319,10 +329,10 @@ describe('card sync', () => {
         const { phone, laptop } = await editOnBothDevices('local');
 
         expect(
-          (await phone.database.cards.get('card-猫'))?.meta?.editedOn,
+          findFirstDefinition(await phone.database.cards.get('card-猫')),
         ).toBe('laptop');
         expect(
-          (await laptop.database.cards.get('card-猫'))?.meta?.editedOn,
+          findFirstDefinition(await laptop.database.cards.get('card-猫')),
         ).toBe('laptop');
       });
     });
@@ -332,10 +342,10 @@ describe('card sync', () => {
         const { phone, laptop } = await editOnBothDevices('remote');
 
         expect(
-          (await phone.database.cards.get('card-猫'))?.meta?.editedOn,
+          findFirstDefinition(await phone.database.cards.get('card-猫')),
         ).toBe('phone');
         expect(
-          (await laptop.database.cards.get('card-猫'))?.meta?.editedOn,
+          findFirstDefinition(await laptop.database.cards.get('card-猫')),
         ).toBe('phone');
       });
     });
@@ -347,7 +357,7 @@ describe('card sync', () => {
       await saveCardsForSync([createVocabularyCard('猫')], phone.database);
       await phone.sync.syncNow();
       await saveCardsForSync(
-        [{ ...createVocabularyCard('猫', 2), meta: { editedOn: 'edited' } }],
+        [createVocabularyCard('猫', 2, 'edited')],
         phone.database,
       );
 

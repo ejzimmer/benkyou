@@ -1,4 +1,3 @@
-/** Deck groups cards with a display name. */
 import {
   containsKanji,
   hasVocabularyEnglishDefinition,
@@ -12,12 +11,6 @@ import {
 } from './grammarContent';
 
 export { containsKanji };
-
-/** Media blob stored locally (and synced via Storage later). */
-export type MediaRef = {
-  id: string;
-  mimeType: string;
-};
 
 export type VocabularyCardContent = {
   wordJa: string;
@@ -103,8 +96,6 @@ export type Card =
       updatedAt: number;
       /** See `notDuplicateOf` on the grammar branch. */
       notDuplicateOf?: string[];
-      /** Reserved for future metadata (SRS summary, flags, etc.) */
-      meta?: Record<string, unknown>;
     }
   | {
       id: string;
@@ -119,7 +110,6 @@ export type Card =
        * after a sync still suppresses the pair.
        */
       notDuplicateOf?: string[];
-      meta?: Record<string, unknown>;
     };
 
 /** One FSRS schedule per card × review mode so intervals do not mix. */
