@@ -78,6 +78,14 @@ export type TimingSampleRow = {
   correct: boolean;
 };
 
+export type WritingEntryRow = {
+  /** The local calendar date the writing belongs to, as `YYYY-MM-DD`. */
+  date: string;
+  text: string;
+  secondsWritten: number;
+  updatedAt: number;
+};
+
 export class BenkyouDB extends Dexie {
   cards!: EntityTable<Card, 'id'>;
   scheduling!: EntityTable<SchedulingRow, 'id'>;
@@ -90,10 +98,11 @@ export class BenkyouDB extends Dexie {
   syncedVersions!: EntityTable<SyncedVersion, 'key'>;
   queuedImageUploads!: EntityTable<QueuedImageUpload, 'mediaId'>;
   missingImages!: EntityTable<MissingImage, 'mediaId'>;
+  writingEntries!: EntityTable<WritingEntryRow, 'date'>;
 
   constructor(name = 'benkyou') {
     super(name);
-    this.version(7).stores({
+    this.version(8).stores({
       cards: 'id, kind, updatedAt',
       scheduling: 'id, cardId, modeId, due, updatedAt',
       reviewEvents: 'id, ts, cardId, modeId',
@@ -105,6 +114,7 @@ export class BenkyouDB extends Dexie {
       syncedVersions: 'key',
       queuedImageUploads: 'mediaId, queuedAt',
       missingImages: 'mediaId, checkedAt',
+      writingEntries: 'date',
     });
   }
 }
