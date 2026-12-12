@@ -14,13 +14,28 @@
 
   .writing-sheet-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     margin-bottom: 8px;
 
     .writing-date {
       margin: 0;
     }
+  }
+
+  .writing-sheet-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .writing-continue-button {
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    --stamp-size: 40px;
   }
 
   .writing-today-button {

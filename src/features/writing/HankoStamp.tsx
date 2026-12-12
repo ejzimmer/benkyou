@@ -9,12 +9,22 @@ type HankoStampProps = {
   entry: WritingEntry | undefined;
   isToday: boolean;
   dateNumber?: number;
+  isSelected?: boolean;
 };
 
-export function HankoStamp({ entry, isToday, dateNumber }: HankoStampProps) {
+export function HankoStamp({
+  entry,
+  isToday,
+  dateNumber,
+  isSelected = false,
+}: HankoStampProps) {
   if (entry && isDayWritten(entry)) {
     return (
-      <span className="hanko-stamp" data-shade={findStampShade(entry)}>
+      <span
+        className="hanko-stamp"
+        data-shade={findStampShade(entry)}
+        data-selected={isSelected || undefined}
+      >
         書
       </span>
     );

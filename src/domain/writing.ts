@@ -2,6 +2,7 @@ export type WritingEntry = {
   date: Temporal.PlainDate;
   text: string;
   secondsWritten: number;
+  continuedFrom?: Temporal.PlainDate;
 };
 
 export function isDayWritten(entry: WritingEntry | undefined): boolean {

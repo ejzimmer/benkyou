@@ -7,6 +7,9 @@ function convertRowToWritingEntry(row: WritingEntryRow): WritingEntry {
     date: Temporal.PlainDate.from(row.date),
     text: row.text,
     secondsWritten: row.secondsWritten,
+    ...(row.continuedFrom && {
+      continuedFrom: Temporal.PlainDate.from(row.continuedFrom),
+    }),
   };
 }
 
@@ -29,11 +32,29 @@ export async function loadWritingEntries(
   return rows.map(convertRowToWritingEntry);
 }
 
+/** The days a piece of writing was worked on, oldest first, ending with the
+ *  entry for `date`: each day it was continued from, back to where it began. */
+export async function loadWritingPiece(
+  date: Temporal.PlainDate,
+): Promise<WritingEntry[]> {
+  const piece: WritingEntry[] = [];
+  let entry = await loadWritingEntry(date);
+  while (entry) {
+    piece.unshift(entry);
+    const { continuedFrom } = entry;
+    if (!continuedFrom) break;
+    if (Temporal.PlainDate.compare(continuedFrom, entry.date) >= 0) break;
+    entry = await loadWritingEntry(continuedFrom);
+  }
+  return piece;
+}
+
 export async function saveWritingText(
   date: Temporal.PlainDate,
   text: string,
 ): Promise<void> {
   await updateWritingEntryForSync(date.toString(), (existing) => ({
+    ...existing,
     date: date.toString(),
     text,
     secondsWritten: existing?.secondsWritten ?? 0,
@@ -46,9 +67,27 @@ export async function addWritingSeconds(
   seconds: number,
 ): Promise<void> {
   await updateWritingEntryForSync(date.toString(), (existing) => ({
+    ...existing,
     date: date.toString(),
     text: existing?.text ?? '',
     secondsWritten: (existing?.secondsWritten ?? 0) + seconds,
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
+  }));
+}
+
+/** Replaces the writing on `date` with a copy of the piece written on
+ *  `earlierDate`, keeping the time already written on `date`. */
+export async function continueWritingFrom(
+  date: Temporal.PlainDate,
+  earlierDate: Temporal.PlainDate,
+): Promise<void> {
+  const earlier = await loadWritingEntry(earlierDate);
+  if (!earlier || Temporal.PlainDate.compare(earlierDate, date) >= 0) return;
+  await updateWritingEntryForSync(date.toString(), (existing) => ({
+    date: date.toString(),
+    text: earlier.text,
+    secondsWritten: existing?.secondsWritten ?? 0,
+    continuedFrom: earlierDate.toString(),
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   }));
 }

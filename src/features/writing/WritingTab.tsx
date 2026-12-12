@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { continueWritingFrom } from '../../services/writing';
 import { HabitBar } from './HabitBar';
 import { HistoryPanel } from './HistoryPanel';
 import { useToday } from './useToday';
@@ -21,8 +22,17 @@ export function WritingTab() {
   }
 
   function openDay(date: Temporal.PlainDate) {
-    setPastDateOpened(date.equals(today) ? null : date);
     historyPanel.current?.close();
+    if (pastDateOpened?.equals(date)) {
+      void continueDay(date);
+      return;
+    }
+    setPastDateOpened(date.equals(today) ? null : date);
+  }
+
+  async function continueDay(date: Temporal.PlainDate) {
+    await continueWritingFrom(today, date);
+    setPastDateOpened(null);
   }
 
   return (
@@ -31,6 +41,7 @@ export function WritingTab() {
         date={openedDate}
         isToday={pastDateOpened === null}
         onReturnToToday={() => setPastDateOpened(null)}
+        onContinue={() => void continueDay(openedDate)}
       />
       <HabitBar
         today={today}

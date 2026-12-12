@@ -7,12 +7,14 @@ type WritingSheetProps = {
   date: Temporal.PlainDate;
   isToday: boolean;
   onReturnToToday: () => void;
+  onContinue: () => void;
 };
 
 export function WritingSheet({
   date,
   isToday,
   onReturnToToday,
+  onContinue,
 }: WritingSheetProps) {
   const writingEntry = useWritingEntry(date);
   if (!writingEntry.isLoaded) return <section className="writing-sheet" />;
@@ -29,8 +31,9 @@ export function WritingSheet({
       ) : (
         <PastWritingSheet
           date={date}
-          text={storedText}
+          entry={writingEntry.entry}
           onReturnToToday={onReturnToToday}
+          onContinue={onContinue}
         />
       )}
     </section>
