@@ -43,7 +43,6 @@ function createDevice(): Device {
 function createVocabularyCard(wordJa: string): Card {
   return {
     id: `card-${wordJa}`,
-    deckId: 'deck',
     kind: 'vocabulary',
     content: {
       wordJa,

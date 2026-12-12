@@ -351,7 +351,6 @@ describe('mergeCardContent', () => {
   it("concatenates vocabulary fields, keeping the target's word", () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         wordJa: '猫',
@@ -364,7 +363,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'vocabulary',
       content: {
         wordJa: '猫',
@@ -394,7 +392,6 @@ describe('mergeCardContent', () => {
   it('converts a grammar source into vocabulary before merging', () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         wordJa: '学生',
@@ -406,7 +403,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'grammar',
       content: {
         sentenceWithGap: '私は___です',
@@ -429,7 +425,6 @@ describe('mergeCardContent', () => {
   it('merges overlapping vocabulary example-sentence readings by concatenating', () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         wordJa: '猫',
@@ -442,7 +437,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'vocabulary',
       content: {
         wordJa: '猫',
@@ -465,7 +459,6 @@ describe('mergeCardContent', () => {
   it('merges overlapping grammar readings by concatenating', () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'grammar',
       content: {
         sentenceWithGap: '___です',
@@ -479,7 +472,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'grammar',
       content: {
         sentenceWithGap: '',
@@ -502,7 +494,6 @@ describe('mergeCardContent', () => {
   it("keeps the target's singleSided when merging grammar cards", () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'grammar',
       content: {
         sentenceWithGap: '___です',
@@ -517,7 +508,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'grammar',
       content: {
         sentenceWithGap: '',
@@ -538,7 +528,6 @@ describe('mergeCardContent', () => {
   it("falls back to the source's singleSided when the target is explicitly false (e.g. a normally-created card, which always has singleSided: false rather than unset)", () => {
     const target: Card = {
       id: 'a',
-      deckId: 'deck-1',
       kind: 'grammar',
       content: {
         sentenceWithGap: '___です',
@@ -553,7 +542,6 @@ describe('mergeCardContent', () => {
     };
     const source: Card = {
       id: 'b',
-      deckId: 'deck-2',
       kind: 'grammar',
       content: {
         sentenceWithGap: '',

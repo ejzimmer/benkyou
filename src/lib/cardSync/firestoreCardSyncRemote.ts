@@ -14,7 +14,7 @@ import {
   type DocumentSnapshot,
   type Firestore,
 } from 'firebase/firestore';
-import { stripUndefinedDeep } from '../sync/firestoreData';
+import { stripUndefinedDeep } from './firestoreData';
 import type {
   CardSyncRemote,
   IncomingChange,

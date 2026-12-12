@@ -9,7 +9,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -31,12 +31,12 @@ function renderNewCardPage() {
   return render(
     <MemoryRouter initialEntries={['/decks/deck-1/cards/new']}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
             <Route path="/decks/:deckId/cards/new" element={<CardEditPage />} />
             <Route path="/" element={<div>Home page</div>} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );

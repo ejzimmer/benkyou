@@ -20,7 +20,6 @@ vi.mock('../../lib/firebase', () => ({
 const dueItemFor = (word: string): DueItem => ({
   card: {
     id: 'card-1',
-    deckId: 'deck-1',
     kind: 'vocabulary',
     content: {
       wordJa: word,
@@ -48,11 +47,8 @@ vi.mock('../../services/review', () => ({
 // The version bumps once a mid-session sync resolves a conflict; the review
 // page should re-fetch the due queue rather than keep showing stale data.
 let conflictResolutionVersion = 0;
-vi.mock('../../lib/sync/SyncContext', () => ({
-  useSync: () => ({
-    conflictResolutionVersion,
-    syncEditsNow: () => Promise.resolve(),
-  }),
+vi.mock('../cardSync/CardSyncContext', () => ({
+  useCardSync: () => ({ conflictResolutionVersion }),
 }));
 
 function SearchParamsProbe() {

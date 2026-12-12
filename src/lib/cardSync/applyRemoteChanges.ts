@@ -1,6 +1,6 @@
 import type { Card } from '../../domain/types';
 import type { BenkyouDB, SchedulingRow } from '../db/schema';
-import { compareJsonStably } from '../sync/firestoreData';
+import { compareJsonStably } from './firestoreData';
 import {
   buildQueuedChangeKey,
   type CardSyncHandlers,

@@ -6,7 +6,6 @@ import {
   deserializeFsrs,
   serializeFsrs,
 } from '../../src/lib/srs/schedule';
-import { stripUndefinedDeep } from '../../src/lib/sync/firestoreData';
 import {
   isAgentRating,
   getJapaneseWordForCard,
@@ -16,6 +15,11 @@ import {
 } from '../lib/agentCore';
 import { getAdminFirestore, requireAgentUid } from '../lib/firebaseAdmin';
 import { isAuthorized, createJsonResponse } from '../lib/http';
+import {
+  buildSyncedDocument,
+  readSyncedData,
+  SYNCED_COLLECTION_NAMES,
+} from '../lib/syncedDocuments';
 
 export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -45,32 +49,33 @@ export const handler: Handler = async (event) => {
   try {
     const uid = requireAgentUid();
     const db = getAdminFirestore();
-    const cardsCol = db.collection('users').doc(uid).collection('cards');
-    const schedulingCol = db
-      .collection('users')
-      .doc(uid)
-      .collection('scheduling');
+    const userDoc = db.collection('users').doc(uid);
+    const cardsCol = userDoc.collection(SYNCED_COLLECTION_NAMES.cards);
+    const schedulingCol = userDoc.collection(
+      SYNCED_COLLECTION_NAMES.scheduling,
+    );
 
     let card: Card | undefined;
     if (typeof id === 'string') {
-      const snap = await cardsCol.doc(id).get();
-      if (snap.exists) card = { ...(snap.data() as Card), id: snap.id };
+      card = readSyncedData<Card>(await cardsCol.doc(id).get());
     }
     if (!card && typeof word === 'string') {
       const [vocabMatch, grammarMatch] = await Promise.all([
         cardsCol
-          .where('kind', '==', 'vocabulary')
-          .where('content.wordJa', '==', word)
+          .where('deleted', '==', false)
+          .where('data.kind', '==', 'vocabulary')
+          .where('data.content.wordJa', '==', word)
           .limit(1)
           .get(),
         cardsCol
-          .where('kind', '==', 'grammar')
-          .where('content.construction', '==', word)
+          .where('deleted', '==', false)
+          .where('data.kind', '==', 'grammar')
+          .where('data.content.construction', '==', word)
           .limit(1)
           .get(),
       ]);
       const doc = vocabMatch.docs[0] ?? grammarMatch.docs[0];
-      if (doc) card = { ...(doc.data() as Card), id: doc.id };
+      if (doc) card = readSyncedData<Card>(doc);
     }
     if (!card) {
       return createJsonResponse(404, { error: 'No matching card found' });
@@ -78,13 +83,12 @@ export const handler: Handler = async (event) => {
 
     const modeId = pickTranslationModeForCard(card);
     const schedRef = schedulingCol.doc(`${card.id}:${modeId}`);
-    const schedSnap = await schedRef.get();
-    if (!schedSnap.exists) {
+    const row = readSyncedData<SchedulingRow>(await schedRef.get());
+    if (!row) {
       return createJsonResponse(404, {
         error: "No scheduling row for this card's translation mode",
       });
     }
-    const row = { ...(schedSnap.data() as SchedulingRow), id: schedSnap.id };
 
     const grade = convertRatingToGrade(rating);
     const nextFsrs = applyGrade(
@@ -98,7 +102,7 @@ export const handler: Handler = async (event) => {
       due: nextFsrs.due.getTime(),
       updatedAt: Temporal.Now.instant().epochMilliseconds,
     };
-    await schedRef.set(stripUndefinedDeep(updated));
+    await schedRef.set(buildSyncedDocument(updated));
 
     return createJsonResponse(200, {
       id: card.id,

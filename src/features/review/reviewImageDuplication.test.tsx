@@ -33,7 +33,6 @@ function vocabItem(modeId: ReviewModeId, images: string[]): DueItem {
   return {
     card: {
       id: 'card-1',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       updatedAt: 0,
       content: {
@@ -54,7 +53,6 @@ function grammarItem(modeId: ReviewModeId, images: string[]): DueItem {
   return {
     card: {
       id: 'card-2',
-      deckId: 'deck-1',
       kind: 'grammar',
       updatedAt: 0,
       content: {

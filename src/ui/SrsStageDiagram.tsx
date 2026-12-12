@@ -1,4 +1,7 @@
-import { FSRS_STATE_ORDER, getFsrsStateLabel } from '../lib/sync/syncCompare';
+import {
+  FSRS_STATE_ORDER,
+  getFsrsStateLabel,
+} from '../lib/cardSync/cardDiffRows';
 import './SrsStageDiagram.css';
 
 type Props = {

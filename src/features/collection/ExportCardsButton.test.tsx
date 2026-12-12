@@ -2,15 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { resetDatabase } from '../../test/db';
-import { createDeck } from '../../services/decks';
 import { createVocabularyCard } from '../../services/cards';
 import { ExportCardsButton } from './ExportCardsButton';
 
 describe('ExportCardsButton', () => {
   beforeEach(async () => {
     await resetDatabase();
-    const deck = await createDeck('A');
-    await createVocabularyCard(deck.id, {
+    await createVocabularyCard({
       wordJa: '猫',
       definitionsEn: ['cat'],
       images: [],

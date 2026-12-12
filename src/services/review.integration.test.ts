@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDatabase } from '../test/db';
-import { createDeck } from './decks';
 import { createVocabularyCard } from './cards';
 import {
   commitJudgement,
@@ -20,10 +19,10 @@ import {
   serializeFsrs,
 } from '../lib/srs/schedule';
 import type { Card, ReviewModeId } from '../domain/types';
-import {
-  clearSessionEdits,
-  getSessionEditedCardIds,
-} from '../lib/sync/sessionEdits';
+
+async function listQueuedChangeKeys(): Promise<string[]> {
+  return (await db.queuedChanges.toCollection().primaryKeys()).sort();
+}
 
 const toLocalDateTime = (timestamp: number) =>
   Temporal.Instant.fromEpochMilliseconds(timestamp).toZonedDateTimeISO(
@@ -37,9 +36,8 @@ async function seedDueCard(
   id: string,
   modeId: ReviewModeId,
   due: number,
-  deckId = 'deck',
 ): Promise<void> {
-  const card = vocabularyCard(id, deckId);
+  const card = vocabularyCard(id);
   await db.cards.put(card);
   const row: SchedulingRow = {
     id: `${id}:${modeId}`,
@@ -66,10 +64,9 @@ vi.mock('../lib/sync/firestoreSync', () => ({
   upsertSchedulingRemote: vi.fn(),
 }));
 
-function vocabularyCard(id: string, deckId?: string): Card {
+function vocabularyCard(id: string): Card {
   return {
     id,
-    deckId: deckId ?? 'deck',
     kind: 'vocabulary',
     content: {
       wordJa: id,
@@ -89,7 +86,7 @@ function dueItem(card: Card, modeId: ReviewModeId, due: number): DueItem {
 describe('review (IndexedDB)', () => {
   beforeEach(async () => {
     await resetDatabase();
-    clearSessionEdits();
+    await db.queuedChanges.clear();
   });
 
   describe('building the due queue', () => {
@@ -168,8 +165,7 @@ describe('review (IndexedDB)', () => {
 
   describe('judging an answer', () => {
     it('reschedules the row for the judged mode', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -206,28 +202,26 @@ describe('review (IndexedDB)', () => {
       });
     });
 
-    it('flags the card as a pending sync edit', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+    it('queues the schedule to sync', async () => {
+      const card = await createVocabularyCard({
         wordJa: '魚',
         reading: 'さかな',
         definitionsEn: ['fish'],
         images: [],
         exampleSentences: [],
       });
-      // Creating the card already flags it (via saveCard) — clear that so this
-      // only asserts what grading itself does.
-      clearSessionEdits();
+      await db.queuedChanges.clear();
 
       const snap = await prepareJudgement(card.id, 'vocab_oral_en');
       await commitJudgement(card.id, 'vocab_oral_en', 800, true, snap);
 
-      expect(getSessionEditedCardIds()).toContain(card.id);
+      expect(await listQueuedChangeKeys()).toEqual([
+        `scheduling/${card.id}:vocab_oral_en`,
+      ]);
     });
 
     it("does not record a timing sample when latency wasn't captured", async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '鳥',
         reading: 'とり',
         definitionsEn: ['bird'],
@@ -244,8 +238,7 @@ describe('review (IndexedDB)', () => {
 
   describe('leeches', () => {
     it('reports becameLeech only on the judgement that crosses the threshold', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [],
@@ -284,8 +277,7 @@ describe('review (IndexedDB)', () => {
     });
 
     it('clears a leech flag and resets lapses after three correct answers in a row', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [],
@@ -336,8 +328,7 @@ describe('review (IndexedDB)', () => {
     });
 
     it('can flag a row as a leech again once its reset lapses climb back up', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [],
@@ -382,8 +373,7 @@ describe('review (IndexedDB)', () => {
 
   describe('undoing the last judgement', () => {
     it('restores the previous scheduling row', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '犬',
         reading: 'いぬ',
         definitionsEn: ['dog'],
@@ -408,9 +398,8 @@ describe('review (IndexedDB)', () => {
       expect(await db.reviewEvents.get(eventId)).toBeUndefined();
     });
 
-    it('flags the card as a pending sync edit', async () => {
-      const deck = await createDeck('D');
-      const card = await createVocabularyCard(deck.id, {
+    it('queues the schedule to sync', async () => {
+      const card = await createVocabularyCard({
         wordJa: '馬',
         reading: 'うま',
         definitionsEn: ['horse'],
@@ -420,11 +409,13 @@ describe('review (IndexedDB)', () => {
 
       const snap = await prepareJudgement(card.id, 'vocab_oral_en');
       await commitJudgement(card.id, 'vocab_oral_en', 800, true, snap);
-      clearSessionEdits();
+      await db.queuedChanges.clear();
 
       await undoLastJudgement();
 
-      expect(getSessionEditedCardIds()).toContain(card.id);
+      expect(await listQueuedChangeKeys()).toEqual([
+        `scheduling/${card.id}:vocab_oral_en`,
+      ]);
     });
 
     it('undoes the later of two judgements made in the same millisecond', async () => {
@@ -434,15 +425,14 @@ describe('review (IndexedDB)', () => {
       // picking "last by ts" can't break a same-`ts` tie. `reviewUndo` is meant to be a single-slot record of just
       // the most recent judgement, so undo must always act on the second one
       // here regardless of id ordering.
-      const deck = await createDeck('D');
-      const first = await createVocabularyCard(deck.id, {
+      const first = await createVocabularyCard({
         wordJa: '一',
         reading: 'いち',
         definitionsEn: ['one'],
         images: [],
         exampleSentences: [],
       });
-      const second = await createVocabularyCard(deck.id, {
+      const second = await createVocabularyCard({
         wordJa: '二',
         reading: 'に',
         definitionsEn: ['two'],

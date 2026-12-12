@@ -25,7 +25,6 @@ describe('mergeCards', () => {
 
     const target: Card = {
       id: 'card-target',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -36,7 +35,6 @@ describe('mergeCards', () => {
     };
     const source: Card = {
       id: 'card-source',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -59,7 +57,6 @@ describe('mergeCards', () => {
   it('deduplicates an image id shared by both cards', async () => {
     const target: Card = {
       id: 'card-target',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -70,7 +67,6 @@ describe('mergeCards', () => {
     };
     const source: Card = {
       id: 'card-source',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),

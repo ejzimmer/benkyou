@@ -6,13 +6,12 @@ import {
   markLeech,
   saveCard,
 } from './cards';
-import { createDeck } from './decks';
 import { db } from '../lib/db/schema';
 import { resetDatabase } from '../test/db';
-import {
-  getSessionEditedCardIds,
-  clearSessionEdits,
-} from '../lib/sync/sessionEdits';
+
+async function listQueuedChangeKeys(): Promise<string[]> {
+  return (await db.queuedChanges.toCollection().primaryKeys()).sort();
+}
 
 vi.mock('../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -29,46 +28,45 @@ async function setLapses(cardId: string, modeId: string, lapses: number) {
 describe('markLeech', () => {
   it('flags the scheduling row and marks the card as a pending sync edit', async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
       images: [],
       exampleSentences: [],
     });
-    clearSessionEdits();
+    await db.queuedChanges.clear();
 
     await markLeech(card.id, 'vocab_type_reading');
 
     const row = await loadSchedulingRow(card.id, 'vocab_type_reading');
     expect(row?.isLeech).toBe(true);
-    expect(getSessionEditedCardIds()).toContain(card.id);
+    expect(await listQueuedChangeKeys()).toEqual([
+      `scheduling/${card.id}:vocab_type_reading`,
+    ]);
   });
 
   it('is a no-op for a mode with no scheduling row', async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
       images: [],
       exampleSentences: [],
     });
-    clearSessionEdits();
+    await db.queuedChanges.clear();
 
     await markLeech(card.id, 'grammar_type_construction');
 
-    expect(getSessionEditedCardIds()).toEqual([]);
+    expect(await listQueuedChangeKeys()).toEqual([]);
   });
 });
 
 describe('clearLeech', () => {
   it("clears the flag on one mode's row when modeId is given", async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
@@ -77,20 +75,21 @@ describe('clearLeech', () => {
     });
     await markLeech(card.id, 'vocab_type_reading');
     await setLapses(card.id, 'vocab_type_reading', 5);
-    clearSessionEdits();
+    await db.queuedChanges.clear();
 
     await clearLeech(card.id, 'vocab_type_reading');
 
     const row = await loadSchedulingRow(card.id, 'vocab_type_reading');
     expect(row?.isLeech).toBe(false);
     expect(row?.fsrs.lapses).toBe(0);
-    expect(getSessionEditedCardIds()).toContain(card.id);
+    expect(await listQueuedChangeKeys()).toEqual([
+      `scheduling/${card.id}:vocab_type_reading`,
+    ]);
   });
 
   it('clears every leeched row for the card when modeId is omitted', async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: ['insurance'],
@@ -112,27 +111,25 @@ describe('clearLeech', () => {
 
   it("is a no-op when the row isn't a leech", async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
       images: [],
       exampleSentences: [],
     });
-    clearSessionEdits();
+    await db.queuedChanges.clear();
 
     await clearLeech(card.id, 'vocab_type_reading');
 
-    expect(getSessionEditedCardIds()).toEqual([]);
+    expect(await listQueuedChangeKeys()).toEqual([]);
   });
 });
 
 describe('saveCard', () => {
   it("clears the leech flag on the card's scheduling rows when it's edited", async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
@@ -158,8 +155,7 @@ describe('saveCard', () => {
 
   it("leaves lapses alone on rows that weren't leeches", async () => {
     await resetDatabase();
-    const deck = await createDeck('D');
-    const card = await createVocabularyCard(deck.id, {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],

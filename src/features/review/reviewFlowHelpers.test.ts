@@ -19,7 +19,6 @@ import type { Card } from '../../domain/types';
 
 const vocabCard = (): Extract<Card, { kind: 'vocabulary' }> => ({
   id: '1',
-  deckId: 'd',
   kind: 'vocabulary',
   updatedAt: 1,
   content: {
@@ -67,7 +66,6 @@ describe('reviewFlowHelpers', () => {
     it("joins a phrase word's segment readings in the reading mode", () => {
       const c: Card = {
         id: '1',
-        deckId: 'd',
         kind: 'vocabulary',
         updatedAt: 1,
         content: {
@@ -86,7 +84,6 @@ describe('reviewFlowHelpers', () => {
     it("joins a gap answer's segment readings in the gap reading mode", () => {
       const c: Card = {
         id: '1',
-        deckId: 'd',
         kind: 'grammar',
         updatedAt: 1,
         content: {
@@ -107,7 +104,6 @@ describe('reviewFlowHelpers', () => {
     it("uses the gap answer's own reading in the gap reading mode when it has one", () => {
       const c: Card = {
         id: '1',
-        deckId: 'd',
         kind: 'grammar',
         updatedAt: 1,
         content: {
@@ -443,7 +439,6 @@ describe('reviewFlowHelpers with plain and polite forms', () => {
     construction: string,
   ): Extract<Card, { kind: 'grammar' }> => ({
     id: 'g',
-    deckId: 'd',
     kind: 'grammar',
     updatedAt: 1,
     content: {

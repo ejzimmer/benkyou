@@ -1,61 +1,73 @@
-import { useState } from 'react';
-import { useAuth } from '../lib/auth/AuthContext';
-import { useSync } from '../lib/sync/SyncContext';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
 import { useCardSync } from '../features/cardSync/CardSyncContext';
-import { CardSyncButton } from './CardSyncButton';
-import { useSessionEditedCardIds } from '../lib/sync/sessionEdits';
-import { formatDateTimeJa } from '../lib/formatDate';
+import { useAuth } from '../lib/auth/AuthContext';
+import { db } from '../lib/db/schema';
 import { RefreshIcon } from './RefreshIcon';
-import { SyncProgressIndicator } from './SyncProgressIndicator';
 
-/**
- * Full two-way sync button, rendered inline in every page's header next to
- * the user menu; the only manual sync trigger in the app. Pulls remote changes, resolves conflicts, and pushes local ones.
- * Turns green whenever this session has created/edited cards still pending
- * push, reverting to white once they're synced. While a sync runs, shows
- * which kind of data it's on underneath.
- */
+function useIsOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const updateOnline = () => setOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
+  }, []);
+  return online;
+}
+
+async function countWaitingChanges(): Promise<number> {
+  const [changes, images] = await Promise.all([
+    db.queuedChanges.count(),
+    db.queuedImageUploads.count(),
+  ]);
+  return changes + images;
+}
+
 export function SyncButton() {
   const { user, offlineOnly } = useAuth();
-  const { syncNow, syncing, syncProgress, conflictActive, lastSyncedAt } =
-    useSync();
-  const editedCardIds = useSessionEditedCardIds();
-  const [error, setError] = useState<string | null>(null);
-  const { moveState } = useCardSync();
+  const { moveState, syncCardsNow } = useCardSync();
+  const online = useIsOnline();
+  const waitingCount = useLiveQuery(countWaitingChanges, []) ?? 0;
+  const [syncing, setSyncing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  if (offlineOnly || !user) return null;
-  if (moveState.status === 'moved') return <CardSyncButton />;
-
-  const hasEdits = editedCardIds.length > 0;
-
-  async function onClick() {
-    setError(null);
+  async function syncWhenPressed() {
+    setSyncing(true);
+    setFailed(false);
     try {
-      await syncNow();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '同期に失敗しました。');
+      await syncCardsNow();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSyncing(false);
     }
   }
 
-  const label = conflictActive ? '競合を解決…' : syncing ? '同期中…' : '同期';
+  if (offlineOnly || !user || moveState.status !== 'moved') return null;
+
+  const status = !online
+    ? 'オフライン'
+    : waitingCount > 0
+      ? `未送信 ${waitingCount}件`
+      : '同期済み';
 
   return (
     <span className="sync-inline">
       <button
         type="button"
         className={
-          hasEdits
+          waitingCount > 0
             ? 'btn secondary green sync-btn'
             : 'btn secondary white sync-btn'
         }
-        onClick={() => void onClick()}
-        disabled={syncing || conflictActive}
-        aria-label={label}
-        title={
-          lastSyncedAt
-            ? `最終同期: ${formatDateTimeJa(lastSyncedAt)}`
-            : undefined
-        }
+        onClick={() => void syncWhenPressed()}
+        disabled={syncing || !online}
+        aria-label={syncing ? '同期中…' : '同期'}
+        title={status}
       >
         {syncing ? (
           <span className="import-spinner" aria-hidden="true" />
@@ -63,8 +75,7 @@ export function SyncButton() {
           <RefreshIcon className="sync-icon" />
         )}
       </button>
-      {syncProgress && <SyncProgressIndicator progress={syncProgress} />}
-      {error && <span className="error small">{error}</span>}
+      {failed && <span className="error small">同期に失敗しました。</span>}
     </span>
   );
 }

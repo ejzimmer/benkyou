@@ -72,10 +72,10 @@ function getImageFilesFromClipboard(data: DataTransfer): File[] {
 }
 
 export function CardEditPage() {
-  const { deckId = '', cardId: cardIdParam = '' } = useParams();
+  const { cardId: cardIdParam = '' } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const isNewRoute = useMatch({ path: '/decks/:deckId/cards/new', end: true });
+  const isNewRoute = useMatch({ path: '/cards/new', end: true });
   const cardId = cardIdParam ? decodeURIComponent(cardIdParam) : '';
   const isNew = Boolean(isNewRoute) || cardId === 'new' || !cardId;
   const vocabNew = searchParams.get('vocab') !== '0';
@@ -176,7 +176,7 @@ export function CardEditPage() {
       return;
     }
     setLoading(false);
-    if (!loadedCard || loadedCard.deckId !== deckId) {
+    if (!loadedCard) {
       setErr({ field: null, message: 'カードが見つかりません。' });
       return;
     }
@@ -196,7 +196,7 @@ export function CardEditPage() {
       });
       setFuriganaDraft(formatReadingsMapAsText(loadedCard.content.readings));
     }
-  }, [cardId, deckId, isNew, loadedCard]);
+  }, [cardId, isNew, loadedCard]);
 
   function resetNewCardForm() {
     setVocab(createDefaultVocabulary());
@@ -213,7 +213,7 @@ export function CardEditPage() {
    */
   function pickPreservedCardFields() {
     const stored = loadedCard?.id === cardId ? loadedCard : null;
-    return { notDuplicateOf: stored?.notDuplicateOf, meta: stored?.meta };
+    return { notDuplicateOf: stored?.notDuplicateOf };
   }
 
   function buildCardDraft(): Card {
@@ -221,7 +221,6 @@ export function CardEditPage() {
       ? {
           ...pickPreservedCardFields(),
           id: cardId,
-          deckId,
           kind: 'vocabulary',
           content: finalizeVocabReading(vocab),
           updatedAt: Temporal.Now.instant().epochMilliseconds,
@@ -229,7 +228,6 @@ export function CardEditPage() {
       : {
           ...pickPreservedCardFields(),
           id: cardId,
-          deckId,
           kind: 'grammar',
           content: finalizeGrammarReading(grammar),
           updatedAt: Temporal.Now.instant().epochMilliseconds,
@@ -289,7 +287,7 @@ export function CardEditPage() {
           return;
         }
         if (isNew) {
-          await createVocabularyCard(deckId, finalVocab);
+          await createVocabularyCard(finalVocab);
           resetNewCardForm();
           return;
         } else {
@@ -305,14 +303,13 @@ export function CardEditPage() {
           return;
         }
         if (isNew) {
-          await createGrammarCard(deckId, normalizedGrammar);
+          await createGrammarCard(normalizedGrammar);
           resetNewCardForm();
           return;
         } else {
           await saveCard({
             ...pickPreservedCardFields(),
             id: cardId,
-            deckId,
             kind: 'grammar',
             content: normalizedGrammar,
             updatedAt: Temporal.Now.instant().epochMilliseconds,
@@ -417,7 +414,6 @@ export function CardEditPage() {
           await saveCard({
             ...pickPreservedCardFields(),
             id: cardId,
-            deckId,
             kind: 'vocabulary',
             content: updated,
             updatedAt: Temporal.Now.instant().epochMilliseconds,
@@ -433,7 +429,6 @@ export function CardEditPage() {
           await saveCard({
             ...pickPreservedCardFields(),
             id: cardId,
-            deckId,
             kind: 'grammar',
             content: updated,
             updatedAt: Temporal.Now.instant().epochMilliseconds,

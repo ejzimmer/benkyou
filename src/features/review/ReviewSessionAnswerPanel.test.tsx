@@ -17,7 +17,6 @@ function vocabItem(modeId: ReviewModeId): DueItem {
   return {
     card: {
       id: 'card-1',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       updatedAt: 0,
       content: {
@@ -269,7 +268,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
     return {
       card: {
         id: 'card-furigana-only',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         updatedAt: 0,
         content: {
@@ -335,7 +333,6 @@ describe('ReviewSessionAnswerPanel after typing a word', () => {
       const item: DueItem = {
         card: {
           id: 'card-phrase',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -414,7 +411,6 @@ describe('ReviewSessionAnswerPanel showing furigana over a gap answer', () => {
     const item: DueItem = {
       card: {
         id: 'card-construction-partial',
-        deckId: 'deck-1',
         kind: 'grammar',
         updatedAt: 0,
         content: {
@@ -452,7 +448,6 @@ function twoGapItem(): DueItem {
   return {
     card: {
       id: 'card-3',
-      deckId: 'deck-1',
       kind: 'grammar',
       updatedAt: 0,
       content: {
@@ -475,7 +470,6 @@ describe('ReviewSessionAnswerPanel in the gap reading mode', () => {
     return {
       card: {
         id: 'card-4',
-        deckId: 'deck-1',
         kind: 'grammar',
         updatedAt: 0,
         content: {
@@ -569,7 +563,6 @@ describe('ReviewSessionAnswerPanel choosing which button to focus for a gap answ
     const item: DueItem = {
       card: {
         id: 'card-5',
-        deckId: 'deck-1',
         kind: 'grammar',
         updatedAt: 0,
         content: {

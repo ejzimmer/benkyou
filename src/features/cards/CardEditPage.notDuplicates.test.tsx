@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -15,19 +15,16 @@ vi.mock('../../lib/firebase', () => ({
   isFirebaseConfigured: () => false,
 }));
 
-function renderEditPage(deckId: string, cardId: string) {
+function renderEditPage(cardId: string) {
   render(
-    <MemoryRouter initialEntries={[`/decks/${deckId}/cards/${cardId}`]}>
+    <MemoryRouter initialEntries={[`/cards/${cardId}`]}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
             <Route path="/" element={<div>Home page</div>} />
-            <Route
-              path="/decks/:deckId/cards/:cardId"
-              element={<CardEditPage />}
-            />
+            <Route path="/cards/:cardId" element={<CardEditPage />} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -37,7 +34,6 @@ async function seedPair() {
   await db.cards.bulkPut([
     {
       id: 'card-1',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -48,7 +44,6 @@ async function seedPair() {
     },
     {
       id: 'card-2',
-      deckId: 'deck-1',
       kind: 'vocabulary',
       content: {
         ...createDefaultVocabulary(),
@@ -69,7 +64,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
   describe('for a pair with no verdict yet', () => {
     it('starts with neither side picked, and saves a 違う on both cards', async () => {
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await user.click(
         await screen.findByRole('button', { name: '重複カード見せる' }),
@@ -104,7 +99,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
 
     it('closes without writing anything when saved with nothing picked', async () => {
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await user.click(
         await screen.findByRole('button', { name: '重複カード見せる' }),
@@ -119,7 +114,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
 
     it("closes without writing anything when the picks aren't saved", async () => {
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await user.click(
         await screen.findByRole('button', { name: '重複カード見せる' }),
@@ -138,7 +133,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
       await db.cards.update('card-1', { notDuplicateOf: ['card-2'] });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       // Still reachable after a dismissal, so the verdict stays changeable.
       await user.click(
@@ -157,7 +152,6 @@ describe('CardEditPage marking cards as not duplicates', () => {
       // other, but only card-3 carries the verdict.
       await db.cards.put({
         id: 'card-3',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -169,7 +163,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
       });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('結論')).toBeInTheDocument();
@@ -201,7 +195,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
       await db.cards.update('card-1', { notDuplicateOf: ['card-2'] });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('結論')).toBeInTheDocument();
@@ -222,7 +216,6 @@ describe('CardEditPage marking cards as not duplicates', () => {
     it("keeps the target's verdicts when a duplicate is merged in", async () => {
       await db.cards.put({
         id: 'card-3',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -234,7 +227,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
       await db.cards.update('card-1', { notDuplicateOf: ['card-3'] });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await user.click(
         await screen.findByRole('button', { name: '重複カード見せる' }),
@@ -259,7 +252,6 @@ describe('CardEditPage marking cards as not duplicates', () => {
     it('keeps the verdict when a gap card is saved from the edit form', async () => {
       await db.cards.put({
         id: 'card-4',
-        deckId: 'deck-1',
         kind: 'grammar',
         content: {
           sentenceWithGap: '彼は___に至った',
@@ -274,7 +266,7 @@ describe('CardEditPage marking cards as not duplicates', () => {
       });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-4');
+      renderEditPage('card-4');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('結論')).toBeInTheDocument();

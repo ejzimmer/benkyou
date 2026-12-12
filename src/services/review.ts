@@ -15,7 +15,6 @@ import {
 import { crossedLeechThreshold, LEECH_CLEAR_STREAK } from '../lib/srs/leech';
 import { convertResponseTimeToGrade } from '../lib/srs/time-to-rating';
 import { recordTimingSample } from '../lib/srs/timingSamples';
-import { markCardEdited } from '../lib/sync/sessionEdits';
 import type { Grade } from 'ts-fsrs';
 import { loadSchedulingRow, updateSchedulingRow } from './cards';
 
@@ -214,18 +213,11 @@ export async function commitJudgement(
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   };
   await updateSchedulingRow(updated);
-  // Grading isn't a "card edit", but it changes a scheduling row that needs
-  // to reach other devices — flag it the same way so the sync-edits button
-  // (and the auto-push on the review-complete screen) actually pick it up.
-  markCardEdited(cardId);
-
-  const card = await db.cards.get(cardId);
   const eventId = createId();
   const event: ReviewEventRow = {
     id: eventId,
     ts: Temporal.Now.instant().epochMilliseconds,
     cardId,
-    deckId: card?.deckId ?? '',
     modeId,
     responseMs: promptToRevealMs,
     outcome: selfCorrect ? 'correct' : 'incorrect',
@@ -270,7 +262,6 @@ export async function undoLastJudgement(): Promise<DueItem | null> {
   }
   await db.reviewUndo.delete(last.id);
   await updateSchedulingRow(restored);
-  markCardEdited(restored.cardId);
 
   if (last.linkedEventId) {
     await db.reviewEvents.delete(last.linkedEventId);

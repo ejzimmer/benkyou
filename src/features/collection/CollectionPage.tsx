@@ -79,8 +79,8 @@ export function CollectionPage() {
 
           <div className="reel-machine">
             <div className="reel-topbar">
-              <div className="deck-search">
-                <SearchIcon className="deck-search-icon" />
+              <div className="collection-search">
+                <SearchIcon className="collection-search-icon" />
                 <input
                   type="search"
                   value={q}
@@ -103,7 +103,7 @@ export function CollectionPage() {
                   return (
                     <li key={c.id}>
                       <Link
-                        to={`/decks/${c.deckId}/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
+                        to={`/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
                       >
                         {c.kind === 'vocabulary'
                           ? c.content.wordJa

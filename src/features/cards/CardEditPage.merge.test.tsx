@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { CardEditPage } from './CardEditPage';
 import { resetDatabase } from '../../test/db';
 import { db } from '../../lib/db/schema';
@@ -15,19 +15,16 @@ vi.mock('../../lib/firebase', () => ({
   isFirebaseConfigured: () => false,
 }));
 
-function renderEditPage(deckId: string, cardId: string) {
+function renderEditPage(cardId: string) {
   render(
-    <MemoryRouter initialEntries={[`/decks/${deckId}/cards/${cardId}`]}>
+    <MemoryRouter initialEntries={[`/cards/${cardId}`]}>
       <AuthProvider>
-        <SyncProvider>
+        <CardSyncProvider>
           <Routes>
             <Route path="/" element={<div>Home page</div>} />
-            <Route
-              path="/decks/:deckId/cards/:cardId"
-              element={<CardEditPage />}
-            />
+            <Route path="/cards/:cardId" element={<CardEditPage />} />
           </Routes>
-        </SyncProvider>
+        </CardSyncProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -42,7 +39,6 @@ describe('CardEditPage finding duplicates', () => {
     it('lists it and merges it in when saved as 同じ', async () => {
       await db.cards.put({
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -53,7 +49,6 @@ describe('CardEditPage finding duplicates', () => {
       });
       await db.cards.put({
         id: 'card-2',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -64,7 +59,7 @@ describe('CardEditPage finding duplicates', () => {
       });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('結論')).toBeInTheDocument();
@@ -109,7 +104,6 @@ describe('CardEditPage finding duplicates', () => {
     it('keeps both a whole-word reading and merged per-cluster readings', async () => {
       await db.cards.put({
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -121,7 +115,6 @@ describe('CardEditPage finding duplicates', () => {
       });
       await db.cards.put({
         id: 'card-2',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -133,7 +126,7 @@ describe('CardEditPage finding duplicates', () => {
       });
 
       const user = userEvent.setup();
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('結論に至る')).toBeInTheDocument();
@@ -175,7 +168,6 @@ describe('CardEditPage finding duplicates', () => {
     it('has no duplicates button', async () => {
       await db.cards.put({
         id: 'card-1',
-        deckId: 'deck-1',
         kind: 'vocabulary',
         content: {
           ...createDefaultVocabulary(),
@@ -185,7 +177,7 @@ describe('CardEditPage finding duplicates', () => {
         updatedAt: Temporal.Now.instant().epochMilliseconds,
       });
 
-      renderEditPage('deck-1', 'card-1');
+      renderEditPage('card-1');
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('猫')).toBeInTheDocument();

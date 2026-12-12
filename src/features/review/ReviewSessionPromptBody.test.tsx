@@ -11,7 +11,6 @@ import type { DueItem } from '../../services/review';
 const vocabItem: DueItem = {
   card: {
     id: 'card-1',
-    deckId: 'deck-1',
     kind: 'vocabulary',
     updatedAt: 0,
     content: {
@@ -30,7 +29,6 @@ const vocabItem: DueItem = {
 const grammarItem: DueItem = {
   card: {
     id: 'card-2',
-    deckId: 'deck-1',
     kind: 'grammar',
     updatedAt: 0,
     content: {
@@ -181,7 +179,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-3',
-          deckId: 'deck-1',
           kind: 'grammar',
           updatedAt: 0,
           content: {
@@ -220,7 +217,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-10',
-          deckId: 'deck-1',
           kind: 'grammar',
           updatedAt: 0,
           content: {
@@ -266,7 +262,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-11',
-          deckId: 'deck-1',
           kind: 'grammar',
           updatedAt: 0,
           content: {
@@ -311,7 +306,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-5',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -357,7 +351,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-6',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -407,7 +400,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-7',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -452,7 +444,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-7c',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -497,7 +488,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-7b',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -535,7 +525,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-12',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -572,7 +561,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-13',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -609,7 +597,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-14',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -654,7 +641,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-6b',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -707,7 +693,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'c1',
-          deckId: 'd1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -777,7 +762,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-8',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -821,7 +805,6 @@ describe('ReviewSessionPromptBody', () => {
       const item: DueItem = {
         card: {
           id: 'card-9',
-          deckId: 'deck-1',
           kind: 'vocabulary',
           updatedAt: 0,
           content: {
@@ -873,7 +856,6 @@ describe('ReviewSessionPromptBody', () => {
         ...grammarItem,
         card: {
           id: 'card-3',
-          deckId: 'deck-1',
           kind: 'grammar',
           updatedAt: 0,
           content: {
@@ -924,7 +906,6 @@ describe('ReviewSessionPromptBody', () => {
 const twoGapItem: DueItem = {
   card: {
     id: 'card-4',
-    deckId: 'deck-1',
     kind: 'grammar',
     updatedAt: 0,
     content: {

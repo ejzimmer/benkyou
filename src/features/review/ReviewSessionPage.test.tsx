@@ -3,11 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
-import { SyncProvider } from '../../lib/sync/SyncContext';
+import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { ReviewSessionPage } from './ReviewSessionPage';
 import { CardEditPage } from '../cards/CardEditPage';
 import { resetDatabase } from '../../test/db';
-import { createDeck } from '../../services/decks';
 import {
   createGrammarCard,
   createVocabularyCard,
@@ -53,17 +52,16 @@ describe('ReviewSessionPage', () => {
   describe('when nothing is due', () => {
     it('redirects to the landing page', async () => {
       await resetDatabase();
-      await createDeck('T');
 
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
                 <Route path="/cards" element={<p>Landing page</p>} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -76,8 +74,7 @@ describe('ReviewSessionPage', () => {
     it('shows a due card and moves on once it is graded', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -88,11 +85,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -120,8 +117,7 @@ describe('ReviewSessionPage', () => {
     it('grades a double-clicked answer only once', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -132,11 +128,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -160,8 +156,7 @@ describe('ReviewSessionPage', () => {
     it('splits the header count into remaining and needs-correction', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -172,11 +167,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -212,15 +207,14 @@ describe('ReviewSessionPage', () => {
       it('takes the grading buttons away while the next card loads', async () => {
         await resetDatabase();
         const user = userEvent.setup();
-        const deck = await createDeck('T');
-        await createVocabularyCard(deck.id, {
+        await createVocabularyCard({
           wordJa: '猫',
           reading: 'ねこ',
           definitionsEn: ['cat'],
           images: [],
           exampleSentences: [],
         });
-        await createVocabularyCard(deck.id, {
+        await createVocabularyCard({
           wordJa: '犬',
           reading: 'いぬ',
           definitionsEn: ['dog'],
@@ -231,11 +225,11 @@ describe('ReviewSessionPage', () => {
         render(
           <MemoryRouter initialEntries={['/review']}>
             <AuthProvider>
-              <SyncProvider>
+              <CardSyncProvider>
                 <Routes>
                   <Route path="/review" element={<ReviewSessionPage />} />
                 </Routes>
-              </SyncProvider>
+              </CardSyncProvider>
             </AuthProvider>
           </MemoryRouter>,
         );
@@ -262,12 +256,11 @@ describe('ReviewSessionPage', () => {
     it('keeps the session timer and reviewed count across a page refresh', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
       for (const [wordJa, reading] of [
         ['猫', 'ねこ'],
         ['犬', 'いぬ'],
       ]) {
-        await createVocabularyCard(deck.id, {
+        await createVocabularyCard({
           wordJa,
           reading,
           definitionsEn: [],
@@ -280,11 +273,11 @@ describe('ReviewSessionPage', () => {
         render(
           <MemoryRouter initialEntries={['/review']}>
             <AuthProvider>
-              <SyncProvider>
+              <CardSyncProvider>
                 <Routes>
                   <Route path="/review" element={<ReviewSessionPage />} />
                 </Routes>
-              </SyncProvider>
+              </CardSyncProvider>
             </AuthProvider>
           </MemoryRouter>,
         );
@@ -325,15 +318,14 @@ describe('ReviewSessionPage', () => {
     it('comes back to the same card and mode', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const firstCard = await createVocabularyCard(deck.id, {
+      const firstCard = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
         images: [],
         exampleSentences: [],
       });
-      const secondCard = await createVocabularyCard(deck.id, {
+      const secondCard = await createVocabularyCard({
         wordJa: '犬',
         reading: 'いぬ',
         definitionsEn: ['dog'],
@@ -348,15 +340,12 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -394,13 +383,12 @@ describe('ReviewSessionPage', () => {
     it('keeps the needs-correction count', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
       for (const [word, reading] of [
         ['猫', 'ねこ'],
         ['犬', 'いぬ'],
         ['鳥', 'とり'],
       ] as const) {
-        await createVocabularyCard(deck.id, {
+        await createVocabularyCard({
           wordJa: word,
           reading,
           definitionsEn: [],
@@ -412,15 +400,12 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -466,8 +451,7 @@ describe('ReviewSessionPage', () => {
     it('keeps a typed answer that was not yet revealed', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [''],
@@ -478,15 +462,12 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -507,8 +488,7 @@ describe('ReviewSessionPage', () => {
     it('keeps a revealed answer showing', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [''],
@@ -519,15 +499,12 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
-                <Route
-                  path="/decks/:deckId/cards/:cardId"
-                  element={<CardEditPage />}
-                />
+                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -553,8 +530,7 @@ describe('ReviewSessionPage', () => {
   describe('flipping the card', () => {
     async function renderReadingReview() {
       await resetDatabase();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -568,11 +544,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -629,8 +605,7 @@ describe('ReviewSessionPage', () => {
     it('keeps the question and shows the correct reading', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: [''],
@@ -641,11 +616,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -671,8 +646,7 @@ describe('ReviewSessionPage', () => {
     it('shows the typed reading aligned under the correct one', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('Reading');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '瞬間',
         reading: 'しゅんかん',
         definitionsEn: [''],
@@ -683,11 +657,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -716,8 +690,7 @@ describe('ReviewSessionPage', () => {
     it('reopens the answer with the question still showing', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: [''],
@@ -728,11 +701,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -765,8 +738,7 @@ describe('ReviewSessionPage', () => {
     it('restores the entered answer', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '保険',
         reading: 'ほけん',
         definitionsEn: [''],
@@ -777,11 +749,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -827,11 +799,11 @@ describe('ReviewSessionPage', () => {
         ]}
       >
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
               <Route path="/review" element={<ReviewSessionPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -841,8 +813,7 @@ describe('ReviewSessionPage', () => {
     it('blocks a reading answer that contains kanji', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: [''],
@@ -853,11 +824,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -877,8 +848,7 @@ describe('ReviewSessionPage', () => {
     it('blocks a kana-only answer to a type-the-word question whose answer has kanji', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -893,11 +863,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -917,8 +887,7 @@ describe('ReviewSessionPage', () => {
     it('blocks a word flagged as confusable', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '細い',
         reading: 'ほそい',
         definitionsEn: ['thin'],
@@ -934,11 +903,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -960,8 +929,7 @@ describe('ReviewSessionPage', () => {
     it('blocks a kana-only answer to a gap whose answer has kanji', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createGrammarCard(deck.id, {
+      const card = await createGrammarCard({
         sentenceWithGap: 'その___に至った',
         gapMarker: '___',
         construction: '結論',
@@ -977,11 +945,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -1001,8 +969,7 @@ describe('ReviewSessionPage', () => {
     it('blocks an English answer to a type-the-word question', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -1017,11 +984,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -1043,8 +1010,7 @@ describe('ReviewSessionPage', () => {
     it('clears the warning once the answer is corrected, including after undoing the reveal', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      await createVocabularyCard(deck.id, {
+      await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: [''],
@@ -1055,11 +1021,11 @@ describe('ReviewSessionPage', () => {
       render(
         <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -1097,8 +1063,7 @@ describe('ReviewSessionPage', () => {
     it("grades a kana answer listed in the card's other accepted answers as correct", async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: '猫',
         reading: 'ねこ',
         definitionsEn: ['cat'],
@@ -1117,8 +1082,7 @@ describe('ReviewSessionPage', () => {
     it('grades a correct answer that contains Latin script, e.g. a loanword', async () => {
       await resetDatabase();
       const user = userEvent.setup();
-      const deck = await createDeck('T');
-      const card = await createVocabularyCard(deck.id, {
+      const card = await createVocabularyCard({
         wordJa: 'Tシャツ',
         reading: '',
         definitionsEn: ['T-shirt'],
@@ -1133,11 +1097,11 @@ describe('ReviewSessionPage', () => {
           ]}
         >
           <AuthProvider>
-            <SyncProvider>
+            <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
               </Routes>
-            </SyncProvider>
+            </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
@@ -1156,8 +1120,8 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
   /** A single-mode (vocab_type_reading) card whose scheduling row is
    *  pre-seeded just below the leech threshold, so one more incorrect
    *  answer in the test crosses it. */
-  async function seedCardNearLeechThreshold(deckId: string) {
-    const card = await createVocabularyCard(deckId, {
+  async function seedCardNearLeechThreshold() {
+    const card = await createVocabularyCard({
       wordJa: '保険',
       reading: 'ほけん',
       definitionsEn: [],
@@ -1191,17 +1155,16 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
   it('marks the row a leech and keeps reviewing it when 除外 is picked', async () => {
     await resetDatabase();
     const user = userEvent.setup();
-    const deck = await createDeck('T');
-    await seedCardNearLeechThreshold(deck.id);
+    await seedCardNearLeechThreshold();
 
     render(
       <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
               <Route path="/review" element={<ReviewSessionPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -1216,17 +1179,16 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
   it('deletes the card when 削除 is picked', async () => {
     await resetDatabase();
     const user = userEvent.setup();
-    const deck = await createDeck('T');
-    const card = await seedCardNearLeechThreshold(deck.id);
+    const card = await seedCardNearLeechThreshold();
 
     render(
       <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
               <Route path="/review" element={<ReviewSessionPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -1244,21 +1206,17 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
   it('opens the card editor when 編集 is picked', async () => {
     await resetDatabase();
     const user = userEvent.setup();
-    const deck = await createDeck('T');
-    await seedCardNearLeechThreshold(deck.id);
+    await seedCardNearLeechThreshold();
 
     render(
       <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
               <Route path="/review" element={<ReviewSessionPage />} />
-              <Route
-                path="/decks/:deckId/cards/:cardId"
-                element={<CardEditPage />}
-              />
+              <Route path="/cards/:cardId" element={<CardEditPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -1272,17 +1230,16 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
   it('clears the leech flag when its badge is clicked', async () => {
     await resetDatabase();
     const user = userEvent.setup();
-    const deck = await createDeck('T');
-    const card = await seedCardNearLeechThreshold(deck.id);
+    const card = await seedCardNearLeechThreshold();
 
     render(
       <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
-          <SyncProvider>
+          <CardSyncProvider>
             <Routes>
               <Route path="/review" element={<ReviewSessionPage />} />
             </Routes>
-          </SyncProvider>
+          </CardSyncProvider>
         </AuthProvider>
       </MemoryRouter>,
     );

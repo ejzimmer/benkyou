@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth/AuthContext';
-import { SyncConflictModal } from '../../lib/sync/SyncConflictModal';
+import { CardConflictModal } from './CardConflictModal';
 import { ConfirmModal } from '../../ui/ConfirmModal';
 import { useCardSyncPrompts } from './useCardSyncPrompts';
 import {
@@ -48,7 +48,7 @@ export function CardSyncProvider({ children }: { children: ReactNode }) {
     <CardSyncContext.Provider value={state}>
       {children}
       {prompts.conflict && (
-        <SyncConflictModal
+        <CardConflictModal
           conflict={prompts.conflict}
           onChoose={prompts.chooseConflictVersion}
         />
