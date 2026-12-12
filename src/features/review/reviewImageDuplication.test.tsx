@@ -77,8 +77,6 @@ function renderBoth(item: DueItem) {
         item={item}
         typed=""
         onTypedChange={vi.fn()}
-        readingWarn={false}
-        kanjiWarn={false}
         onTypedSubmit={vi.fn()}
         column="question"
       />

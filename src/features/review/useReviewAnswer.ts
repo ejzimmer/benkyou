@@ -18,7 +18,7 @@ export function useReviewAnswer(
 ) {
   const [phase, setPhase] = useState<ReviewPhase>('prompt');
   const [typed, setTyped] = useState('');
-  const { warningFlags, showWarning, clearWarning, clearWarningOnEdit } =
+  const { warning, showWarning, clearWarning, clearWarningOnEdit } =
     useAnswerWarning();
   const startedAtRef = useRef<number | null>(null);
   /** Prompt shown → "Show answer", for the FSRS latency heuristic. */
@@ -93,7 +93,7 @@ export function useReviewAnswer(
   return {
     phase,
     typed,
-    warningFlags,
+    warning,
     showWarning,
     promptToRevealMs,
     changeTyped,

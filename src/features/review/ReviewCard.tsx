@@ -11,7 +11,7 @@ import {
   showAnswerOnQuestionSide,
 } from './reviewFlowHelpers';
 import { usePhoneReviewLayout } from './usePhoneReviewLayout';
-import type { AnswerWarningFlags } from './useAnswerWarning';
+import type { AnswerWarning } from './findAnswerWarning';
 import type { ReviewPhase } from './useReviewFocus';
 import './ReviewCard.css';
 
@@ -20,7 +20,7 @@ export type ReviewCardProps = {
   phase: ReviewPhase;
   typed: string;
   onTypedChange: (value: string) => void;
-  warningFlags: AnswerWarningFlags;
+  warning: AnswerWarning | null;
   onShowAnswer: () => void;
   showAnswerButtonRef: RefObject<HTMLButtonElement | null>;
   promptFocusToken: number;
@@ -38,7 +38,7 @@ export function ReviewCard({
   phase,
   typed,
   onTypedChange,
-  warningFlags,
+  warning,
   onShowAnswer,
   showAnswerButtonRef,
   promptFocusToken,
@@ -57,7 +57,7 @@ export function ReviewCard({
     item,
     typed,
     onTypedChange,
-    ...warningFlags,
+    warning,
     onTypedSubmit: onShowAnswer,
     promptFocusToken,
     promptRefocusToken,
