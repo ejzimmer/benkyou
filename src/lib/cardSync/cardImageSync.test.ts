@@ -44,6 +44,7 @@ function createDevice(): Device {
       images: imageCloud,
       handlers: {
         chooseCardVersion: async () => 'local',
+        chooseWritingVersion: async () => 'local',
         confirmDeletions: async () => true,
       },
     }),

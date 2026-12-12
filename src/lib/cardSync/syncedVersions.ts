@@ -1,6 +1,11 @@
 import type { BenkyouDB } from '../db/schema';
 import { normalizeForCompare } from './firestoreData';
-import { buildQueuedChangeKey, type SyncedCollection } from './cardSyncTypes';
+import {
+  buildQueuedChangeKey,
+  findSyncedDocumentId,
+  type SyncedCollection,
+  type SyncedDocument,
+} from './cardSyncTypes';
 
 /** FNV-1a over the document's stable JSON: a short stand-in for its
  *  contents. */
@@ -17,11 +22,11 @@ export function fingerprintDocument(document: unknown): string {
 export async function rememberSyncedVersions(
   database: BenkyouDB,
   collection: SyncedCollection,
-  documents: { id: string }[],
+  documents: SyncedDocument[],
 ): Promise<void> {
   await database.syncedVersions.bulkPut(
     documents.map((document) => ({
-      key: buildQueuedChangeKey(collection, document.id),
+      key: buildQueuedChangeKey(collection, findSyncedDocumentId(document)),
       fingerprint: fingerprintDocument(document),
     })),
   );
@@ -30,10 +35,10 @@ export async function rememberSyncedVersions(
 export async function isKnownVersion(
   database: BenkyouDB,
   collection: SyncedCollection,
-  document: { id: string },
+  document: SyncedDocument,
 ): Promise<boolean> {
   const known = await database.syncedVersions.get(
-    buildQueuedChangeKey(collection, document.id),
+    buildQueuedChangeKey(collection, findSyncedDocumentId(document)),
   );
   return known?.fingerprint === fingerprintDocument(document);
 }

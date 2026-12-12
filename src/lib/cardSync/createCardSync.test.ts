@@ -28,6 +28,7 @@ function createDevice(cloud: CardSyncRemote = remote): Device {
   const database = new BenkyouDB(`device-${crypto.randomUUID()}`);
   const handlers: CardSyncHandlers = {
     chooseCardVersion: vi.fn(async () => 'local' as const),
+    chooseWritingVersion: vi.fn(async () => 'local' as const),
     confirmDeletions: vi.fn(async () => true),
   };
   const device = {

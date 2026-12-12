@@ -50,6 +50,13 @@
     --tab-ink-soft: hsl(222 25% 40%);
   }
 
+  &[data-tab='writing'] {
+    --tab-ink: #2b2a33;
+    --tab-ink-soft: #8b8478;
+
+    background: #e7decb;
+  }
+
   &[data-tab='cards'] {
     --tab-ink: #e8e8f0;
     --tab-ink-soft: #8a8aa6;

@@ -1,0 +1,26 @@
+:root:has(.writing-tab) {
+  background: #efe8da;
+}
+
+.writing-tab {
+  --writing-ink: #2b2a33;
+  --writing-ink-soft: #8b8478;
+  --writing-paper: #fbf8f1;
+  --writing-page: #efe8da;
+  --writing-line: #e2d9c6;
+  --writing-seal: #d9482b;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 920px;
+  min-height: calc(100dvh - var(--tab-bar-height, 0px));
+  margin: 0 auto;
+  padding: 20px 20px 32px;
+  color: var(--writing-ink);
+
+  @media (width <= 600px) {
+    gap: 12px;
+    padding: 12px 12px 20px;
+  }
+}

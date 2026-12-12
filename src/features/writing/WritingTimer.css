@@ -1,0 +1,81 @@
+.writing-timer {
+  position: relative;
+
+  .writing-timer-button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--writing-ink);
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &:hover {
+      background: hsl(0 0% 0% / 0.04);
+    }
+  }
+
+  .timer-ring {
+    position: absolute;
+    inset: 0;
+    rotate: -90deg;
+
+    circle {
+      fill: none;
+      stroke-width: 3.5;
+    }
+  }
+
+  .timer-ring-track {
+    stroke: var(--writing-line);
+  }
+
+  .timer-ring-fill {
+    stroke: var(--writing-seal);
+    stroke-linecap: round;
+  }
+
+  .timer-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &[data-status='finished'] .timer-icon {
+    color: var(--writing-seal);
+  }
+
+  .writing-timer-tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--writing-ink);
+    color: white;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      translate: -50% 0;
+      border: 5px solid transparent;
+      border-top-color: var(--writing-ink);
+    }
+
+    &[data-shown='false'] {
+      display: none;
+    }
+  }
+}

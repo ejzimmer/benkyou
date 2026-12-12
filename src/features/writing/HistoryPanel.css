@@ -1,0 +1,68 @@
+.history-panel {
+  inset: 0 0 0 auto;
+  width: min(440px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  background: var(--writing-paper);
+  box-shadow: -10px 0 40px hsl(0 0% 0% / 0.12);
+  color: var(--writing-ink);
+
+  &[open] {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+  }
+
+  &::backdrop {
+    background: hsl(250 10% 18% / 0.2);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: 'Klee One', serif;
+    font-size: 20px;
+    font-weight: 400;
+  }
+
+  header button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: hsl(0 0% 0% / 0.06);
+    }
+
+    &:disabled {
+      background: none;
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+
+  .history-panel-close {
+    margin-left: auto;
+  }
+
+  .history-panel-icon {
+    width: 20px;
+    height: 20px;
+  }
+}

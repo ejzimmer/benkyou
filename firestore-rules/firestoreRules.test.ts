@@ -58,7 +58,7 @@ afterEach(async () => {
 });
 
 describe('firestore rules', () => {
-  describe.each(['cardsV2', 'schedulesV2'])(
+  describe.each(['cardsV2', 'schedulesV2', 'writingV2'])(
     'the %s collection',
     (collection) => {
       describe('for the owner', () => {

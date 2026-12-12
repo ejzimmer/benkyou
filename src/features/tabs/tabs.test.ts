@@ -11,6 +11,10 @@ describe('tabs', () => {
       it('finds the Cards tab', () => {
         expect(findTabAtPath('/cards').id).toBe('cards');
       });
+
+      it('finds the Writing tab', () => {
+        expect(findTabAtPath('/writing').id).toBe('writing');
+      });
     });
 
     describe('on a page inside a tab', () => {

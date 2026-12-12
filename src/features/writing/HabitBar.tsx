@@ -1,0 +1,38 @@
+import { HistoryIcon } from '../../ui/HistoryIcon';
+import { StampStrip } from './StampStrip';
+import { WritingTimer } from './WritingTimer';
+import './HabitBar.css';
+
+type HabitBarProps = {
+  today: Temporal.PlainDate;
+  pastDateOpened: Temporal.PlainDate | null;
+  onOpenDay: (date: Temporal.PlainDate) => void;
+  onOpenHistory: () => void;
+};
+
+export function HabitBar({
+  today,
+  pastDateOpened,
+  onOpenDay,
+  onOpenHistory,
+}: HabitBarProps) {
+  return (
+    <section className="habit-bar">
+      <StampStrip
+        today={today}
+        pastDateOpened={pastDateOpened}
+        onOpenDay={onOpenDay}
+      />
+      <WritingTimer key={today.toString()} date={today} />
+      <button
+        type="button"
+        className="habit-bar-history"
+        aria-label="Past writing"
+        title="Past writing"
+        onClick={onOpenHistory}
+      >
+        <HistoryIcon className="habit-bar-history-icon" />
+      </button>
+    </section>
+  );
+}

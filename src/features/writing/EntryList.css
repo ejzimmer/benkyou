@@ -1,0 +1,49 @@
+.entry-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: grid;
+    grid-template-columns: 40px 1fr 56px;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--writing-ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-current='date'] {
+      background: var(--writing-page);
+    }
+  }
+
+  .entry-list-day {
+    font-family: 'Klee One', serif;
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .entry-list-text {
+    overflow: hidden;
+    font-family: 'Klee One', serif;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .entry-list-minutes {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--writing-seal);
+  }
+}

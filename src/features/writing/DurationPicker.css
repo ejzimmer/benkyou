@@ -1,0 +1,42 @@
+.duration-picker {
+  position: absolute;
+  right: -58px;
+  bottom: calc(100% + 10px);
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--writing-paper);
+  box-shadow: 0 6px 24px hsl(38 30% 32% / 0.2);
+
+  button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1.5px solid var(--writing-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--writing-ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--writing-seal);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--writing-seal);
+      background: var(--writing-seal);
+      color: white;
+    }
+  }
+
+  .duration-picker-icon {
+    width: 20px;
+    height: 20px;
+  }
+}

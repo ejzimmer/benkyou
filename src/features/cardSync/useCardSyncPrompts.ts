@@ -5,8 +5,10 @@ import { buildCardDiffRows } from '../../lib/cardSync/cardDiffRows';
 import type {
   CardConflictChoice,
   CardSyncHandlers,
+  WritingConflictChoice,
 } from '../../lib/cardSync/cardSyncTypes';
 import { db } from '../../lib/db/schema';
+import type { WritingConflict } from './WritingConflictModal';
 import type { CardConflict } from './CardConflictModal';
 
 type PendingDeletions = {
@@ -47,6 +49,11 @@ export function useCardSyncPrompts() {
     ((choice: CardConflictChoice) => void) | null
   >(null);
   const choiceForRemainingRef = useRef<CardConflictChoice | null>(null);
+  const [writingConflict, setWritingConflict] =
+    useState<WritingConflict | null>(null);
+  const resolveWritingConflictRef = useRef<
+    ((choice: WritingConflictChoice) => void) | null
+  >(null);
 
   const handlers = useMemo<CardSyncHandlers>(
     () => ({
@@ -60,6 +67,12 @@ export function useCardSyncPrompts() {
               setConflict(cardConflict);
             }),
         );
+      },
+      chooseWritingVersion(local, remote) {
+        return new Promise((resolve) => {
+          resolveWritingConflictRef.current = resolve;
+          setWritingConflict({ local, remote });
+        });
       },
       confirmDeletions(cards) {
         return new Promise((resolve) =>
@@ -83,6 +96,12 @@ export function useCardSyncPrompts() {
     [],
   );
 
+  const chooseWritingVersion = useCallback((choice: WritingConflictChoice) => {
+    setWritingConflict(null);
+    resolveWritingConflictRef.current?.(choice);
+    resolveWritingConflictRef.current = null;
+  }, []);
+
   const answerDeletions = useCallback(
     (confirmed: boolean) => {
       pendingDeletions?.resolve(confirmed);
@@ -95,6 +114,8 @@ export function useCardSyncPrompts() {
     handlers,
     conflict,
     chooseConflictVersion,
+    writingConflict,
+    chooseWritingVersion,
     pendingDeletionCount: pendingDeletions?.count ?? null,
     answerDeletions,
   };

@@ -37,6 +37,7 @@ function createDevice(
     images,
     handlers: {
       chooseCardVersion: async () => 'local',
+      chooseWritingVersion: async () => 'local',
       confirmDeletions: async () => true,
     },
   });
