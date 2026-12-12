@@ -184,39 +184,59 @@ dialog.progress-update-modal {
 }
 
 .progress-tile input[type='range'] {
+  --thumb-width: 8px;
+  --track-fill: linear-gradient(
+    to right,
+    var(--flower-colour)
+      calc(
+        var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--understood)
+      ),
+    var(--border-colour) 0
+  );
+
   flex: 1;
   min-width: 0;
-  height: 8px;
+  height: 32px;
   margin: 0;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--flower-colour) var(--understood),
-    var(--border-colour) var(--understood)
-  );
+  background: none;
   appearance: none;
   cursor: pointer;
 
+  &::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--track-fill);
+  }
+
+  &::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--track-fill);
+  }
+
   &::-webkit-slider-thumb {
-    width: 22px;
-    height: 22px;
-    border: 3px solid var(--flower-colour);
-    border-radius: 50%;
+    box-sizing: border-box;
+    width: var(--thumb-width);
+    height: 20px;
+    margin-top: -6px;
+    border: 2px solid var(--flower-colour);
+    border-radius: 999px;
     background: white;
     appearance: none;
   }
 
   &::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border: 3px solid var(--flower-colour);
-    border-radius: 50%;
+    box-sizing: border-box;
+    width: var(--thumb-width);
+    height: 20px;
+    border: 2px solid var(--flower-colour);
+    border-radius: 999px;
     background: white;
   }
 
   &:focus-visible {
     outline: 2px solid black;
-    outline-offset: 4px;
+    outline-offset: 2px;
   }
 }
 

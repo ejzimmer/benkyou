@@ -31,7 +31,7 @@ export function UnderstoodTile({
         max={100}
         value={value ?? 0}
         onChange={(event) => setValue(Number(event.target.value))}
-        style={{ '--understood': `${value ?? 0}%` } as CSSProperties}
+        style={{ '--understood': (value ?? 0) / 100 } as CSSProperties}
       />
     </div>
   );
