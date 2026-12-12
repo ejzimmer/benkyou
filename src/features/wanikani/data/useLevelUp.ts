@@ -3,18 +3,16 @@ import { getCelebratedLevel, saveCelebratedLevel } from './celebratedLevel';
 
 export function useLevelUp(level: number | undefined) {
   const [celebratedLevel, setCelebratedLevel] = useState(getCelebratedLevel);
+  if (celebratedLevel === null && level !== undefined) {
+    setCelebratedLevel(level);
+  }
 
   useEffect(() => {
-    if (celebratedLevel === null && level !== undefined) {
-      saveCelebratedLevel(level);
-      setCelebratedLevel(level);
-    }
-  }, [celebratedLevel, level]);
+    if (celebratedLevel !== null) saveCelebratedLevel(celebratedLevel);
+  }, [celebratedLevel]);
 
   function dismissLevelUp() {
-    if (level === undefined) return;
-    saveCelebratedLevel(level);
-    setCelebratedLevel(level);
+    if (level !== undefined) setCelebratedLevel(level);
   }
 
   return {

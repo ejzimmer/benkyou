@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import Dexie, { type Table } from 'dexie';
 
 /**
  * Like dexie-react-hooks' `useLiveQuery`, but recomputes at most once every
- * `waitMs` instead of once per Dexie write. A sync writes one changed row at
- * a time (by design — see runSync.ts), so a plain `useLiveQuery` wrapping a
- * full-table scan (e.g. due counts across every card) reruns that scan once
- * per row during a sync and saturates the main thread, which is what made
- * the app feel unresponsive while a sync was still running.
+ * `waitMs` instead of once per Dexie write, so a full-table scan (e.g. due
+ * counts across every card) doesn't rerun for every batch a sync writes.
  *
  * Only writes to `tables` (the tables `queryFn` reads) trigger a rerun.
  * Dexie's "storagemutated" event fires for every write to every Dexie
@@ -22,8 +19,7 @@ export function useDebouncedQuery<T>(
   waitMs = 300,
 ): T | undefined {
   const [value, setValue] = useState<T>();
-  const queryRef = useRef(queryFn);
-  queryRef.current = queryFn;
+  const runQuery = useEffectEvent(queryFn);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +34,7 @@ export function useDebouncedQuery<T>(
       }
       running = true;
       try {
-        const result = await queryRef.current();
+        const result = await runQuery();
         if (!cancelled) setValue(result);
       } catch (e) {
         console.error(e);

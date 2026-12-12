@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 export type ResumeParams = {
@@ -41,7 +41,9 @@ export function useResumeParams() {
   // strip below changes it). Reading it through a ref keeps the callbacks
   // stable, so stripping doesn't retrigger the load effect.
   const setSearchParamsRef = useRef(setSearchParams);
-  setSearchParamsRef.current = setSearchParams;
+  useEffect(() => {
+    setSearchParamsRef.current = setSearchParams;
+  });
 
   const readResumeParams = useCallback(() => paramsRef.current, []);
 

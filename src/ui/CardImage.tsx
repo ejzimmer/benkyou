@@ -6,24 +6,22 @@ import './CardImage.css';
 
 export function CardImage({ mediaId }: { mediaId: string }) {
   const { user, offlineOnly } = useAuth();
-  const [url, setUrl] = useState<string | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState<{
+    mediaId: string;
+    url: string | null;
+  } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
+  const url = loaded?.mediaId === mediaId ? loaded.url : null;
+  const missing = loaded?.mediaId === mediaId && loaded.url === null;
 
   useEffect(() => {
     let alive = true;
-    setMissing(false);
-    setUrl(null);
     (async () => {
       const u = await getImageUrl(mediaId, offlineOnly ? null : user);
       if (!alive) return;
-      if (!u) {
-        setMissing(true);
-        return;
-      }
       objectUrlRef.current = u;
-      setUrl(u);
+      setLoaded({ mediaId, url: u });
     })();
     return () => {
       alive = false;
@@ -39,9 +37,8 @@ export function CardImage({ mediaId }: { mediaId: string }) {
     try {
       const u = await getImageUrl(mediaId, user);
       if (u) {
-        setMissing(false);
         objectUrlRef.current = u;
-        setUrl(u);
+        setLoaded({ mediaId, url: u });
       }
     } finally {
       setSyncing(false);

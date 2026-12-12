@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Card } from '../../domain/types';
 import type { DueItem } from '../../services/review';
 import { applyDuplicateVerdicts } from '../../services/cards';
@@ -25,37 +25,35 @@ export function useDuplicateReview(
   callbacks: DuplicateReviewCallbacks,
 ) {
   const { matches, dismissed } = useDuplicateCards(current?.card);
-  const [isOpen, setIsOpen] = useState(false);
+  const [openForCardId, setOpenForCardId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const callbacksRef = useRef(callbacks);
-  callbacksRef.current = callbacks;
   const cardId = current?.card.id;
+  const isOpen =
+    cardId !== undefined &&
+    openForCardId === cardId &&
+    (matches.length > 0 || dismissed.length > 0);
+  if (openForCardId !== null && !isOpen) setOpenForCardId(null);
 
-  // Close the modal when moving on to the next card, and when the last
-  // remaining duplicate has just been dismissed: leaving it open on an empty
-  // list would strand the user on a panel with nothing in it.
-  useEffect(() => {
-    setIsOpen(false);
-    setError(null);
-  }, [cardId]);
-
-  useEffect(() => {
-    if (matches.length === 0 && dismissed.length === 0) setIsOpen(false);
-  }, [matches.length, dismissed.length]);
-
+  // After the modal has unmounted, so its focus trap has already handed
+  // focus back to the badge that opened it.
+  const notifyClosed = useEffectEvent(() => callbacks.onClose());
   const wasOpenRef = useRef(false);
   useEffect(() => {
-    const justClosed = wasOpenRef.current && !isOpen;
+    if (wasOpenRef.current && !isOpen) notifyClosed();
     wasOpenRef.current = isOpen;
-    if (isOpen) {
-      // A failure from an earlier visit to this card's list is stale now.
-      setError(null);
-      callbacksRef.current.onOpen();
-    } else if (justClosed) {
-      callbacksRef.current.onClose();
-    }
-  }, [isOpen, current]);
+  }, [isOpen]);
+
+  function open() {
+    if (!cardId) return;
+    setError(null);
+    setOpenForCardId(cardId);
+    callbacks.onOpen();
+  }
+
+  function close() {
+    setOpenForCardId(null);
+  }
 
   async function saveDuplicates(changes: DuplicateChanges) {
     if (!current) return;
@@ -68,12 +66,12 @@ export function useDuplicateReview(
       const target = (await db.cards.get(current.card.id)) ?? current.card;
       const merged = await applyDuplicateVerdicts(target, changes);
       if (changes.merge.length > 0) {
-        callbacksRef.current.onMerge(
+        callbacks.onMerge(
           merged,
           new Set(changes.merge.map((card) => card.id)),
         );
       }
-      setIsOpen(false);
+      close();
     } catch (x) {
       setError(x instanceof Error ? x.message : '保存に失敗しました。');
     } finally {
@@ -85,8 +83,8 @@ export function useDuplicateReview(
     matches,
     dismissed,
     isOpen,
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
+    open,
+    close,
     saving,
     error,
     saveDuplicates,

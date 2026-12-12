@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   useMatch,
@@ -87,7 +87,11 @@ export function CardEditPage() {
     return (await db.cards.get(cardId)) ?? null;
   }, [cardId, isNew]);
 
-  const [loading, setLoading] = useState(!isNew);
+  const loading =
+    !isNew &&
+    (loadedCard === undefined ||
+      (loadedCard !== null && loadedCard.id !== cardId));
+  const notFound = !isNew && loadedCard === null;
   const [kind, setKind] = useState<'vocabulary' | 'grammar'>(
     vocabNew ? 'vocabulary' : 'grammar',
   );
@@ -158,45 +162,31 @@ export function CardEditPage() {
       />
     ) : null;
 
-  // Tracks which cardId the form has already been hydrated from, so that
-  // live-query emissions caused by unrelated writes to this row (e.g. a
-  // background sync pass rewriting the card) don't clobber in-progress edits.
-  const hydratedCardIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (isNew) {
-      setLoading(false);
-      setErr(null);
-      setFuriganaDraft('');
-      hydratedCardIdRef.current = null;
-      return;
-    }
-    if (loadedCard === undefined) {
-      setLoading(true);
-      return;
-    }
-    setLoading(false);
-    if (!loadedCard) {
-      setErr({ field: null, message: 'カードが見つかりません。' });
-      return;
-    }
+  // The form is filled from the stored card once per card: later live-query
+  // results for the same card (e.g. a sync rewriting it) mustn't clobber
+  // in-progress edits.
+  const formCardId = isNew ? null : cardId;
+  const [filledFromCardId, setFilledFromCardId] = useState<string | null>(null);
+  if (filledFromCardId !== formCardId && (isNew || loadedCard?.id === cardId)) {
+    setFilledFromCardId(formCardId);
     setErr(null);
-    if (hydratedCardIdRef.current === cardId) return;
-    hydratedCardIdRef.current = cardId;
-    setKind(loadedCard.kind);
-    if (loadedCard.kind === 'vocabulary') {
+    if (!loadedCard || isNew) {
+      setFuriganaDraft('');
+    } else if (loadedCard.kind === 'vocabulary') {
+      setKind('vocabulary');
       setVocab(loadedCard.content);
       setFuriganaDraft(
         formatReadingsMapAsText(loadedCard.content.readings ?? {}),
       );
     } else {
+      setKind('grammar');
       setGrammar({
         ...loadedCard.content,
         singleSided: isSingleSided(loadedCard.content),
       });
       setFuriganaDraft(formatReadingsMapAsText(loadedCard.content.readings));
     }
-  }, [cardId, isNew, loadedCard]);
+  }
 
   function resetNewCardForm() {
     setVocab(createDefaultVocabulary());
@@ -589,6 +579,7 @@ export function CardEditPage() {
               : `${imageUploadCount}枚の画像を追加中…`}
           </p>
         )}
+        {notFound && <p className="error">カードが見つかりません。</p>}
         {err?.field === null && <p className="error">{err.message}</p>}
         <button
           type="submit"

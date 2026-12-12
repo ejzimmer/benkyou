@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
 import { BUILD_LABEL_LOCAL } from '../../lib/buildInfo';
@@ -28,20 +28,15 @@ type ConfettiPiece = {
   width: number;
 };
 
-function useConfettiPieces(): ConfettiPiece[] {
-  return useMemo(
-    () =>
-      Array.from({ length: CONFETTI_PIECE_COUNT }, (): ConfettiPiece => ({
-        left: Math.random() * 100,
-        color:
-          CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
-        delay: Math.random() * 3,
-        duration: 3 + Math.random() * 2.5,
-        rotate: Math.random() * 360,
-        width: 6 + Math.random() * 6,
-      })),
-    [],
-  );
+function createConfettiPieces(): ConfettiPiece[] {
+  return Array.from({ length: CONFETTI_PIECE_COUNT }, () => ({
+    left: Math.random() * 100,
+    color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+    delay: Math.random() * 3,
+    duration: 3 + Math.random() * 2.5,
+    rotate: Math.random() * 360,
+    width: 6 + Math.random() * 6,
+  }));
 }
 
 type Props = {
@@ -56,7 +51,7 @@ export function ReviewSessionComplete({
   scopeKey,
   onUndoLastJudgement,
 }: Props) {
-  const pieces = useConfettiPieces();
+  const [pieces] = useState(createConfettiPieces);
   // Frozen at the moment this screen first appears, so a later undo (which
   // resumes the timer and can change the stored values) doesn't retroactively
   // alter what's already been shown for this appearance of the screen.

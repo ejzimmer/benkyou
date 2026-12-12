@@ -52,12 +52,13 @@ export function Switch<T extends string>({
   // the same width either — measure the selected one directly rather than
   // assuming a 50/50 split, or the thumb drifts off the real divide between
   // the two labels.
+  const [firstLabel, secondLabel] = [options[0].label, options[1].label];
   useLayoutEffect(() => {
     if (selectedIndex === null) return;
     const option = optionRefs.current[selectedIndex];
     if (!option) return;
     setThumbRect({ left: option.offsetLeft, width: option.offsetWidth });
-  }, [selectedIndex, options[0].label, options[1].label]);
+  }, [selectedIndex, firstLabel, secondLabel]);
 
   return (
     <fieldset className="plain switch-group">

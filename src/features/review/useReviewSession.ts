@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import {
   commitJudgement,
   prepareJudgement,
@@ -42,7 +48,7 @@ export type LeechJudgement = { item: DueItem; wasWrong: boolean; key: string };
  */
 export function useReviewSession(scopeKey: string) {
   const queue = useReviewQueue(scopeKey);
-  const { sessionQueue, setSessionQueue, updateWrongKeys } = queue;
+  const { sessionQueue, setSessionQueue, updateWrongKeys, loadQueue } = queue;
   const current = sessionQueue[0];
   const [loading, setLoading] = useState(true);
   const [pendingIncorrectDelay, setPendingIncorrectDelay] = useState(false);
@@ -61,51 +67,67 @@ export function useReviewSession(scopeKey: string) {
    *  would grade the card again and drop the next card unseen. */
   const busyRef = useRef(false);
   const { conflictResolutionVersion } = useCardSync();
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
   const conflictReloadPendingRef = useRef(false);
+  const reloadingRef = useRef(false);
 
   useEffect(() => {
     busyRef.current = false;
   }, [current, phase, leechJudgement]);
 
   function claimBusy(): boolean {
-    if (busyRef.current) return false;
+    if (busyRef.current || reloadingRef.current) return false;
     busyRef.current = true;
     return true;
   }
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
-    setPendingIncorrectDelay(false);
-    setLeechJudgement(null);
-    const resumed = await queue.loadQueue();
-    const snap =
+  const fetchSession = useCallback(async () => {
+    const resumed = await loadQueue();
+    const snapshot =
       resumed?.phase === 'answer'
         ? await prepareJudgement(resumed.item.card.id, resumed.item.modeId)
         : null;
-    if (resumed && snap) {
-      showRestoredAnswer(resumed.typed, snap);
-      const { card, modeId } = resumed.item;
-      if (warnsNonHiraganaReading(card, modeId, resumed.typed)) {
-        showWarning({ kind: 'reading' });
+    return { resumed, snapshot };
+  }, [loadQueue]);
+
+  const showLoadedSession = useCallback(
+    ({ resumed, snapshot }: Awaited<ReturnType<typeof fetchSession>>) => {
+      if (advanceTimerRef.current) {
+        clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = null;
       }
-    } else {
-      showPrompt(resumed?.typed ?? '');
-    }
-    setLoading(false);
-  }, [queue.loadQueue, showPrompt, showRestoredAnswer, showWarning]);
+      setPendingIncorrectDelay(false);
+      setLeechJudgement(null);
+      if (resumed && snapshot) {
+        showRestoredAnswer(resumed.typed, snapshot);
+        const { card, modeId } = resumed.item;
+        if (warnsNonHiraganaReading(card, modeId, resumed.typed)) {
+          showWarning({ kind: 'reading' });
+        }
+      } else {
+        showPrompt(resumed?.typed ?? '');
+      }
+      setLoading(false);
+    },
+    [showPrompt, showRestoredAnswer, showWarning],
+  );
+
+  const load = useCallback(() => {
+    reloadingRef.current = true;
+    return fetchSession()
+      .then(showLoadedSession)
+      .finally(() => {
+        reloadingRef.current = false;
+      });
+  }, [fetchSession, showLoadedSession]);
+
+  // A sync that resolves a conflict can overwrite the card or scheduling row
+  // this session holds, so reload. Not while the user is looking at the
+  // revealed answer deciding correct/incorrect, though: that waits until
+  // they're back on a prompt.
+  const isAnswerShown = useEffectEvent(() => phase === 'answer');
 
   useEffect(() => {
-    // A sync that resolves a conflict can overwrite the card or scheduling
-    // row this session holds, so reload. Not while the user is looking at
-    // the revealed answer deciding correct/incorrect, though: that waits
-    // until they're back on a prompt.
-    if (phaseRef.current === 'answer') {
+    if (isAnswerShown()) {
       conflictReloadPendingRef.current = true;
       return;
     }

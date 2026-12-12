@@ -20,16 +20,17 @@ export function useReviewFocus(
    *  return to the same card and mode (Undo answer, Undo last judgement),
    *  which wouldn't otherwise change the typing input's focusKey. */
   const [promptFocusToken, setPromptFocusToken] = useState(0);
+  const [previousPhase, setPreviousPhase] = useState(phase);
+  if (phase !== previousPhase) {
+    setPreviousPhase(phase);
+    if (phase === 'prompt') setPromptFocusToken((n) => n + 1);
+  }
   /** Focus-only counterpart to `promptFocusToken` (see the prop's doc on
    *  `ReviewSessionPromptBody`). Separate from the answer panel's token
    *  because both layers stay mounted: bumping the prompt's while the answer
    *  is showing would pull focus back onto the (inert) typing input. */
   const [promptRefocusToken, setPromptRefocusToken] = useState(0);
   const [answerRefocusToken, setAnswerRefocusToken] = useState(0);
-
-  useEffect(() => {
-    if (phase === 'prompt') setPromptFocusToken((n) => n + 1);
-  }, [phase]);
 
   useEffect(() => {
     if (

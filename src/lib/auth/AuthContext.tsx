@@ -33,16 +33,13 @@ const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => getFirebaseApp() !== null);
 
   const offlineOnly = !isFirebaseConfigured();
 
   useEffect(() => {
     const app = getFirebaseApp();
-    if (!app) {
-      setLoading(false);
-      return;
-    }
+    if (!app) return;
     const auth = getAuth(app);
     return onAuthStateChanged(auth, (u) => {
       setUser(u);

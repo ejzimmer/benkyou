@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 // Standard "fade" scroll-shadow recipe: an inset shadow hugging the edge
 // that has more content beyond it, shrunk down (negative spread) so it only
@@ -45,27 +45,13 @@ function buildBoxShadow(el: HTMLElement): string {
  * scrolled part way through, and so on. Re-checks on scroll, on the
  * element's own resize, and on DOM/image-load changes to its content, so it
  * needs no dependency list from the caller.
- *
- * Returns a callback ref rather than a plain `useRef` object: some callers
- * (e.g. the review page) mount the ref'd element only after an initial
- * loading/empty-state render, on a component instance that itself never
- * remounts. A `useRef`-backed effect only runs once, against whatever
- * `ref.current` was at that first commit (often still `null`), and never
- * revisits it — so the element that eventually appears would never get its
- * listeners attached. Backing the ref with state instead means the attach
- * effect depends on the actual DOM node, and re-runs whenever it changes.
  */
 export function useScrollShadow<T extends HTMLElement>() {
-  const [el, setEl] = useState<T | null>(null);
-
-  const update = useCallback(() => {
+  return useCallback((el: T | null) => {
     if (!el) return;
-    el.style.boxShadow = buildBoxShadow(el);
-  }, [el]);
-
-  useEffect(() => {
-    if (!el) return;
-
+    const update = () => {
+      el.style.boxShadow = buildBoxShadow(el);
+    };
     update();
 
     el.addEventListener('scroll', update, { passive: true });
@@ -107,7 +93,5 @@ export function useScrollShadow<T extends HTMLElement>() {
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
     };
-  }, [el, update]);
-
-  return setEl;
+  }, []);
 }

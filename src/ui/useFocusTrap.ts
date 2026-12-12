@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -17,13 +17,10 @@ function findFocusableElements(container: HTMLElement): HTMLElement[] {
  * once the panel unmounts.
  */
 export function useFocusTrap<T extends HTMLElement>() {
-  const [el, setEl] = useState<T | null>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
+  return useCallback((el: T | null) => {
     if (!el) return;
 
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
 
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     const first = findFocusableElements(el)[0];
@@ -59,9 +56,7 @@ export function useFocusTrap<T extends HTMLElement>() {
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      previouslyFocused.current?.focus();
+      previouslyFocused?.focus();
     };
-  }, [el]);
-
-  return setEl;
+  }, []);
 }

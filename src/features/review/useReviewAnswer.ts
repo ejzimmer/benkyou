@@ -26,7 +26,7 @@ export function useReviewAnswer(
   const [typed, setTyped] = useState('');
   const { warningFlags, showWarning, clearWarning, clearWarningOnEdit } =
     useAnswerWarning();
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const startedAtRef = useRef<number | null>(null);
   const [snapshot, setSnapshot] = useState<JudgementSnapshot | null>(null);
   /** Prompt shown → "Show answer", for the FSRS latency heuristic. */
   const [promptToRevealMs, setPromptToRevealMs] = useState<number | null>(null);
@@ -34,7 +34,7 @@ export function useReviewAnswer(
 
   useEffect(() => {
     if (current && phase === 'prompt' && !isPaused) {
-      setStartedAt(performance.now());
+      startedAtRef.current = performance.now();
     }
   }, [current, phase, isPaused]);
 
@@ -55,7 +55,7 @@ export function useReviewAnswer(
     (restoredTyped = '') => {
       setTyped(restoredTyped);
       clearWarning();
-      setStartedAt(null);
+      startedAtRef.current = null;
       setSnapshot(null);
       setPromptToRevealMs(null);
       setPhase('prompt');
@@ -69,7 +69,7 @@ export function useReviewAnswer(
     (restoredTyped: string, restoredSnapshot: JudgementSnapshot) => {
       setTyped(restoredTyped);
       clearWarning();
-      setStartedAt(null);
+      startedAtRef.current = null;
       setSnapshot(restoredSnapshot);
       setPromptToRevealMs(null);
       setPhase('answer');
@@ -87,6 +87,7 @@ export function useReviewAnswer(
     const warning = findAnswerWarning(current.card, current.modeId, finalTyped);
     showWarning(warning);
     if (warning) return;
+    const startedAt = startedAtRef.current;
     const elapsed =
       startedAt != null ? Math.round(performance.now() - startedAt) : null;
     revealingRef.current = true;
@@ -121,6 +122,8 @@ export function useReviewAnswer(
     tryShowAnswer,
     undoAnswer,
     /** Drops the prompt→reveal timing, for a detour that isn't thinking time. */
-    stopClock: () => setStartedAt(null),
+    stopClock: () => {
+      startedAtRef.current = null;
+    },
   };
 }

@@ -6,7 +6,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
-  useRef,
+  useState,
 } from 'react';
 import { createHoverHandlers } from './createHoverHandlers';
 import { useTouchLongPress } from './useTouchLongPress';
@@ -43,21 +43,19 @@ export function Tooltip({
 }: TooltipProps) {
   const id = useId();
   const anchorName = `--tooltip${id.replace(/[^\w-]/g, '-')}`;
-  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [tooltip, setTooltip] = useState<HTMLDivElement | null>(null);
 
   const anchorTooltipToTrigger = (trigger: HTMLElement | null) => {
     trigger?.style.setProperty('anchor-name', anchorName);
   };
 
   const showTooltip = () => {
-    const tooltip = tooltipRef.current;
     if (tooltip && !tooltip.matches(':popover-open')) {
       tooltip.showPopover();
     }
   };
 
   const hideTooltip = () => {
-    const tooltip = tooltipRef.current;
     if (tooltip?.matches(':popover-open')) {
       tooltip.hidePopover();
     }
@@ -71,7 +69,7 @@ export function Tooltip({
     if (isOpen !== undefined) {
       setTooltipOpen(isOpen);
     }
-  }, [isOpen]);
+  }, [isOpen, tooltip]);
 
   const longPressHandlers = useTouchLongPress({
     onShow: showTooltip,
@@ -95,7 +93,7 @@ export function Tooltip({
         onBlur: hideTooltip,
       })}
       <div
-        ref={tooltipRef}
+        ref={setTooltip}
         id={id}
         role="tooltip"
         className={`tooltip tooltip-${position}`}

@@ -29,7 +29,6 @@ export function ModalDialog({
     <dialog
       ref={dialogRef}
       className={className ? `modal ${className}` : 'modal'}
-      // @ts-ignore closedby does exist really
       closedby="any"
       onClose={() => {
         modalState.current = 'closed';

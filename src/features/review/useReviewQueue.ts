@@ -30,7 +30,7 @@ export function useReviewQueue(scopeKey: string) {
    * emptied because the user finished" (show ReviewSessionComplete) apart
    * from "nothing was due to begin with"; both look like an empty queue.
    */
-  const hadDueItemsRef = useRef(false);
+  const [hadDueItems, setHadDueItems] = useState(false);
   /** Stops a later load in the same mount (e.g. a sync-conflict reload)
    *  from restarting the session timer. */
   const timerStartedRef = useRef(false);
@@ -45,7 +45,7 @@ export function useReviewQueue(scopeKey: string) {
       resume.modeId,
     );
     if (queue.length > 0) {
-      hadDueItemsRef.current = true;
+      setHadDueItems(true);
       if (!timerStartedRef.current) {
         timerStartedRef.current = true;
         // Picks an in-progress session's timer back up across a refresh (or
@@ -101,7 +101,7 @@ export function useReviewQueue(scopeKey: string) {
     wrongKeys,
     updateWrongKeys,
     wrongCount,
-    hadDueItems: hadDueItemsRef.current,
+    hadDueItems,
     loadQueue,
   };
 }
