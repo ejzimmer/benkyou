@@ -53,12 +53,12 @@ The app is three tabs under one top bar: **Media** at `/` (journal's language me
 
 Dexie DB `benkyou` has tables: `cards`, `scheduling` (one row per card × `ReviewModeId`, so each mode has its own independent FSRS schedule), `reviewEvents` (judgement audit log, used for grading heuristics and undo), `reviewUndo` (single-slot "undo last judgement" snapshot), `media` (image blobs), `timingSamples`, and the card sync tables (`queuedChanges`, `cardSyncCursors`, `syncedVersions`, `queuedImageUploads`, `missingImages`). FSRS card state is stored serialized (dates as epoch ms) since Dexie doesn't index `Date` well across sync JSON. There are no decks: every card belongs to the one collection.
 
-Adding a new review mode touches: `REVIEW_MODES`/`getReviewModesForCard` (`domain/types.ts`), latency-to-grade thresholds (`lib/srs/time-to-rating.ts`), UI labels (`REVIEW_MODE_LABELS` in `reviewFlowHelpers.ts`), and the per-mode expected-answer/typing logic in `reviewFlowHelpers.ts`.
+Adding a new review mode touches: `REVIEW_MODES`/`getReviewModesForCard` (`domain/types.ts`), latency-to-grade thresholds (`lib/srs/time-to-rating.ts`), UI labels (`REVIEW_MODE_LABELS`), how it's answered (`REVIEW_MODE_ANSWERS`) and the expected-answer logic in `reviewFlowHelpers.ts`, and its question, answer input and revealed answer in `features/review/reviewModeViews.tsx`.
 
 ### Services (`src/services/`)
 
 - `cards.ts` — CRUD + validation, creates the initial `scheduling` rows for whichever modes `getReviewModesForCard` returns. Every card and schedule write goes through `lib/cardSync/localWrites.ts`, which queues it for sync in the same transaction.
-- `review.ts` — the due-queue and grading engine. `getDueQueue(now)` loads due `scheduling` rows, bulk-fetches only the referenced cards, filters to modes still valid for the card, and shuffles while keeping two due items for the same card non-adjacent. Judging: `prepareJudgement` snapshots the row for undo → `commitJudgement` converts response latency to an FSRS grade (`lib/srs/time-to-rating.ts`; a wrong answer is always "Again") → `applyGrade` (`lib/srs/schedule.ts`, via `ts-fsrs`) computes the next due date.
+- `review.ts` — the due-queue and grading engine. `getDueQueue(now)` loads due `scheduling` rows, bulk-fetches only the referenced cards, filters to modes still valid for the card, and shuffles while keeping two due items for the same card non-adjacent. Judging: `commitJudgement` saves the row for undo, converts response latency to an FSRS grade (`lib/srs/time-to-rating.ts`; a wrong answer is always "Again") → `applyGrade` (`lib/srs/schedule.ts`, via `ts-fsrs`) computes the next due date.
 
 ### Sync (`src/lib/cardSync/`, `src/features/cardSync/`)
 
@@ -72,7 +72,7 @@ A new device starts with an empty database and downloads everything on its first
 
 ### Review session UI (`src/features/review/`)
 
-`ReviewSessionPage.tsx` orchestrates a session: builds the queue, runs a `"prompt" | "answer"` phase state machine, times prompt→reveal latency for grading, and supports resuming mid-session via `resumeCardId`/`resumeModeId`/`resumePhase` URL params (e.g. returning from editing a card). `ReviewSessionPromptBody.tsx` renders the mode-specific question/typing input; `ReviewSessionAnswerPanel.tsx` renders the revealed answer and Correct/Incorrect controls. `reviewFlowHelpers.ts` is the shared pure-logic layer: `getExpectedAnswer()` (correct answer per mode/card), `answersMatch()` (comma vs 、 tolerant comparison for multi-gap answers), and per-mode display predicates.
+`ReviewSessionPage.tsx` orchestrates a session: builds the queue, runs a `"prompt" | "answer"` phase state machine, times prompt→reveal latency for grading, and supports resuming mid-session via `resumeCardId`/`resumeModeId`/`resumePhase` URL params (e.g. returning from editing a card). `reviewModeViews.tsx` lists each mode's question, answer input and revealed answer; `ReviewQuestion.tsx` and `ReviewAnswerInput.tsx` render the first two, and `ReviewSessionAnswerPanel.tsx` the revealed answer with the Correct/Incorrect controls. `reviewFlowHelpers.ts` is the shared pure-logic layer: `getExpectedAnswer()` (correct answer per mode/card), `answersMatch()` (comma vs 、 tolerant comparison for multi-gap answers), and per-mode display predicates.
 
 ### Japanese-text domain logic
 

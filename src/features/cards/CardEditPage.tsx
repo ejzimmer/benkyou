@@ -87,7 +87,10 @@ export function CardEditPage() {
     return (await db.cards.get(cardId)) ?? null;
   }, [cardId, isNew]);
 
-  const loading = !isNew && loadedCard === undefined;
+  const loading =
+    !isNew &&
+    (loadedCard === undefined ||
+      (loadedCard !== null && loadedCard.id !== cardId));
   const notFound = !isNew && loadedCard === null;
   const [kind, setKind] = useState<'vocabulary' | 'grammar'>(
     vocabNew ? 'vocabulary' : 'grammar',

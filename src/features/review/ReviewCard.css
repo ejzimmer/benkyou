@@ -160,7 +160,7 @@
 }
 
 /* Centers the question text in the space above the footer below (real
-   "Show answer" button, or an invisible spacer — see `showAnswerOnQuestionSide`),
+   "Show answer" button, or an invisible spacer — see `answersOnQuestionSide` in reviewModeViews.tsx),
    so it lands at the same vertical position as the answer card's text — which
    is centered above its own footer. */
 .review-question-content {
@@ -184,7 +184,7 @@
 /* Same size and position as the real `.review-footer` in the same spot on
    the other card, just invisible — reserves matching space so both cards'
    content centers at the same height regardless of which one has the real
-   "Show answer" button (see `showAnswerOnQuestionSide`). */
+   "Show answer" button (see `answersOnQuestionSide` in reviewModeViews.tsx). */
 .review-footer-spacer {
   visibility: hidden;
 }

@@ -247,7 +247,7 @@ export async function undoLastJudgement(): Promise<DueItem | null> {
   await db.reviewUndo.delete(last.id);
   await updateSchedulingRow(restored);
 
-  if (last.linkedEventId) await db.reviewEvents.delete(last.linkedEventId);
+  await db.reviewEvents.delete(last.linkedEventId);
 
   const card = await db.cards.get(restored.cardId);
   if (!card) return null;
