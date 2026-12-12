@@ -5,7 +5,7 @@ import { ChangeChoices } from './conflicts/ChangeChoices';
 import { FieldConflictChoice } from './conflicts/FieldConflictChoice';
 import { groupConflicts } from './conflicts/groupConflicts';
 import { OrderConflictChoice } from './conflicts/OrderConflictChoice';
-import './AppUpdateBanner.css';
+import './FloatingBanner.css';
 import './ConflictBanner.css';
 
 type ConflictBannerProps = {
@@ -22,7 +22,7 @@ export function ConflictBanner({ conflictStatus }: ConflictBannerProps) {
   if (groups.length === 0) return null;
 
   return (
-    <div className="app-update-banner conflict-banner" role="alert">
+    <div className="floating-banner conflict-banner" role="alert">
       <span>
         {groups.length === 1
           ? '1 conflict while uploading'
