@@ -1,5 +1,6 @@
 import { isDayWritten, type WritingEntry } from '../../domain/writing';
 import { describeWritingDay } from './describeWritingDay';
+import { formatWritingDate } from './formatWritingDate';
 import type { StreakLinks } from './findStreakLinks';
 import { HankoStamp } from './HankoStamp';
 import './StampCell.css';
@@ -30,8 +31,12 @@ export function StampCell({
       entry={entry}
       isToday={isToday}
       dateNumber={showsDateNumber ? date.day : undefined}
+      isSelected={isOpened}
     />
   );
+  const buttonLabel = isOpened
+    ? `Continue writing from ${formatWritingDate(date)}`
+    : describeWritingDay(date, entry);
 
   return (
     <li
@@ -43,10 +48,13 @@ export function StampCell({
       {canOpen ? (
         <button
           type="button"
-          aria-label={describeWritingDay(date, entry)}
+          aria-label={buttonLabel}
           aria-current={isOpened ? 'date' : undefined}
-          title={describeWritingDay(date, entry)}
-          onClick={() => onOpenDay(date)}
+          title={buttonLabel}
+          onClick={(event) => {
+            const isDoubleClick = event.detail > 1;
+            if (!isDoubleClick) onOpenDay(date);
+          }}
         >
           {stamp}
         </button>

@@ -91,6 +91,30 @@ describe('writing sync', () => {
       });
     });
 
+    describe('continuing an earlier day’s piece', () => {
+      it('reaches the other device with the day it came from', async () => {
+        const phone = createDevice();
+        const laptop = createDevice();
+        await updateWritingEntryForSync(
+          SATURDAY,
+          (): WritingEntryRow => ({
+            date: SATURDAY,
+            text: 'パン屋ができた。',
+            secondsWritten: 0,
+            continuedFrom: '2026-12-10',
+            updatedAt: 1,
+          }),
+          phone.database,
+        );
+
+        await syncAll(phone, laptop);
+
+        expect(await loadSaturday(laptop)).toMatchObject({
+          continuedFrom: '2026-12-10',
+        });
+      });
+    });
+
     describe('then written more on the other device', () => {
       it('brings the newer writing back without asking', async () => {
         const phone = createDevice();

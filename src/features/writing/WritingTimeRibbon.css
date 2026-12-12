@@ -1,0 +1,55 @@
+.writing-time-ribbon {
+  position: relative;
+  width: min(100%, 360px);
+  margin: 2px 0 8px;
+
+  ol {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    touch-action: manipulation;
+  }
+
+  li {
+    flex-basis: 0;
+    min-width: 10px;
+    border-radius: 5px;
+
+    &[data-shade='1'] {
+      background: #f1b4a3;
+    }
+
+    &[data-shade='2'] {
+      background: #e8806a;
+    }
+
+    &[data-shade='3'] {
+      background: #d9482b;
+    }
+
+    &[data-shade='4'] {
+      background: #a92f17;
+    }
+  }
+
+  .writing-time-ribbon-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--writing-ink);
+    color: white;
+    font-size: 14px;
+    white-space: nowrap;
+    pointer-events: none;
+
+    &[data-shown='false'] {
+      display: none;
+    }
+  }
+}

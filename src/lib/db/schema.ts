@@ -83,6 +83,9 @@ export type WritingEntryRow = {
   date: string;
   text: string;
   secondsWritten: number;
+  /** The earlier day whose writing this day's piece was copied from, as
+   *  `YYYY-MM-DD`. */
+  continuedFrom?: string;
   updatedAt: number;
 };
 

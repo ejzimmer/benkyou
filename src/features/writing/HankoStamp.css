@@ -29,6 +29,12 @@
     background: #a92f17;
   }
 
+  &[data-selected] {
+    background: var(--writing-paper);
+    box-shadow: inset 0 0 0 2.5px currentColor;
+    color: #d9482b;
+  }
+
   &[data-today] {
     background: var(--writing-page);
     box-shadow: inset 0 0 0 2px #e2d0c4;
