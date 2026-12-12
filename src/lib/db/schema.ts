@@ -51,8 +51,8 @@ export type ReviewUndoRow = {
   ts: number;
   /** Snapshot of scheduling row before judgement (JSON) */
   schedulingSnapshot: string;
-  /** Present on rows created after schema fix — undo deletes this event exactly */
-  linkedEventId?: string;
+  /** The review event this judgement wrote, which undo deletes. */
+  linkedEventId: string;
   cardId?: string;
   modeId?: ReviewModeId;
 };
