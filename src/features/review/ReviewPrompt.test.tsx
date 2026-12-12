@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ReviewQuestion, type ReviewQuestionProps } from './ReviewQuestion';
 import {
-  ReviewSessionPromptBody,
-  type ReviewSessionPromptBodyProps,
-} from './ReviewSessionPromptBody';
+  ReviewAnswerInput,
+  type ReviewAnswerInputProps,
+} from './ReviewAnswerInput';
 import type { DueItem } from '../../services/review';
 
 const vocabItem: DueItem = {
@@ -63,31 +64,29 @@ function stubTouchPrimaryDevice(matches: boolean) {
   );
 }
 
-/** Renders both columns together, matching how ReviewSessionPage composes
- * them pre-reveal — needed for tests that assert on content split across
- * the clue (question) and the typing input (answer). */
+/** Renders the question beside its answer input, as the review card does
+ * before the answer is revealed. */
 function renderBothColumns(
-  props: Omit<ReviewSessionPromptBodyProps, 'column'>,
+  props: ReviewQuestionProps & ReviewAnswerInputProps,
 ) {
   return render(
     <>
-      <ReviewSessionPromptBody {...props} column="question" />
-      <ReviewSessionPromptBody {...props} column="answer" />
+      <ReviewQuestion {...props} />
+      <ReviewAnswerInput {...props} />
     </>,
   );
 }
 
-describe('ReviewSessionPromptBody', () => {
+describe('the review prompt', () => {
   describe('focusing the typing input', () => {
     it('focuses it on a device with a mouse or keyboard', () => {
       stubTouchPrimaryDevice(false);
       render(
-        <ReviewSessionPromptBody
+        <ReviewAnswerInput
           item={vocabItem}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="answer"
         />,
       );
 
@@ -99,12 +98,11 @@ describe('ReviewSessionPromptBody', () => {
       stubTouchPrimaryDevice(true);
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewAnswerInput
           item={vocabItem}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="answer"
         />,
       );
 
@@ -116,12 +114,11 @@ describe('ReviewSessionPromptBody', () => {
       stubTouchPrimaryDevice(true);
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={grammarItem}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -135,12 +132,11 @@ describe('ReviewSessionPromptBody', () => {
       stubTouchPrimaryDevice(false);
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={grammarItem}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -188,12 +184,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -268,12 +263,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -309,12 +303,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -352,12 +345,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -398,12 +390,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -443,12 +434,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -482,12 +472,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -518,12 +507,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -552,12 +540,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -586,12 +573,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       const { container } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -627,12 +613,11 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           item={item}
           typed=""
           onTypedChange={vi.fn()}
           onTypedSubmit={vi.fn()}
-          column="question"
         />,
       );
 
@@ -680,11 +665,10 @@ describe('ReviewSessionPromptBody', () => {
         typed: '',
         onTypedChange: vi.fn(),
         onTypedSubmit: vi.fn(),
-        column: 'question' as const,
       };
 
       const { rerender } = render(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           {...props}
           promptFocusToken={1}
           promptRefocusToken={0}
@@ -698,7 +682,7 @@ describe('ReviewSessionPromptBody', () => {
       // Focus coming back to the prompt (the duplicate modal closing) must
       // leave the hints the user opened alone...
       rerender(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           {...props}
           promptFocusToken={1}
           promptRefocusToken={1}
@@ -711,7 +695,7 @@ describe('ReviewSessionPromptBody', () => {
       // ...but the prompt actually restarting (undo back to this card) hides
       // them again, so the answer isn't sitting there on the retry.
       rerender(
-        <ReviewSessionPromptBody
+        <ReviewQuestion
           {...props}
           promptFocusToken={2}
           promptRefocusToken={1}
@@ -784,7 +768,7 @@ describe('ReviewSessionPromptBody', () => {
         isLeech: false,
       };
 
-      render(<StatefulPromptBody item={item} column="answer" />);
+      render(<StatefulPrompt item={item} />);
 
       await user.type(screen.getByLabelText('結論の読み方'), 'けつろん');
       await user.type(screen.getByLabelText('至るの読み方'), 'いたる');
@@ -801,13 +785,12 @@ describe('ReviewSessionPromptBody', () => {
   describe('validation warnings', () => {
     it('asks for kanji in a type-the-word answer that has none', () => {
       render(
-        <ReviewSessionPromptBody
+        <ReviewAnswerInput
           item={{ ...vocabItem, modeId: 'vocab_type_word_from_clue' }}
           typed="ねこ"
           onTypedChange={vi.fn()}
           warning={{ kind: 'kanji' }}
           onTypedSubmit={vi.fn()}
-          column="answer"
         />,
       );
 
@@ -833,13 +816,12 @@ describe('ReviewSessionPromptBody', () => {
       };
 
       render(
-        <ReviewSessionPromptBody
+        <ReviewAnswerInput
           item={noInlineGapItem}
           typed="じしょ"
           onTypedChange={vi.fn()}
           warning={{ kind: 'kanji' }}
           onTypedSubmit={vi.fn()}
-          column="answer"
         />,
       );
 
@@ -848,13 +830,12 @@ describe('ReviewSessionPromptBody', () => {
 
     it('points out a missed doubled n in a reading answer', () => {
       render(
-        <ReviewSessionPromptBody
+        <ReviewAnswerInput
           item={vocabItem}
           typed="うねいしゃ"
           onTypedChange={vi.fn()}
           warning={{ kind: 'doubledN' }}
           onTypedSubmit={vi.fn()}
-          column="answer"
         />,
       );
 
@@ -882,36 +863,32 @@ const twoGapItem: DueItem = {
   isLeech: false,
 };
 
-function StatefulPromptBody({
-  item,
-  column,
-}: {
-  item: DueItem;
-  column: ReviewSessionPromptBodyProps['column'];
-}) {
+function StatefulPrompt({ item }: { item: DueItem }) {
   const [typed, setTyped] = useState('');
+  const props = {
+    item,
+    typed,
+    onTypedChange: setTyped,
+    onTypedSubmit: vi.fn(),
+  };
   return (
-    <ReviewSessionPromptBody
-      item={item}
-      typed={typed}
-      onTypedChange={setTyped}
-      onTypedSubmit={vi.fn()}
-      column={column}
-    />
+    <>
+      <ReviewQuestion {...props} />
+      <ReviewAnswerInput {...props} />
+    </>
   );
 }
 
-describe('ReviewSessionPromptBody with several gaps', () => {
+describe('the review prompt with several gaps', () => {
   it('shows one input per gap', () => {
     stubTouchPrimaryDevice(false);
 
     render(
-      <ReviewSessionPromptBody
+      <ReviewQuestion
         item={twoGapItem}
         typed=""
         onTypedChange={vi.fn()}
         onTypedSubmit={vi.fn()}
-        column="question"
       />,
     );
 
@@ -923,7 +900,7 @@ describe('ReviewSessionPromptBody with several gaps', () => {
 
   it('combines the gap answers into one comma-separated answer', async () => {
     const user = userEvent.setup();
-    render(<StatefulPromptBody item={twoGapItem} column="question" />);
+    render(<StatefulPrompt item={twoGapItem} />);
 
     await user.type(screen.getByLabelText('空欄1'), '流し');
     await user.type(screen.getByLabelText('空欄2'), '呼ぶ');
@@ -934,13 +911,12 @@ describe('ReviewSessionPromptBody with several gaps', () => {
 
   it("shows each gap's own answer once revealed", () => {
     render(
-      <ReviewSessionPromptBody
+      <ReviewQuestion
         item={twoGapItem}
         typed="流し, 呼ぶ"
         onTypedChange={vi.fn()}
         onTypedSubmit={vi.fn()}
         revealed
-        column="question"
       />,
     );
 

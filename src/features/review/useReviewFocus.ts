@@ -26,7 +26,7 @@ export function useReviewFocus(
     if (phase === 'prompt') setPromptFocusToken((n) => n + 1);
   }
   /** Focus-only counterpart to `promptFocusToken` (see the prop's doc on
-   *  `ReviewSessionPromptBody`). Separate from the answer panel's token
+   *  `ReviewQuestion`). Separate from the answer panel's token
    *  because both layers stay mounted: bumping the prompt's while the answer
    *  is showing would pull focus back onto the (inert) typing input. */
   const [promptRefocusToken, setPromptRefocusToken] = useState(0);

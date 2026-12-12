@@ -4,7 +4,7 @@ import { matchesConfusedWord } from '../../lib/japanese/confusedWords';
 import {
   answerMissingKanji,
   answersMatch,
-  appliesConfusedWordCheck,
+  asksForJapaneseWord,
   getAlternateAnswersFor,
   getExpectedAnswer,
   hasMissingDoubledN,
@@ -20,13 +20,6 @@ export type AnswerWarning =
   | { kind: 'kanji' }
   | { kind: 'reading' }
   | { kind: 'doubledN' };
-
-function expectsJapaneseWord(modeId: ReviewModeId): boolean {
-  return (
-    modeId === 'vocab_type_word_from_clue' ||
-    modeId === 'grammar_type_construction'
-  );
-}
 
 export function findAnswerWarning(
   card: Card,
@@ -44,18 +37,18 @@ export function findAnswerWarning(
     return null;
   }
   if (
-    expectsJapaneseWord(modeId) &&
+    asksForJapaneseWord(modeId) &&
     hasLatinScript(typed) &&
     !hasLatinScript(expected)
   ) {
     return { kind: 'latin' };
   }
-  if (appliesConfusedWordCheck(modeId) && typed.trim()) {
+  if (asksForJapaneseWord(modeId) && typed.trim()) {
     const word = matchesConfusedWord(card, typed);
     if (word) return { kind: 'confused', word };
   }
   if (
-    expectsJapaneseWord(modeId) &&
+    asksForJapaneseWord(modeId) &&
     typed.trim() &&
     answerMissingKanji(typed, expected)
   ) {
