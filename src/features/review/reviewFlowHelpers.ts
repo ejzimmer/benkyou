@@ -3,7 +3,7 @@ import type {
   ReviewModeId,
   VocabularyCardContent,
 } from '../../domain/types';
-import { containsKanji } from '../../domain/types';
+import { containsKanji } from '../../lib/japanese/kanji';
 import {
   GAP_ANSWER_JOIN,
   normalizeGapAnswers,

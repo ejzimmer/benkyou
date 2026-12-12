@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  containsKanji,
   getReviewModesForCard,
   type Card,
   type GrammarCardContent,
 } from './types';
-
-describe('containsKanji', () => {
-  it('returns false for kana only', () => {
-    expect(containsKanji('すし')).toBe(false);
-  });
-  it('returns true for CJK unified ideographs', () => {
-    expect(containsKanji('寿司')).toBe(true);
-    expect(containsKanji('勉強する')).toBe(true);
-  });
-});
 
 describe('getReviewModesForCard', () => {
   it('vocabulary without kanji omits reading mode', () => {

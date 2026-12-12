@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { containsKanji } from '../../domain/types';
+import { containsKanji } from '../../lib/japanese/kanji';
 
 // A small "random" pad (1-3) added to a gap's width so a row of gaps doesn't
 // look mechanically uniform. Seeded from the text itself, rather than

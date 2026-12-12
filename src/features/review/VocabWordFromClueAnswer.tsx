@@ -1,9 +1,7 @@
 import { AnswerComparison } from '../../ui/AnswerComparison';
 import { furiganaSegments } from '../../domain/readingsMap';
-import {
-  containsKanji,
-  getWordJaReading,
-} from '../../domain/vocabularyContent';
+import { getWordJaReading } from '../../domain/vocabularyContent';
+import { containsKanji } from '../../lib/japanese/kanji';
 import { getReadingForDisplayedAnswer } from './reviewFlowHelpers';
 import type { AnswerProps, VocabularyCard } from './reviewModeViewProps';
 import './VocabWordFromClueAnswer.css';
