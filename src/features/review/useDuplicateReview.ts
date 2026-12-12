@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Card } from '../../domain/types';
 import type { DueItem } from '../../services/review';
 import { applyDuplicateVerdicts } from '../../services/cards';
@@ -33,6 +33,16 @@ export function useDuplicateReview(
     cardId !== undefined &&
     openForCardId === cardId &&
     (matches.length > 0 || dismissed.length > 0);
+  if (openForCardId !== null && !isOpen) setOpenForCardId(null);
+
+  // After the modal has unmounted, so its focus trap has already handed
+  // focus back to the badge that opened it.
+  const notifyClosed = useEffectEvent(() => callbacks.onClose());
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (wasOpenRef.current && !isOpen) notifyClosed();
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
 
   function open() {
     if (!cardId) return;
@@ -43,7 +53,6 @@ export function useDuplicateReview(
 
   function close() {
     setOpenForCardId(null);
-    callbacks.onClose();
   }
 
   async function saveDuplicates(changes: DuplicateChanges) {
