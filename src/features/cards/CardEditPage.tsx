@@ -213,7 +213,7 @@ export function CardEditPage() {
    */
   function pickPreservedCardFields() {
     const stored = loadedCard?.id === cardId ? loadedCard : null;
-    return { notDuplicateOf: stored?.notDuplicateOf, meta: stored?.meta };
+    return { notDuplicateOf: stored?.notDuplicateOf };
   }
 
   function buildCardDraft(): Card {

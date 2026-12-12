@@ -4,7 +4,7 @@
   min-height: 60vh;
 }
 
-.deck-search {
+.collection-search {
   position: relative;
   display: flex;
   align-items: center;
@@ -12,7 +12,7 @@
 
 /* Stands in for a placeholder (which the UI conventions rule out): the
    magnifier marks the field as the card search. */
-.deck-search-icon {
+.collection-search-icon {
   position: absolute;
   left: 0.65rem;
   width: 1rem;
@@ -21,7 +21,7 @@
   pointer-events: none;
 }
 
-.deck-search .input {
+.collection-search .input {
   appearance: none;
   padding-left: 2.1rem;
 }
@@ -70,7 +70,7 @@
   gap: 0.75rem;
 }
 
-.reel-topbar .deck-search {
+.reel-topbar .collection-search {
   flex: 1;
 }
 
