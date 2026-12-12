@@ -155,5 +155,30 @@ describe('writing sync', () => {
         }
       });
     });
+
+    describe('when this device saves more while the choice is being made', () => {
+      it('still keeps the chosen text, with the longer time', async () => {
+        const phone = createDevice();
+        const laptop = createDevice();
+        await writeOn(phone, '電車で書いた。', 300);
+        await writeOn(laptop, '家で書いた。', 600);
+        vi.mocked(laptop.handlers.chooseWritingVersion).mockImplementation(
+          async () => {
+            await writeOn(laptop, '家で書いた。続き。', 630);
+            return 'remote';
+          },
+        );
+
+        await syncAll(phone, laptop);
+        await syncAll(phone, laptop);
+
+        for (const device of [phone, laptop]) {
+          expect(await loadSaturday(device)).toMatchObject({
+            text: '電車で書いた。',
+            secondsWritten: 630,
+          });
+        }
+      });
+    });
   });
 });

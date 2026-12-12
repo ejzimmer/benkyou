@@ -299,9 +299,9 @@ async function settleCardConflict(
   );
 }
 
-/** Keeps the chosen version's text, with the most time either device
- *  recorded, so choosing never loses minutes written. The merged entry is
- *  sent back unless it's exactly the cloud's. */
+/** Keeps the chosen version's text with the longer time written. The kept
+ *  entry is sent back unless it's exactly the cloud's. Applied to the entry
+ *  as it stands now, which may have changed while the choice was made. */
 async function settleWritingConflict(
   database: BenkyouDB,
   conflict: WritingConflict,
@@ -317,23 +317,22 @@ async function settleWritingConflict(
     [database.writingEntries, database.queuedChanges, database.syncedVersions],
     async () => {
       await rememberSyncedVersions(database, 'writing', [conflict.remote]);
-      const queued = await database.queuedChanges.get(conflict.queued.key);
-      if (queued?.version !== conflict.queued.version) return;
-      const current = await database.writingEntries.get(conflict.local.date);
-      const chosen = choice === 'local' ? current : conflict.remote;
-      if (!chosen) return;
-      const merged = {
-        ...chosen,
+      const current =
+        (await database.writingEntries.get(conflict.local.date)) ??
+        conflict.local;
+      const kept = {
+        ...(choice === 'local' ? current : conflict.remote),
         secondsWritten: Math.max(
-          current?.secondsWritten ?? 0,
+          current.secondsWritten,
           conflict.remote.secondsWritten,
         ),
       };
-      await database.writingEntries.put(merged);
-      if (compareJsonStably(merged, conflict.remote)) {
-        await database.queuedChanges.delete(queued.key);
+      await database.writingEntries.put(kept);
+      if (compareJsonStably(kept, conflict.remote)) {
+        await database.queuedChanges.delete(conflict.queued.key);
         counts.saved++;
       } else {
+        await queueChanges(database, 'writing', [kept.date], false);
         counts.keptLocal++;
       }
     },

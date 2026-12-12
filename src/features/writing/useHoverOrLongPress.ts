@@ -42,6 +42,7 @@ export function useHoverOrLongPress() {
         if (event.pointerType === 'mouse') setIsShown(false);
       },
       onPointerDown: (event: PointerEvent) => {
+        wasLongPress.current = false;
         if (event.pointerType === 'mouse') return;
         clearTimeout(pressTimeout.current);
         pressTimeout.current = setTimeout(() => {

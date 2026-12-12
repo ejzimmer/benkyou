@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import type { Ref } from 'react';
 import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
 import { ChevronRightIcon } from '../../ui/ChevronRightIcon';
 import { CloseIcon } from '../../ui/CloseIcon';
@@ -11,6 +11,8 @@ type HistoryPanelProps = {
   ref: Ref<HTMLDialogElement>;
   today: Temporal.PlainDate;
   pastDateOpened: Temporal.PlainDate | null;
+  month: Temporal.PlainYearMonth;
+  onChangeMonth: (month: Temporal.PlainYearMonth) => void;
   onOpenDay: (date: Temporal.PlainDate) => void;
   onClose: () => void;
 };
@@ -19,12 +21,11 @@ export function HistoryPanel({
   ref,
   today,
   pastDateOpened,
+  month,
+  onChangeMonth,
   onOpenDay,
   onClose,
 }: HistoryPanelProps) {
-  const [month, setMonth] = useState(() =>
-    (pastDateOpened ?? today).toPlainYearMonth(),
-  );
   const entries = useWritingEntries(
     month.toPlainDate({ day: 1 }),
     month.toPlainDate({ day: month.daysInMonth }),
@@ -43,7 +44,7 @@ export function HistoryPanel({
           type="button"
           aria-label="Previous month"
           title="Previous month"
-          onClick={() => setMonth(month.subtract({ months: 1 }))}
+          onClick={() => onChangeMonth(month.subtract({ months: 1 }))}
         >
           <ChevronLeftIcon className="history-panel-icon" />
         </button>
@@ -55,7 +56,7 @@ export function HistoryPanel({
           aria-label="Next month"
           title="Next month"
           disabled={isCurrentMonth}
-          onClick={() => setMonth(month.add({ months: 1 }))}
+          onClick={() => onChangeMonth(month.add({ months: 1 }))}
         >
           <ChevronRightIcon className="history-panel-icon" />
         </button>

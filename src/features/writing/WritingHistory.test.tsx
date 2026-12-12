@@ -162,6 +162,22 @@ describe('writing history', () => {
       });
     });
 
+    describe('after browsing to an earlier month and closing', () => {
+      it('opens at the current month again', async () => {
+        const { user, panel } = await openPanel();
+        await user.click(
+          within(panel).getByRole('button', { name: 'Previous month' }),
+        );
+        await user.click(within(panel).getByRole('button', { name: 'Close' }));
+
+        await user.click(screen.getByRole('button', { name: 'Past writing' }));
+
+        expect(within(panel).getByRole('heading')).toHaveTextContent(
+          '2026年12月',
+        );
+      });
+    });
+
     describe('picking an entry', () => {
       it('opens that day and closes the panel', async () => {
         const { user, panel } = await openPanel();

@@ -38,6 +38,10 @@ export function useSavedWritingText(
   }, [savePendingText]);
 
   useEffect(() => {
+    savedText.current = storedText;
+  }, [storedText]);
+
+  useEffect(() => {
     if (text === savedText.current || text === storedText) {
       pendingText.current = null;
       return;

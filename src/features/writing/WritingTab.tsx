@@ -9,8 +9,16 @@ export function WritingTab() {
   const today = useToday();
   const [pastDateOpened, setPastDateOpened] =
     useState<Temporal.PlainDate | null>(null);
+  const [historyMonth, setHistoryMonth] = useState(() =>
+    today.toPlainYearMonth(),
+  );
   const historyPanel = useRef<HTMLDialogElement>(null);
   const openedDate = pastDateOpened ?? today;
+
+  function openHistory() {
+    setHistoryMonth(openedDate.toPlainYearMonth());
+    historyPanel.current?.showModal();
+  }
 
   function openDay(date: Temporal.PlainDate) {
     setPastDateOpened(date.equals(today) ? null : date);
@@ -28,12 +36,14 @@ export function WritingTab() {
         today={today}
         pastDateOpened={pastDateOpened}
         onOpenDay={openDay}
-        onOpenHistory={() => historyPanel.current?.showModal()}
+        onOpenHistory={openHistory}
       />
       <HistoryPanel
         ref={historyPanel}
         today={today}
         pastDateOpened={pastDateOpened}
+        month={historyMonth}
+        onChangeMonth={setHistoryMonth}
         onOpenDay={openDay}
         onClose={() => historyPanel.current?.close()}
       />
