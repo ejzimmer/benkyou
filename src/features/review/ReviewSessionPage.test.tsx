@@ -643,6 +643,49 @@ describe('ReviewSessionPage', () => {
       ).toHaveTextContent('ねこ');
     });
 
+    describe('and taking it back', () => {
+      it('leaves the schedule as it was', async () => {
+        await resetDatabase();
+        const user = userEvent.setup();
+        const card = await createVocabularyCard({
+          wordJa: '猫',
+          reading: 'ねこ',
+          definitionsEn: ['cat'],
+          images: [],
+          exampleSentences: [],
+        });
+        const schedulesBefore = await db.scheduling.toArray();
+        await db.queuedChanges.clear();
+        render(
+          <MemoryRouter
+            initialEntries={[
+              `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_reading`,
+            ]}
+          >
+            <AuthProvider>
+              <CardSyncProvider>
+                <Routes>
+                  <Route path="/review" element={<ReviewSessionPage />} />
+                </Routes>
+              </CardSyncProvider>
+            </AuthProvider>
+          </MemoryRouter>,
+        );
+
+        await user.type(
+          await screen.findByLabelText(/ひらがなで/),
+          'ねこ{Enter}',
+        );
+        await user.click(
+          await screen.findByRole('button', { name: 'やり直す' }),
+        );
+
+        expect(screen.getByLabelText(/ひらがなで/)).toHaveValue('ねこ');
+        expect(await db.scheduling.toArray()).toEqual(schedulesBefore);
+        expect(await db.queuedChanges.count()).toBe(0);
+      });
+    });
+
     it('shows the typed reading aligned under the correct one', async () => {
       await resetDatabase();
       const user = userEvent.setup();
@@ -1045,9 +1088,8 @@ describe('ReviewSessionPage', () => {
       await user.click(screen.getByRole('button', { name: /やり直す/ }));
 
       // The typing input stays mounted (and findable) while the answer shows,
-      // and undoing restores the scheduling snapshot in IndexedDB before it
-      // flips back to the prompt and refocuses the input a render later, so
-      // wait for the focus itself rather than for the input to be found.
+      // and only gets focus back a render after the card flips back, so wait
+      // for the focus itself rather than for the input to be found.
       const reopenedInput = screen.getByLabelText(/ひらがなで/);
       await waitFor(() => expect(reopenedInput).toHaveFocus());
       expect(reopenedInput).toHaveValue('ねこ');

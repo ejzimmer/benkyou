@@ -5,7 +5,6 @@ import {
   commitJudgement,
   getEndOfLocalDay,
   getDueQueue,
-  prepareJudgement,
   randomizeDueQueue,
   requeueAfterIncorrect,
   undoLastJudgement,
@@ -180,10 +179,7 @@ describe('review (IndexedDB)', () => {
       const queue = await getDueQueue(dueBefore + 1);
       expect(queue.some((q) => q.card.id === card.id)).toBe(true);
 
-      const snap = await prepareJudgement(card.id, 'vocab_type_reading');
-      expect(snap).not.toBeNull();
-
-      await commitJudgement(card.id, 'vocab_type_reading', 1500, true, snap);
+      await commitJudgement(card.id, 'vocab_type_reading', 1500, true);
 
       const undoRow = await db.reviewUndo.orderBy('ts').last();
       expect(undoRow?.linkedEventId).toBeDefined();
@@ -212,8 +208,7 @@ describe('review (IndexedDB)', () => {
       });
       await db.queuedChanges.clear();
 
-      const snap = await prepareJudgement(card.id, 'vocab_oral_en');
-      await commitJudgement(card.id, 'vocab_oral_en', 800, true, snap);
+      await commitJudgement(card.id, 'vocab_oral_en', 800, true);
 
       expect(await listQueuedChangeKeys()).toEqual([
         `scheduling/${card.id}:vocab_oral_en`,
@@ -229,8 +224,7 @@ describe('review (IndexedDB)', () => {
         exampleSentences: [],
       });
 
-      const snap = await prepareJudgement(card.id, 'vocab_type_reading');
-      await commitJudgement(card.id, 'vocab_type_reading', null, true, snap);
+      await commitJudgement(card.id, 'vocab_type_reading', null, true);
 
       expect(await db.timingSamples.count()).toBe(0);
     });
@@ -253,25 +247,21 @@ describe('review (IndexedDB)', () => {
       fsrsCard.difficulty = 5;
       await db.scheduling.put({ ...row, fsrs: serializeFsrs(fsrsCard) });
 
-      const snap = await prepareJudgement(card.id, 'vocab_type_reading');
       const result = await commitJudgement(
         card.id,
         'vocab_type_reading',
         null,
         false,
-        snap,
       );
       expect(result).toEqual({ becameLeech: true });
 
       // Already a leech (well past the threshold now) — grading it wrong
       // again must not re-report becameLeech.
-      const snap2 = await prepareJudgement(card.id, 'vocab_type_reading');
       const result2 = await commitJudgement(
         card.id,
         'vocab_type_reading',
         null,
         false,
-        snap2,
       );
       expect(result2).toEqual({ becameLeech: false });
     });
@@ -298,14 +288,7 @@ describe('review (IndexedDB)', () => {
       });
 
       const judge = async (correct: boolean) => {
-        const snap = await prepareJudgement(card.id, 'vocab_type_reading');
-        await commitJudgement(
-          card.id,
-          'vocab_type_reading',
-          null,
-          correct,
-          snap,
-        );
+        await commitJudgement(card.id, 'vocab_type_reading', null, correct);
         return (await loadSchedulingRow(card.id, 'vocab_type_reading'))!;
       };
 
@@ -348,8 +331,7 @@ describe('review (IndexedDB)', () => {
         leechCorrectStreak: 2,
       });
 
-      let snap = await prepareJudgement(card.id, 'vocab_type_reading');
-      await commitJudgement(card.id, 'vocab_type_reading', null, true, snap);
+      await commitJudgement(card.id, 'vocab_type_reading', null, true);
       const cleared = (await loadSchedulingRow(card.id, 'vocab_type_reading'))!;
       expect(cleared.isLeech).toBe(false);
 
@@ -359,13 +341,11 @@ describe('review (IndexedDB)', () => {
       relapsing.lapses = 3;
       await db.scheduling.put({ ...cleared, fsrs: serializeFsrs(relapsing) });
 
-      snap = await prepareJudgement(card.id, 'vocab_type_reading');
       const result = await commitJudgement(
         card.id,
         'vocab_type_reading',
         null,
         false,
-        snap,
       );
       expect(result).toEqual({ becameLeech: true });
     });
@@ -381,11 +361,10 @@ describe('review (IndexedDB)', () => {
         exampleSentences: [],
       });
 
-      const snap = await prepareJudgement(card.id, 'vocab_oral_en');
       const beforeDue = (await loadSchedulingRow(card.id, 'vocab_oral_en'))!
         .due;
 
-      await commitJudgement(card.id, 'vocab_oral_en', 800, true, snap);
+      await commitJudgement(card.id, 'vocab_oral_en', 800, true);
       const afterDue = (await loadSchedulingRow(card.id, 'vocab_oral_en'))!.due;
       expect(afterDue).not.toBe(beforeDue);
 
@@ -407,8 +386,7 @@ describe('review (IndexedDB)', () => {
         exampleSentences: [],
       });
 
-      const snap = await prepareJudgement(card.id, 'vocab_oral_en');
-      await commitJudgement(card.id, 'vocab_oral_en', 800, true, snap);
+      await commitJudgement(card.id, 'vocab_oral_en', 800, true);
       await db.queuedChanges.clear();
 
       await undoLastJudgement();
@@ -443,21 +421,13 @@ describe('review (IndexedDB)', () => {
       const frozenNow = 1_000_000;
       const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(frozenNow);
       try {
-        const snapFirst = await prepareJudgement(first.id, 'vocab_oral_en');
-        await commitJudgement(first.id, 'vocab_oral_en', 800, true, snapFirst);
+        await commitJudgement(first.id, 'vocab_oral_en', 800, true);
 
         const secondBeforeDue = (await loadSchedulingRow(
           second.id,
           'vocab_oral_en',
         ))!.due;
-        const snapSecond = await prepareJudgement(second.id, 'vocab_oral_en');
-        await commitJudgement(
-          second.id,
-          'vocab_oral_en',
-          800,
-          true,
-          snapSecond,
-        );
+        await commitJudgement(second.id, 'vocab_oral_en', 800, true);
 
         expect(await db.reviewUndo.count()).toBe(1);
 

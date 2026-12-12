@@ -7,7 +7,6 @@ import {
 } from 'react';
 import {
   commitJudgement,
-  prepareJudgement,
   requeueAfterIncorrect,
   undoLastJudgement,
   type DueItem,
@@ -21,7 +20,7 @@ import {
 import { warnsNonHiraganaReading } from './reviewFlowHelpers';
 import { buildDueItemKey } from './dueQueueOrder';
 import { useReviewAnswer } from './useReviewAnswer';
-import { useReviewQueue } from './useReviewQueue';
+import { useReviewQueue, type ResumedAnswer } from './useReviewQueue';
 import { addKey, removeKey, removeKeysForCards } from './useWrongKeys';
 
 const INCORRECT_ADVANCE_DELAY_MS = 550;
@@ -80,25 +79,16 @@ export function useReviewSession(scopeKey: string) {
     return true;
   }
 
-  const fetchSession = useCallback(async () => {
-    const resumed = await loadQueue();
-    const snapshot =
-      resumed?.phase === 'answer'
-        ? await prepareJudgement(resumed.item.card.id, resumed.item.modeId)
-        : null;
-    return { resumed, snapshot };
-  }, [loadQueue]);
-
   const showLoadedSession = useCallback(
-    ({ resumed, snapshot }: Awaited<ReturnType<typeof fetchSession>>) => {
+    (resumed: ResumedAnswer | null) => {
       if (advanceTimerRef.current) {
         clearTimeout(advanceTimerRef.current);
         advanceTimerRef.current = null;
       }
       setPendingIncorrectDelay(false);
       setLeechJudgement(null);
-      if (resumed && snapshot) {
-        showRestoredAnswer(resumed.typed, snapshot);
+      if (resumed?.phase === 'answer') {
+        showRestoredAnswer(resumed.typed);
         const { card, modeId } = resumed.item;
         if (warnsNonHiraganaReading(card, modeId, resumed.typed)) {
           showWarning({ kind: 'reading' });
@@ -113,12 +103,12 @@ export function useReviewSession(scopeKey: string) {
 
   const load = useCallback(() => {
     reloadingRef.current = true;
-    return fetchSession()
+    return loadQueue()
       .then(showLoadedSession)
       .finally(() => {
         reloadingRef.current = false;
       });
-  }, [fetchSession, showLoadedSession]);
+  }, [loadQueue, showLoadedSession]);
 
   // A sync that resolves a conflict can overwrite the card or scheduling row
   // this session holds, so reload. Not while the user is looking at the
@@ -185,7 +175,6 @@ export function useReviewSession(scopeKey: string) {
         item.modeId,
         answer.promptToRevealMs,
         correct,
-        answer.snapshot,
       ));
     } catch (error) {
       busyRef.current = false;
@@ -269,7 +258,6 @@ export function useReviewSession(scopeKey: string) {
       ),
     ]);
 
-    const snap = await prepareJudgement(undone.card.id, undone.modeId);
     const lastAnswer = judgedAnswersRef.current.pop();
     const matchesUndone =
       lastAnswer != null &&
@@ -284,8 +272,7 @@ export function useReviewSession(scopeKey: string) {
       });
     }
     const restoredTyped = matchesUndone ? lastAnswer.typed : '';
-    if (snap) showRestoredAnswer(restoredTyped, snap);
-    else showPrompt(restoredTyped);
+    showRestoredAnswer(restoredTyped);
   }
 
   return {

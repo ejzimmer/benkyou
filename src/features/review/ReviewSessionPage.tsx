@@ -65,7 +65,7 @@ export function ReviewSessionPage() {
       !pendingIncorrectDelay &&
       !loading &&
       !duplicates.isOpen,
-    () => void session.tryShowAnswer(),
+    session.tryShowAnswer,
   );
 
   // Nothing due and nothing was due this mount either: a direct visit to a
@@ -136,13 +136,13 @@ export function ReviewSessionPage() {
             typed={typed}
             onTypedChange={session.changeTyped}
             warningFlags={session.warningFlags}
-            onShowAnswer={() => void session.tryShowAnswer()}
+            onShowAnswer={session.tryShowAnswer}
             showAnswerButtonRef={focus.showAnswerButtonRef}
             promptFocusToken={focus.promptFocusToken}
             promptRefocusToken={focus.promptRefocusToken}
             answerRefocusToken={focus.answerRefocusToken}
             onJudge={(correct) => void session.judge(correct)}
-            onUndoAnswer={() => void session.undoAnswer()}
+            onUndoAnswer={session.undoAnswer}
           />
         )}
       </section>

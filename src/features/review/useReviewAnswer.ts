@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toHiragana } from 'wanakana';
-import {
-  prepareJudgement,
-  restoreSchedulingSnapshot,
-  type DueItem,
-  type JudgementSnapshot,
-} from '../../services/review';
+import type { DueItem } from '../../services/review';
 import { finalizeReadingAnswer } from '../../lib/japanese/normalize';
 import { isReadingTypingMode } from './reviewFlowHelpers';
 import { findAnswerWarning } from './findAnswerWarning';
@@ -14,8 +9,7 @@ import type { ReviewPhase } from './useReviewFocus';
 
 /**
  * The answer to the card at the front of the queue: what's typed, whether
- * it's been revealed, and the timing and scheduling snapshot that grading it
- * needs. `isPaused` stops the prompt→reveal clock, for the moment between
+ * it's been revealed, and the prompt→reveal time that grading it needs. `isPaused` stops the prompt→reveal clock, for the moment between
  * an incorrect answer and the next card.
  */
 export function useReviewAnswer(
@@ -27,10 +21,8 @@ export function useReviewAnswer(
   const { warningFlags, showWarning, clearWarning, clearWarningOnEdit } =
     useAnswerWarning();
   const startedAtRef = useRef<number | null>(null);
-  const [snapshot, setSnapshot] = useState<JudgementSnapshot | null>(null);
   /** Prompt shown → "Show answer", for the FSRS latency heuristic. */
   const [promptToRevealMs, setPromptToRevealMs] = useState<number | null>(null);
-  const revealingRef = useRef(false);
 
   useEffect(() => {
     if (current && phase === 'prompt' && !isPaused) {
@@ -56,29 +48,27 @@ export function useReviewAnswer(
       setTyped(restoredTyped);
       clearWarning();
       startedAtRef.current = null;
-      setSnapshot(null);
       setPromptToRevealMs(null);
       setPhase('prompt');
     },
     [clearWarning],
   );
 
-  /** Shows the answer side for an already-prepared judgement, with no
-   *  prompt→reveal timing: `null` grades a correct answer neutrally. */
+  /** Shows the answer side with no prompt→reveal timing: `null` grades a
+   *  correct answer neutrally. */
   const showRestoredAnswer = useCallback(
-    (restoredTyped: string, restoredSnapshot: JudgementSnapshot) => {
+    (restoredTyped: string) => {
       setTyped(restoredTyped);
       clearWarning();
       startedAtRef.current = null;
-      setSnapshot(restoredSnapshot);
       setPromptToRevealMs(null);
       setPhase('answer');
     },
     [clearWarning],
   );
 
-  async function tryShowAnswer() {
-    if (!current || revealingRef.current) return;
+  function tryShowAnswer() {
+    if (!current) return;
     let finalTyped = typed;
     if (isReadingTypingMode(current.modeId) && typed) {
       finalTyped = finalizeReadingAnswer(typed);
@@ -90,21 +80,12 @@ export function useReviewAnswer(
     const startedAt = startedAtRef.current;
     const elapsed =
       startedAt != null ? Math.round(performance.now() - startedAt) : null;
-    revealingRef.current = true;
-    try {
-      const snap = await prepareJudgement(current.card.id, current.modeId);
-      setPromptToRevealMs(elapsed);
-      setSnapshot(snap);
-      setPhase('answer');
-    } finally {
-      revealingRef.current = false;
-    }
+    setPromptToRevealMs(elapsed);
+    setPhase('answer');
   }
 
-  async function undoAnswer() {
-    if (snapshot) await restoreSchedulingSnapshot(snapshot);
+  function undoAnswer() {
     setPhase('prompt');
-    setSnapshot(null);
     setPromptToRevealMs(null);
     clearWarning();
   }
@@ -114,7 +95,6 @@ export function useReviewAnswer(
     typed,
     warningFlags,
     showWarning,
-    snapshot,
     promptToRevealMs,
     changeTyped,
     showPrompt,
