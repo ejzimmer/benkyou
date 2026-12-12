@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import type { Card } from '../../domain/types';
 import { ChevronLeftIcon } from '../../ui/ChevronLeftIcon';
 import { PencilIcon } from '../../ui/PencilIcon';
 import { UndoIcon } from '../../ui/UndoIcon';
@@ -8,23 +7,21 @@ import './ReviewSessionHeader.css';
 
 /** The review screen's top row: leave, how many cards are left, and actions on the current card. */
 export function ReviewSessionHeader({
-  card,
   isLeech,
   remainingCount,
   wrongCount,
   duplicateCount,
-  editReturnTo,
+  onEdit,
   onLeave,
   onClearLeech,
   onShowDuplicates,
   onUndoJudgement,
 }: {
-  card: Card;
   isLeech: boolean;
   remainingCount: number;
   wrongCount: number;
   duplicateCount: number;
-  editReturnTo: string;
+  onEdit: () => void;
   onLeave: () => void;
   onClearLeech: () => void;
   onShowDuplicates: () => void;
@@ -66,16 +63,15 @@ export function ReviewSessionHeader({
             重複{duplicateCount > 1 && duplicateCount}
           </button>
         )}
-        <Link
-          to={`/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent(
-            editReturnTo,
-          )}`}
+        <button
+          type="button"
           className="review-header-icon-btn"
           aria-label="カード編集"
           title="カード編集"
+          onClick={onEdit}
         >
           <PencilIcon className="review-header-icon" />
-        </Link>
+        </button>
         <button
           type="button"
           className="review-header-icon-btn"

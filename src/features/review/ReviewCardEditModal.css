@@ -1,0 +1,14 @@
+.review-card-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.review-card-edit-header h2 {
+  margin: 0;
+}
+
+.review-card-edit-panel .card-edit-form {
+  padding: 0;
+}

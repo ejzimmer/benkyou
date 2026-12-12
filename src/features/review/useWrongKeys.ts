@@ -1,36 +1,10 @@
-import { useCallback, useState } from 'react';
-import { writeWrongKeys } from './reviewWrongKeys';
+import { useState } from 'react';
 
-/**
- * Keys (`buildDueItemKey`) of queue items judged incorrect at least once this
- * session and waiting on a correct retry. Every change is mirrored to
- * sessionStorage (`reviewWrongKeys.ts`) in the same step, so the redo pile
- * survives the remount when the user edits a card mid-session and can't
- * drift out of sync with what's stored.
- */
-export function useWrongKeys(scopeKey: string) {
+/** Keys (`buildDueItemKey`) of queue items judged incorrect at least once
+ * this session and waiting on a correct retry. */
+export function useWrongKeys() {
   const [wrongKeys, setWrongKeys] = useState<Set<string>>(new Set());
-
-  const updateWrongKeys = useCallback(
-    (updater: (prev: Set<string>) => Set<string>) => {
-      setWrongKeys((prev) => {
-        const next = updater(prev);
-        writeWrongKeys(scopeKey, next);
-        return next;
-      });
-    },
-    [scopeKey],
-  );
-
-  const replaceWrongKeys = useCallback(
-    (keys: Set<string>) => {
-      setWrongKeys(keys);
-      writeWrongKeys(scopeKey, keys);
-    },
-    [scopeKey],
-  );
-
-  return { wrongKeys, updateWrongKeys, replaceWrongKeys };
+  return { wrongKeys, updateWrongKeys: setWrongKeys };
 }
 
 export function addKey(keys: Set<string>, key: string): Set<string> {

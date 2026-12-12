@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
 import { CardSyncProvider } from '../cardSync/CardSyncContext';
 import { ReviewSessionPage } from './ReviewSessionPage';
-import { CardEditPage } from '../cards/CardEditPage';
 import { resetDatabase } from '../../test/db';
 import {
   createGrammarCard,
@@ -15,6 +20,7 @@ import {
 } from '../../services/cards';
 import { deserializeFsrs, serializeFsrs } from '../../lib/srs/schedule';
 import { db } from '../../lib/db/schema';
+import type { ReviewModeId } from '../../domain/types';
 
 vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
@@ -38,6 +44,17 @@ function headerCount(text: string) {
   return screen.getByText(
     (_, el) => el?.tagName === 'P' && el.textContent === text,
   );
+}
+
+/** Puts every other mode of the card off until next month, so the review
+ * opens on this one. */
+async function keepOnlyModeDue(cardId: string, modeId: ReviewModeId) {
+  const nextMonth = Temporal.Now.instant().add({
+    hours: 24 * 30,
+  }).epochMilliseconds;
+  await db.scheduling
+    .filter((row) => row.cardId === cardId && row.modeId !== modeId)
+    .modify({ due: nextMonth });
 }
 
 describe('ReviewSessionPage', () => {
@@ -314,216 +331,129 @@ describe('ReviewSessionPage', () => {
     });
   });
 
-  describe('returning from editing the card', () => {
-    it('comes back to the same card and mode', async () => {
-      await resetDatabase();
-      const user = userEvent.setup();
-      const firstCard = await createVocabularyCard({
-        wordJa: '猫',
-        reading: 'ねこ',
-        definitionsEn: ['cat'],
-        images: [],
-        exampleSentences: [],
-      });
-      const secondCard = await createVocabularyCard({
-        wordJa: '犬',
-        reading: 'いぬ',
-        definitionsEn: ['dog'],
-        images: [],
-        exampleSentences: [],
-      });
-
+  describe('editing the card', () => {
+    function renderReview() {
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${secondCard.id}&resumeModeId=vocab_oral_en`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
                 <Route path="/review" element={<ReviewSessionPage />} />
-                <Route path="/cards/:cardId" element={<CardEditPage />} />
               </Routes>
             </CardSyncProvider>
           </AuthProvider>
         </MemoryRouter>,
       );
+    }
 
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeEnabled();
+    async function seedReadingCard() {
+      await resetDatabase();
+      const card = await createVocabularyCard({
+        wordJa: '保険',
+        reading: 'ほけん',
+        definitionsEn: ['insurance'],
+        images: [],
+        exampleSentences: [],
       });
+      await keepOnlyModeDue(card.id, 'vocab_type_reading');
+      return card;
+    }
 
-      const editLinkBefore = screen.getByRole('link', { name: 'カード編集' });
-      expect(editLinkBefore).toHaveAttribute(
-        'href',
-        expect.stringContaining(`/cards/${secondCard.id}`),
-      );
-      expect(editLinkBefore).not.toHaveAttribute(
-        'href',
-        expect.stringContaining(`/cards/${firstCard.id}`),
-      );
-      const hrefBefore = editLinkBefore.getAttribute('href');
+    it('opens the editor over the review for the card on screen', async () => {
+      await seedReadingCard();
+      const user = userEvent.setup();
+      renderReview();
 
-      await user.click(editLinkBefore);
-      await user.click(await screen.findByRole('link', { name: /戻る/ }));
+      await user.type(await screen.findByLabelText(/ひらがなで/), 'ほけ');
+      await user.click(screen.getByRole('button', { name: 'カード編集' }));
 
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeEnabled();
-      });
-
-      const editLinkAfter = screen.getByRole('link', { name: 'カード編集' });
-      expect(editLinkAfter.getAttribute('href')).toBe(hrefBefore);
+      const editor = await screen.findByRole('dialog', { name: 'カード編集' });
+      expect(within(editor).getByDisplayValue('保険')).toBeInTheDocument();
     });
 
-    it('keeps the needs-correction count', async () => {
-      await resetDatabase();
-      const user = userEvent.setup();
-      for (const [word, reading] of [
-        ['猫', 'ねこ'],
-        ['犬', 'いぬ'],
-        ['鳥', 'とり'],
-      ] as const) {
-        await createVocabularyCard({
-          wordJa: word,
-          reading,
-          definitionsEn: [],
-          images: [],
-          exampleSentences: [],
+    describe('after closing the editor', () => {
+      it('keeps the typed answer', async () => {
+        await seedReadingCard();
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.type(await screen.findByLabelText(/ひらがなで/), 'ほけ');
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
         });
-      }
+        await user.click(
+          within(editor).getByRole('button', { name: '閉じる' }),
+        );
 
-      render(
-        <MemoryRouter initialEntries={['/review']}>
-          <AuthProvider>
-            <CardSyncProvider>
-              <Routes>
-                <Route path="/review" element={<ReviewSessionPage />} />
-                <Route path="/cards/:cardId" element={<CardEditPage />} />
-              </Routes>
-            </CardSyncProvider>
-          </AuthProvider>
-        </MemoryRouter>,
-      );
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeEnabled();
+        expect(editor).not.toBeInTheDocument();
+        expect(screen.getByLabelText(/ひらがなで/)).toHaveValue('ほけ');
       });
 
-      await user.click(screen.getByRole('button', { name: /答えを見る/ }));
-      await user.click(await screen.findByRole('button', { name: /^不正解$/ }));
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeInTheDocument();
-      });
-      expect(headerCount('残り2枚・やり直し1枚')).toBeInTheDocument();
+      it('keeps the needs-correction count', async () => {
+        await resetDatabase();
+        for (const [word, reading] of [
+          ['猫', 'ねこ'],
+          ['犬', 'いぬ'],
+          ['鳥', 'とり'],
+        ] as const) {
+          await createVocabularyCard({
+            wordJa: word,
+            reading,
+            definitionsEn: [],
+            images: [],
+            exampleSentences: [],
+          });
+        }
+        const user = userEvent.setup();
+        renderReview();
 
-      // Navigating to edit a card and back remounts the page — the
-      // needs-correction split must survive that, not silently reset.
-      await user.click(screen.getByRole('link', { name: 'カード編集' }));
-      await user.click(await screen.findByRole('link', { name: /戻る/ }));
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeInTheDocument();
-      });
-      expect(headerCount('残り2枚・やり直し1枚')).toBeInTheDocument();
+        await user.click(
+          await screen.findByRole('button', { name: /答えを見る/ }),
+        );
+        await user.click(
+          await screen.findByRole('button', { name: /^不正解$/ }),
+        );
+        await screen.findByRole('button', { name: /答えを見る/ });
+        expect(headerCount('残り2枚・やり直し1枚')).toBeInTheDocument();
 
-      // Correctly answering a card that was never marked wrong should still
-      // decrement 残り, leaving やり直し untouched.
-      await user.click(screen.getByRole('button', { name: /答えを見る/ }));
-      await user.click(await screen.findByRole('button', { name: /^正解$/ }));
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: /答えを見る/ }),
-        ).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
+        });
+        await user.click(
+          within(editor).getByRole('button', { name: '閉じる' }),
+        );
+
+        expect(headerCount('残り2枚・やり直し1枚')).toBeInTheDocument();
       });
-      expect(headerCount('残り1枚・やり直し1枚')).toBeInTheDocument();
     });
 
-    it('keeps a typed answer that was not yet revealed', async () => {
-      await resetDatabase();
-      const user = userEvent.setup();
-      await createVocabularyCard({
-        wordJa: '保険',
-        reading: 'ほけん',
-        definitionsEn: [''],
-        images: [],
-        exampleSentences: [],
+    describe('after saving an edit', () => {
+      it('shows the edited card', async () => {
+        await seedReadingCard();
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.type(
+          await screen.findByLabelText(/ひらがなで/),
+          'ほ{Enter}',
+        );
+        await screen.findByRole('button', { name: /^正解$/ });
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
+        });
+        const reading = within(editor).getByDisplayValue('ほけん');
+        await user.clear(reading);
+        await user.type(reading, 'ほ');
+        await user.click(within(editor).getByRole('button', { name: '保存' }));
+
+        await waitFor(() => expect(editor).not.toBeInTheDocument());
+        expect(
+          await screen.findByRole('group', { name: '答え' }),
+        ).toBeInTheDocument();
       });
-
-      render(
-        <MemoryRouter initialEntries={['/review']}>
-          <AuthProvider>
-            <CardSyncProvider>
-              <Routes>
-                <Route path="/review" element={<ReviewSessionPage />} />
-                <Route path="/cards/:cardId" element={<CardEditPage />} />
-              </Routes>
-            </CardSyncProvider>
-          </AuthProvider>
-        </MemoryRouter>,
-      );
-
-      const input = await screen.findByLabelText(/ひらがなで/);
-      await user.type(input, 'ほけ');
-
-      await user.click(screen.getByRole('link', { name: 'カード編集' }));
-      await user.click(await screen.findByRole('link', { name: /戻る/ }));
-
-      const restoredInput = await screen.findByLabelText(/ひらがなで/);
-      expect(restoredInput).toHaveValue('ほけ');
-      expect(
-        screen.queryByRole('button', { name: /^正解$/ }),
-      ).not.toBeInTheDocument();
-    });
-
-    it('keeps a revealed answer showing', async () => {
-      await resetDatabase();
-      const user = userEvent.setup();
-      await createVocabularyCard({
-        wordJa: '保険',
-        reading: 'ほけん',
-        definitionsEn: [''],
-        images: [],
-        exampleSentences: [],
-      });
-
-      render(
-        <MemoryRouter initialEntries={['/review']}>
-          <AuthProvider>
-            <CardSyncProvider>
-              <Routes>
-                <Route path="/review" element={<ReviewSessionPage />} />
-                <Route path="/cards/:cardId" element={<CardEditPage />} />
-              </Routes>
-            </CardSyncProvider>
-          </AuthProvider>
-        </MemoryRouter>,
-      );
-
-      const input = await screen.findByLabelText(/ひらがなで/);
-      await user.type(input, 'ほけ{Enter}');
-      expect(
-        await screen.findByRole('button', { name: /^正解$/ }),
-      ).toBeInTheDocument();
-
-      await user.click(screen.getByRole('link', { name: 'カード編集' }));
-      await user.click(await screen.findByRole('link', { name: /戻る/ }));
-
-      expect(
-        await screen.findByRole('button', { name: /^正解$/ }),
-      ).toBeInTheDocument();
-      expect(
-        document.querySelector('[data-reading-diff-line="yours"]')?.textContent,
-      ).toContain('ほけ');
     });
   });
 
@@ -537,12 +467,9 @@ describe('ReviewSessionPage', () => {
         images: [],
         exampleSentences: [],
       });
+      await keepOnlyModeDue(card.id, 'vocab_type_reading');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_reading`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -654,14 +581,11 @@ describe('ReviewSessionPage', () => {
           images: [],
           exampleSentences: [],
         });
+        await keepOnlyModeDue(card.id, 'vocab_type_reading');
         const schedulesBefore = await db.scheduling.toArray();
         await db.queuedChanges.clear();
         render(
-          <MemoryRouter
-            initialEntries={[
-              `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_reading`,
-            ]}
-          >
+          <MemoryRouter initialEntries={['/review']}>
             <AuthProvider>
               <CardSyncProvider>
                 <Routes>
@@ -834,13 +758,10 @@ describe('ReviewSessionPage', () => {
     });
   });
 
-  function renderResumed(cardId: string, modeId: string) {
+  async function renderReviewOf(cardId: string, modeId: ReviewModeId) {
+    await keepOnlyModeDue(cardId, modeId);
     render(
-      <MemoryRouter
-        initialEntries={[
-          `/review?resumeCardId=${cardId}&resumeModeId=${modeId}`,
-        ]}
-      >
+      <MemoryRouter initialEntries={['/review']}>
         <AuthProvider>
           <CardSyncProvider>
             <Routes>
@@ -899,12 +820,9 @@ describe('ReviewSessionPage', () => {
         exampleSentences: [],
       });
 
+      await keepOnlyModeDue(card.id, 'vocab_type_word_from_clue');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_word_from_clue`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -939,12 +857,9 @@ describe('ReviewSessionPage', () => {
         confusedWith: ['痩せる'],
       });
 
+      await keepOnlyModeDue(card.id, 'vocab_type_word_from_clue');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_word_from_clue`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -981,12 +896,9 @@ describe('ReviewSessionPage', () => {
         images: [],
       });
 
+      await keepOnlyModeDue(card.id, 'grammar_type_construction');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=grammar_type_construction`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -1020,12 +932,9 @@ describe('ReviewSessionPage', () => {
         exampleSentences: [],
       });
 
+      await keepOnlyModeDue(card.id, 'vocab_type_word_from_clue');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_word_from_clue`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -1113,7 +1022,7 @@ describe('ReviewSessionPage', () => {
         exampleSentences: [],
         alternateAnswers: ['ねこ'],
       });
-      renderResumed(card.id, 'vocab_type_word_from_clue');
+      await renderReviewOf(card.id, 'vocab_type_word_from_clue');
 
       const input = await screen.findByLabelText('日本語で');
       await user.type(input, 'ねこ{Enter}');
@@ -1132,12 +1041,9 @@ describe('ReviewSessionPage', () => {
         exampleSentences: [],
       });
 
+      await keepOnlyModeDue(card.id, 'vocab_type_word_from_clue');
       render(
-        <MemoryRouter
-          initialEntries={[
-            `/review?resumeCardId=${card.id}&resumeModeId=vocab_type_word_from_clue`,
-          ]}
-        >
+        <MemoryRouter initialEntries={['/review']}>
           <AuthProvider>
             <CardSyncProvider>
               <Routes>
@@ -1183,6 +1089,20 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
       due: Temporal.Now.instant().epochMilliseconds,
     });
     return card;
+  }
+
+  function renderLeechReview() {
+    render(
+      <MemoryRouter initialEntries={['/review']}>
+        <AuthProvider>
+          <CardSyncProvider>
+            <Routes>
+              <Route path="/review" element={<ReviewSessionPage />} />
+            </Routes>
+          </CardSyncProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
   }
 
   async function answerIncorrectlyAndOpenLeechModal(
@@ -1245,28 +1165,34 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
     expect(await db.cards.get(card.id)).toBeUndefined();
   });
 
-  it('opens the card editor when 編集 is picked', async () => {
-    await resetDatabase();
-    const user = userEvent.setup();
-    await seedCardNearLeechThreshold();
+  describe('when 編集 is picked', () => {
+    it('opens the card editor over the review', async () => {
+      await resetDatabase();
+      const user = userEvent.setup();
+      await seedCardNearLeechThreshold();
+      renderLeechReview();
 
-    render(
-      <MemoryRouter initialEntries={['/review']}>
-        <AuthProvider>
-          <CardSyncProvider>
-            <Routes>
-              <Route path="/review" element={<ReviewSessionPage />} />
-              <Route path="/cards/:cardId" element={<CardEditPage />} />
-            </Routes>
-          </CardSyncProvider>
-        </AuthProvider>
-      </MemoryRouter>,
-    );
+      await answerIncorrectlyAndOpenLeechModal(user);
+      await user.click(screen.getByRole('button', { name: '編集' }));
 
-    await answerIncorrectlyAndOpenLeechModal(user);
-    await user.click(screen.getByRole('button', { name: '編集' }));
+      const editor = await screen.findByRole('dialog', { name: 'カード編集' });
+      expect(within(editor).getByDisplayValue('保険')).toBeInTheDocument();
+    });
 
-    expect(await screen.findByDisplayValue('保険')).toBeInTheDocument();
+    it('moves on to the next card once the editor closes', async () => {
+      await resetDatabase();
+      const user = userEvent.setup();
+      await seedCardNearLeechThreshold();
+      renderLeechReview();
+
+      await answerIncorrectlyAndOpenLeechModal(user);
+      await user.click(screen.getByRole('button', { name: '編集' }));
+      const editor = await screen.findByRole('dialog', { name: 'カード編集' });
+      await user.click(within(editor).getByRole('button', { name: '閉じる' }));
+
+      expect(await screen.findByLabelText(/ひらがなで/)).toHaveValue('');
+      expect(headerCount('残り0枚・やり直し1枚')).toBeInTheDocument();
+    });
   });
 
   it('clears the leech flag when its badge is clicked', async () => {

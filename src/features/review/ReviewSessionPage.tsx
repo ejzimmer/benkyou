@@ -4,6 +4,7 @@ import { ReviewSessionComplete } from './ReviewSessionComplete';
 import { ReviewSessionHeader } from './ReviewSessionHeader';
 import { ReviewCard } from './ReviewCard';
 import { LeechModal } from './LeechModal';
+import { ReviewCardEditModal } from './ReviewCardEditModal';
 import { DuplicateCardsModal } from '../cards/DuplicateCardsModal';
 import {
   clearReviewSessionTimer,
@@ -14,6 +15,7 @@ import { useDuplicateReview } from './useDuplicateReview';
 import { useEnterToShowAnswer } from './useEnterToShowAnswer';
 import { useReviewFocus } from './useReviewFocus';
 import { useReviewSession } from './useReviewSession';
+import { useReviewCardEditor } from './useReviewCardEditor';
 import { removeKeysForCards } from './useWrongKeys';
 import { LoadingScreen } from '../../ui/LoadingScreen';
 import './ReviewSessionPage.css';
@@ -40,19 +42,18 @@ export function ReviewSessionPage() {
     // where Enter just re-opens the modal, or to nothing at all if
     // dismissing the last match unmounted that badge.
     onClose: focus.restoreFocus,
-    onMerge: (mergedCard, removedCardIds) => {
-      // The merged-in cards are gone, so their own items can't be reviewed
-      // any more; this card's items show its merged content.
-      session.setSessionQueue((q) =>
-        q
-          .filter((it) => !removedCardIds.has(it.card.id))
-          .map((it) =>
-            it.card.id === mergedCard.id ? { ...it, card: mergedCard } : it,
-          ),
-      );
+    onMerge: (_mergedCard, removedCardIds) => {
       session.updateWrongKeys((prev) =>
         removeKeysForCards(prev, removedCardIds),
       );
+    },
+  });
+  const editor = useReviewCardEditor({
+    // Like the duplicate list, the editor shows the answer.
+    onOpen: session.stopClock,
+    onClose: (afterLeech) => {
+      if (afterLeech) session.continueAfterLeechEdit();
+      else focus.restoreFocus();
     },
   });
 
@@ -64,7 +65,8 @@ export function ReviewSessionPage() {
       Boolean(current) &&
       !pendingIncorrectDelay &&
       !loading &&
-      !duplicates.isOpen,
+      !duplicates.isOpen &&
+      editor.editedCardId === null,
     session.tryShowAnswer,
   );
 
@@ -77,15 +79,6 @@ export function ReviewSessionPage() {
       navigate(BACK_TO, { replace: true });
     }
   }, [loading, current, session.hadDueItems, navigate]);
-
-  function editLeechCard() {
-    if (!session.leechJudgement) return;
-    const { card } = session.leechJudgement.item;
-    session.dismissLeechJudgement();
-    navigate(
-      `/cards/${encodeURIComponent(card.id)}?returnTo=${encodeURIComponent('/review')}`,
-    );
-  }
 
   if (loading) return <LoadingScreen />;
 
@@ -103,22 +96,14 @@ export function ReviewSessionPage() {
     return null;
   }
 
-  const reviewReturnParams = new URLSearchParams({
-    resumeCardId: current.card.id,
-    resumeModeId: current.modeId,
-    resumePhase: phase,
-    resumeTyped: typed,
-  });
-
   return (
     <div className="page review">
       <ReviewSessionHeader
-        card={current.card}
         isLeech={Boolean(current.isLeech)}
         remainingCount={session.sessionQueue.length - session.wrongCount}
         wrongCount={session.wrongCount}
         duplicateCount={duplicates.matches.length}
-        editReturnTo={`/review?${reviewReturnParams}`}
+        onEdit={() => editor.open(current.card.id)}
         onLeave={() => clearReviewSessionTimer(SCOPE_KEY)}
         onClearLeech={() => void session.clearCurrentLeech()}
         onShowDuplicates={duplicates.open}
@@ -158,9 +143,19 @@ export function ReviewSessionPage() {
         />
       )}
 
-      {session.leechJudgement && (
+      {editor.editedCardId !== null && (
+        <ReviewCardEditModal
+          cardId={editor.editedCardId}
+          onClose={editor.close}
+        />
+      )}
+
+      {session.leechJudgement && editor.editedCardId === null && (
         <LeechModal
-          onEdit={editLeechCard}
+          onEdit={() => {
+            if (session.leechJudgement)
+              editor.open(session.leechJudgement.item.card.id, true);
+          }}
           onDelete={() => void session.deleteLeechCard()}
           onDismiss={() => void session.keepLeech()}
         />

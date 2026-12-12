@@ -1,10 +1,4 @@
-import {
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-  useParams,
-} from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { CardEditPage } from '../cards/CardEditPage';
 import { CollectionPage } from '../collection/CollectionPage';
 import { ReviewSessionPage } from '../review/ReviewSessionPage';
@@ -32,20 +26,14 @@ export function CardsTab() {
   );
 }
 
-/** Card links from before decks were removed, e.g. a review's saved
- *  `returnTo`, go to the same card without the deck. */
+/** Card links from before decks were removed go to the same card without
+ *  the deck. */
 function LegacyDeckCardRedirect() {
   const { cardId = '' } = useParams();
-  const { search } = useLocation();
-  return (
-    <Navigate to={`/cards/${encodeURIComponent(cardId)}${search}`} replace />
-  );
+  return <Navigate to={`/cards/${encodeURIComponent(cardId)}`} replace />;
 }
 
-/** Old deck-scoped review links (e.g. a card-edit tab's `returnTo` from
- *  before decks were hidden) go to the whole-collection review, keeping any
- *  resume state in the query string. */
+/** Old deck-scoped review links go to the whole-collection review. */
 function LegacyDeckReviewRedirect() {
-  const { search } = useLocation();
-  return <Navigate to={`/review${search}`} replace />;
+  return <Navigate to="/review" replace />;
 }
