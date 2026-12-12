@@ -33,7 +33,6 @@ function Modal({ trigger: Trigger, onClose, children }: ModalProps) {
       <dialog
         ref={dialogRef}
         className="modal"
-        // @ts-ignore closedby does exist really
         closedby="any"
         onClose={onClose}
       >

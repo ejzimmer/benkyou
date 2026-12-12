@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 /**
  * Enter reveals the answer when nothing that handles Enter itself is focused
@@ -6,8 +6,7 @@ import { useEffect, useRef } from 'react';
  * separately.
  */
 export function useEnterToShowAnswer(enabled: boolean, showAnswer: () => void) {
-  const showAnswerRef = useRef(showAnswer);
-  showAnswerRef.current = showAnswer;
+  const showAnswerOnEnter = useEffectEvent(showAnswer);
 
   useEffect(() => {
     if (!enabled) return;
@@ -26,7 +25,7 @@ export function useEnterToShowAnswer(enabled: boolean, showAnswer: () => void) {
         return;
       }
       event.preventDefault();
-      showAnswerRef.current();
+      showAnswerOnEnter();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

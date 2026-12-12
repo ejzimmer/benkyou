@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import type { DueItem } from '../../services/review';
 import { VocabMeaningPrompt } from './VocabMeaningPrompt';
 import { VocabReadingPrompt } from './VocabReadingPrompt';
@@ -80,13 +80,13 @@ export function ReviewSessionPromptBody({
   // used by both reading-quiz modes below. Reset whenever the prompt changes
   // (new card, mode, or a return via undo) since this component instance can
   // be reused across cards rather than remounted.
-  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [extrasOpenFor, setExtrasOpenFor] = useState<string | null>(null);
   const extrasContentId = useId();
-  useEffect(() => setExtrasOpen(false), [promptKey]);
+  const extrasOpen = extrasOpenFor === promptKey;
 
   const extras = {
     open: extrasOpen,
-    toggle: () => setExtrasOpen((open) => !open),
+    toggle: () => setExtrasOpenFor(extrasOpen ? null : promptKey),
     contentId: extrasContentId,
   };
   const modeProps = {

@@ -15,6 +15,7 @@ npm test                # vitest run — full suite
 npm run test:rules      # Firestore security rules, against the emulator (needs Java)
 npm run build           # tsc --noEmit && vite build (output: build/)
 npm run preview         # preview the production build
+npm run lint            # ESLint (TypeScript and React hooks rules)
 npm run format          # Prettier: rewrite every file in place
 npm run format:check    # Prettier: fail if anything isn't formatted
 ```
@@ -26,7 +27,7 @@ npx vitest run src/features/review/ReviewSessionPage.test.tsx
 npx vitest run -t "blocks submitting a reading answer"
 ```
 
-There is no ESLint. Type checking (`tsc --noEmit`, part of `npm run build`) and Prettier (`npm run format:check`, config in `.prettierrc.json`) are the static checks; run both before pushing.
+The static checks are type checking (`tsc --noEmit`, part of `npm run build`), ESLint (`npm run lint`, config in `eslint.config.js`) and Prettier (`npm run format:check`, config in `.prettierrc.json`); run all three before pushing.
 
 Requires Node **26+** (`engines` in `package.json`; `.nvmrc`/`.node-version` pin it), which has `Temporal` built in. Use npm (`package-lock.json`), not yarn.
 
