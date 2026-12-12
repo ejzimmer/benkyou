@@ -57,9 +57,10 @@ export function useReviewSession(scopeKey: string) {
    *  its result is on screen. A second click on 正解 or 不正解 before then
    *  would grade the card again and drop the next card unseen. */
   const busyRef = useRef(false);
+  const currentKey = current ? buildDueItemKey(current) : null;
   useEffect(() => {
     busyRef.current = false;
-  }, [current, phase, leechJudgement]);
+  }, [currentKey, phase, leechJudgement]);
 
   function claimBusy(): boolean {
     if (busyRef.current) return false;
@@ -88,8 +89,9 @@ export function useReviewSession(scopeKey: string) {
   /** Requeues an incorrectly-judged item for a later retry this session,
    *  pausing briefly before the next card. */
   function advanceAfterIncorrect({ item, wasWrong, key }: LeechJudgement) {
-    if (sessionQueue.length === 0) return;
-    const rest = sessionQueue.slice(1);
+    const rest = sessionQueue.filter(
+      (queued) => buildDueItemKey(queued) !== key,
+    );
     setSessionQueue(requeueAfterIncorrect(rest, item));
     if (!wasWrong) updateWrongKeys((prev) => addKey(prev, key));
     showPrompt();
@@ -222,7 +224,7 @@ export function useReviewSession(scopeKey: string) {
       });
     }
     const restoredTyped = matchesUndone ? lastAnswer.typed : '';
-    showRestoredAnswer(restoredTyped);
+    showRestoredAnswer(undone, restoredTyped);
   }
 
   return {

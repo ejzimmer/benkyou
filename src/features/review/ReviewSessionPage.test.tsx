@@ -429,6 +429,48 @@ describe('ReviewSessionPage', () => {
       });
     });
 
+    describe('after deleting the card', () => {
+      it('starts the next card afresh', async () => {
+        await resetDatabase();
+        await createVocabularyCard({
+          wordJa: '保険',
+          reading: 'ほけん',
+          definitionsEn: [],
+          images: [],
+          exampleSentences: [],
+        });
+        await createVocabularyCard({
+          wordJa: '運営',
+          reading: 'うんえい',
+          definitionsEn: [],
+          images: [],
+          exampleSentences: [],
+        });
+        const user = userEvent.setup();
+        renderReview();
+
+        const input = await screen.findByLabelText(/ひらがなで/);
+        const shownWord = screen.getByText(/保険|運営/).textContent;
+        await user.type(input, 'ほ');
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
+        });
+        await user.click(within(editor).getByRole('button', { name: '削除' }));
+        await user.click(
+          within(await screen.findByRole('dialog', { name: '' })).getByRole(
+            'button',
+            { name: '削除' },
+          ),
+        );
+
+        await waitFor(() => expect(editor).not.toBeInTheDocument());
+        const remainingWord = shownWord === '保険' ? '運営' : '保険';
+        expect(await screen.findByText(remainingWord)).toBeInTheDocument();
+        expect(screen.getByLabelText(/ひらがなで/)).toHaveValue('');
+      });
+    });
+
     describe('after saving an edit', () => {
       it('shows the edited card', async () => {
         await seedReadingCard();
@@ -1179,7 +1221,23 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
       expect(within(editor).getByDisplayValue('保険')).toBeInTheDocument();
     });
 
-    it('moves on to the next card once the editor closes', async () => {
+    it('moves on once the edit is saved', async () => {
+      await resetDatabase();
+      const user = userEvent.setup();
+      await seedCardNearLeechThreshold();
+      renderLeechReview();
+
+      await answerIncorrectlyAndOpenLeechModal(user);
+      await user.click(screen.getByRole('button', { name: '編集' }));
+      const editor = await screen.findByRole('dialog', { name: 'カード編集' });
+      await user.click(within(editor).getByRole('button', { name: '保存' }));
+
+      await waitFor(() => expect(editor).not.toBeInTheDocument());
+      expect(await screen.findByLabelText(/ひらがなで/)).toHaveValue('');
+      expect(headerCount('残り0枚・やり直し1枚')).toBeInTheDocument();
+    });
+
+    it('goes back to the leech prompt when the editor is closed unsaved', async () => {
       await resetDatabase();
       const user = userEvent.setup();
       await seedCardNearLeechThreshold();
@@ -1190,8 +1248,9 @@ describe('ReviewSessionPage when a card becomes a leech', () => {
       const editor = await screen.findByRole('dialog', { name: 'カード編集' });
       await user.click(within(editor).getByRole('button', { name: '閉じる' }));
 
-      expect(await screen.findByLabelText(/ひらがなで/)).toHaveValue('');
-      expect(headerCount('残り0枚・やり直し1枚')).toBeInTheDocument();
+      expect(
+        await screen.findByText('リーチと判定されました'),
+      ).toBeInTheDocument();
     });
   });
 

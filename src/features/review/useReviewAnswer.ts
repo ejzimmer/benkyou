@@ -6,6 +6,7 @@ import { isReadingTypingMode } from './reviewFlowHelpers';
 import { findAnswerWarning } from './findAnswerWarning';
 import { useAnswerWarning } from './useAnswerWarning';
 import type { ReviewPhase } from './useReviewFocus';
+import { buildDueItemKey } from './dueQueueOrder';
 
 /**
  * The answer to the card at the front of the queue: what's typed, whether
@@ -23,29 +24,45 @@ export function useReviewAnswer(
   const startedAtRef = useRef<number | null>(null);
   /** Prompt shown → "Show answer", for the FSRS latency heuristic. */
   const [promptToRevealMs, setPromptToRevealMs] = useState<number | null>(null);
+  const currentKey = current ? buildDueItemKey(current) : null;
+  /** The item the typed or revealed answer belongs to; null for a fresh
+   *  prompt. */
+  const [answerKey, setAnswerKey] = useState<string | null>(null);
+
+  // The item on screen went away without being judged (deleted, or edited
+  // so its mode no longer applies), so its answer mustn't carry over.
+  if (answerKey !== null && answerKey !== currentKey) {
+    setAnswerKey(null);
+    setTyped('');
+    setPhase('prompt');
+    setPromptToRevealMs(null);
+    clearWarning();
+  }
 
   useEffect(() => {
-    if (current && phase === 'prompt' && !isPaused) {
+    if (currentKey && phase === 'prompt' && !isPaused) {
       startedAtRef.current = performance.now();
     }
-  }, [current, phase, isPaused]);
+  }, [currentKey, phase, isPaused]);
 
   const changeTyped = useCallback(
     (value: string) => {
       clearWarningOnEdit();
+      setAnswerKey(currentKey);
       if (current && isReadingTypingMode(current.modeId)) {
         setTyped(toHiragana(value, { IMEMode: true }));
       } else {
         setTyped(value);
       }
     },
-    [current, clearWarningOnEdit],
+    [current, currentKey, clearWarningOnEdit],
   );
 
   /** Shows a fresh prompt, optionally with an answer already typed. */
   const showPrompt = useCallback(
     (restoredTyped = '') => {
       setTyped(restoredTyped);
+      setAnswerKey(null);
       clearWarning();
       startedAtRef.current = null;
       setPromptToRevealMs(null);
@@ -57,8 +74,9 @@ export function useReviewAnswer(
   /** Shows the answer side with no prompt→reveal timing: `null` grades a
    *  correct answer neutrally. */
   const showRestoredAnswer = useCallback(
-    (restoredTyped: string) => {
+    (item: DueItem, restoredTyped: string) => {
       setTyped(restoredTyped);
+      setAnswerKey(buildDueItemKey(item));
       clearWarning();
       startedAtRef.current = null;
       setPromptToRevealMs(null);
@@ -81,6 +99,7 @@ export function useReviewAnswer(
     const elapsed =
       startedAt != null ? Math.round(performance.now() - startedAt) : null;
     setPromptToRevealMs(elapsed);
+    setAnswerKey(currentKey);
     setPhase('answer');
   }
 

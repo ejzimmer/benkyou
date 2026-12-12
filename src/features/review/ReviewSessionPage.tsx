@@ -51,9 +51,11 @@ export function ReviewSessionPage() {
   const editor = useReviewCardEditor({
     // Like the duplicate list, the editor shows the answer.
     onOpen: session.stopClock,
-    onClose: (afterLeech) => {
-      if (afterLeech) session.continueAfterLeechEdit();
-      else focus.restoreFocus();
+    onClose: ({ afterLeech, saved }) => {
+      // Backing out of the editor without saving goes back to the leech
+      // prompt, which is still waiting on a choice.
+      if (afterLeech && saved) session.continueAfterLeechEdit();
+      else if (!afterLeech) focus.restoreFocus();
     },
   });
 
@@ -147,6 +149,7 @@ export function ReviewSessionPage() {
         <ReviewCardEditModal
           cardId={editor.editedCardId}
           onClose={editor.close}
+          onDone={editor.finish}
         />
       )}
 
