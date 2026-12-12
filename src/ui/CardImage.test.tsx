@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { db } from '../lib/db/schema';
+import { resetDatabase } from '../test/db';
 import { CardImage } from './CardImage';
 
-const getImageUrl = vi.fn();
+const downloadImageNow = vi.fn();
 vi.mock('../services/media', () => ({
-  getImageUrl: (...args: unknown[]) => getImageUrl(...args),
+  downloadImageNow: (...args: unknown[]) => downloadImageNow(...args),
 }));
 
 let mockAuth: { user: { uid: string } | null; offlineOnly: boolean } = {
@@ -16,56 +18,110 @@ vi.mock('../lib/auth/AuthContext', () => ({
   useAuth: () => mockAuth,
 }));
 
+function saveImageOnDevice() {
+  return db.media.put({
+    id: 'm1',
+    blob: new Blob(['image'], { type: 'image/png' }),
+    mimeType: 'image/png',
+    updatedAt: 1,
+  });
+}
+
 describe('CardImage', () => {
-  beforeEach(() => {
-    getImageUrl.mockReset();
+  beforeEach(async () => {
+    await resetDatabase();
+    downloadImageNow.mockReset();
+    downloadImageNow.mockResolvedValue(undefined);
     mockAuth = { user: { uid: 'u1' }, offlineOnly: false };
-    // jsdom doesn't implement revokeObjectURL; the component calls it on
-    // unmount/re-fetch for real browsers' sake.
+    // jsdom has no object URLs.
+    URL.createObjectURL = vi.fn(() => 'blob:m1');
     URL.revokeObjectURL = vi.fn();
   });
 
-  it('shows a sync button alongside the missing-image message when signed in', async () => {
-    getImageUrl.mockResolvedValue(null);
-    render(<CardImage mediaId="m1" />);
+  describe('when the image is on this device', () => {
+    it('shows it', async () => {
+      await saveImageOnDevice();
+      const { container } = render(<CardImage mediaId="m1" />);
 
-    await waitFor(() => {
-      expect(screen.getByText('画像が見つかりません')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(container.querySelector('img')).toHaveAttribute(
+          'src',
+          'blob:m1',
+        );
+      });
     });
-    expect(
-      screen.getByRole('button', { name: '画像を同期' }),
-    ).toBeInTheDocument();
   });
 
-  it('omits the sync button when offline-only', async () => {
-    mockAuth = { user: null, offlineOnly: true };
-    getImageUrl.mockResolvedValue(null);
-    render(<CardImage mediaId="m1" />);
+  describe('when the image is not on this device', () => {
+    it('downloads it and shows it', async () => {
+      downloadImageNow.mockImplementation(saveImageOnDevice);
+      const { container } = render(<CardImage mediaId="m1" />);
 
-    await waitFor(() => {
-      expect(screen.getByText('画像が見つかりません')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(container.querySelector('img')).toHaveAttribute(
+          'src',
+          'blob:m1',
+        );
+      });
+      expect(downloadImageNow).toHaveBeenCalledWith('m1', mockAuth.user);
     });
-    expect(
-      screen.queryByRole('button', { name: '画像を同期' }),
-    ).not.toBeInTheDocument();
-  });
 
-  it('retries fetching just this image and shows it once the sync succeeds', async () => {
-    const user = userEvent.setup();
-    getImageUrl.mockResolvedValueOnce(null);
-    const { container } = render(<CardImage mediaId="m1" />);
+    it('shows it once the background sync saves it', async () => {
+      downloadImageNow.mockReturnValue(new Promise(() => {}));
+      const { container } = render(<CardImage mediaId="m1" />);
+      expect(screen.getByText('読み込み中…')).toBeInTheDocument();
 
-    const button = await screen.findByRole('button', { name: '画像を同期' });
+      await saveImageOnDevice();
 
-    getImageUrl.mockResolvedValueOnce('blob:found');
-    await user.click(button);
-
-    await waitFor(() => {
-      expect(container.querySelector('img')).toHaveAttribute(
-        'src',
-        'blob:found',
-      );
+      await waitFor(() => {
+        expect(container.querySelector('img')).toHaveAttribute(
+          'src',
+          'blob:m1',
+        );
+      });
     });
-    expect(getImageUrl).toHaveBeenLastCalledWith('m1', mockAuth.user);
+
+    describe('and the cloud does not have it', () => {
+      it('says so, with a button to try again', async () => {
+        render(<CardImage mediaId="m1" />);
+
+        expect(
+          await screen.findByText('画像が見つかりません'),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: '画像を同期' }),
+        ).toBeInTheDocument();
+      });
+
+      it('shows the image once trying again finds it', async () => {
+        const user = userEvent.setup();
+        const { container } = render(<CardImage mediaId="m1" />);
+        const button = await screen.findByRole('button', {
+          name: '画像を同期',
+        });
+
+        downloadImageNow.mockImplementation(saveImageOnDevice);
+        await user.click(button);
+
+        await waitFor(() => {
+          expect(container.querySelector('img')).toHaveAttribute(
+            'src',
+            'blob:m1',
+          );
+        });
+      });
+    });
+
+    describe('when offline-only', () => {
+      it('says it is missing without trying to download it', async () => {
+        mockAuth = { user: null, offlineOnly: true };
+        render(<CardImage mediaId="m1" />);
+
+        expect(
+          await screen.findByText('画像が見つかりません'),
+        ).toBeInTheDocument();
+        expect(downloadImageNow).not.toHaveBeenCalled();
+      });
+    });
   });
 });

@@ -1,10 +1,11 @@
-import { db, type MediaRow } from '../lib/db/schema';
+import { db } from '../lib/db/schema';
 import { createId } from '../lib/db/id';
 import {
   deleteImageOnDevice,
   saveImageForSync,
 } from '../lib/cardSync/localImages';
 import { createStorageCardImageRemote } from '../lib/cardSync/storageCardImageRemote';
+import { downloadCardImage } from '../lib/cardSync/transferCardImages';
 import { getFirebaseStorage } from '../lib/firebase';
 import type { User } from 'firebase/auth';
 
@@ -25,37 +26,15 @@ export async function deleteImageBlob(mediaId: string): Promise<void> {
   await deleteImageOnDevice(mediaId);
 }
 
-/** Ensure image bytes exist in IndexedDB; download from Storage when missing. */
-export async function ensureMediaCached(
+export async function downloadImageNow(
   mediaId: string,
-  user: User | null,
-): Promise<MediaRow | null> {
-  const existing = await db.media.get(mediaId);
-  if (existing?.blob && existing.blob.size > 0) return existing;
-
+  user: User,
+): Promise<void> {
   const storage = getFirebaseStorage();
-  if (!user || !storage) return existing ?? null;
-
-  const downloaded = await createStorageCardImageRemote(storage, user.uid)
-    .downloadImage(mediaId)
-    .catch(() => null);
-  if (!downloaded || downloaded.blob.size === 0) return null;
-
-  const row: MediaRow = {
-    id: mediaId,
-    blob: downloaded.blob,
-    mimeType: existing?.mimeType ?? downloaded.mimeType,
-    updatedAt: Temporal.Now.instant().epochMilliseconds,
-  };
-  await db.media.put(row);
-  return row;
-}
-
-export async function getImageUrl(
-  mediaId: string,
-  user: User | null = null,
-): Promise<string | null> {
-  const row = await ensureMediaCached(mediaId, user);
-  if (!row) return null;
-  return URL.createObjectURL(row.blob);
+  if (!storage) return;
+  await downloadCardImage(
+    db,
+    createStorageCardImageRemote(storage, user.uid),
+    mediaId,
+  );
 }
