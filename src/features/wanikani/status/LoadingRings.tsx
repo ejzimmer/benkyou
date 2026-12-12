@@ -1,5 +1,5 @@
 import './LoadingRings.css';
-import { GEM_COLOURS } from './gemColours';
+import { GEM_COLOURS, getGemName } from './gemColours';
 import {
   calculateRingDash,
   KANJI_RING,
@@ -39,7 +39,7 @@ export function LoadingRings() {
             cx={CENTRE}
             cy={CENTRE}
             r={r}
-            stroke={`url(#wanikani-status-gem-${type})`}
+            stroke={`url(#gem-${getGemName(type)})`}
             strokeOpacity={0.6}
             strokeWidth={width}
             strokeLinecap="round"

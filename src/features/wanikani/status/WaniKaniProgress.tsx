@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { InvalidApiKeyError } from './api';
-import { GemDefs } from './GemDefs';
 import { LevelGems } from './LevelGems';
 import { CurrentLevel } from './CurrentLevel';
 import { CurrentLevelSkeleton } from './CurrentLevelSkeleton';
@@ -35,7 +34,6 @@ export function WaniKaniProgress({
   if (!data) {
     return (
       <div className="wanikani-status">
-        <GemDefs />
         <CurrentLevelSkeleton />
         <LevelGemsSkeleton />
         <SrsProgressSkeleton />
@@ -45,7 +43,6 @@ export function WaniKaniProgress({
 
   return (
     <div className="wanikani-status">
-      <GemDefs />
       <CurrentLevel data={data} />
       <LevelGems data={data} />
       <SrsProgress data={data} />

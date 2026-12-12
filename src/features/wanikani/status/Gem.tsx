@@ -1,5 +1,5 @@
 import { calculateGemShape } from './gemGeometry';
-import { EMPTY_GEM_COLOUR, GEM_COLOURS } from './gemColours';
+import { EMPTY_GEM_COLOUR, GEM_COLOURS, getGemName } from './gemColours';
 import { SubjectType } from './types';
 
 type GemProps = {
@@ -32,9 +32,9 @@ export function Gem({ type, cx, cy, r, percent, hasSparkle }: GemProps) {
       {!shape.isEmpty && (
         <polygon
           points={shape.fill}
-          fill={`url(#wanikani-status-gem-${type})`}
+          fill={`url(#gem-${getGemName(type)})`}
           filter={
-            shape.isFull ? `url(#wanikani-status-glow-${type})` : undefined
+            shape.isFull ? `url(#gem-glow-${getGemName(type)})` : undefined
           }
         />
       )}

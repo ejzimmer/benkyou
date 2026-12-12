@@ -1,4 +1,4 @@
-import { GEM_COLOURS } from './gemColours';
+import { GEM_COLOURS, getGemName } from './gemColours';
 import {
   calculateRingDash,
   drawStar,
@@ -65,7 +65,7 @@ export function LevelRings({ radical, kanji }: LevelRingsProps) {
                   cx={CENTRE}
                   cy={CENTRE}
                   r={r}
-                  stroke={`url(#wanikani-status-gem-${type})`}
+                  stroke={`url(#gem-${getGemName(type)})`}
                   strokeWidth={width}
                   strokeLinecap="round"
                   strokeDasharray={calculateRingDash(r, fraction)}
@@ -79,7 +79,7 @@ export function LevelRings({ radical, kanji }: LevelRingsProps) {
       ))}
       <path
         d={drawStar(...goal, 7)}
-        fill="url(#wanikani-status-gold)"
+        fill="url(#gem-gold)"
         stroke="#7a5a14"
         strokeWidth={0.5}
       />
