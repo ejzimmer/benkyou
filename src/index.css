@@ -630,9 +630,7 @@ fieldset.plain legend {
     max-width: 100%;
   }
 
-  .review-front-answer .answer-input-anchor > .error,
-  .review-front-answer .answer-input-anchor > .warn,
-  .review-front-answer .answer-input-anchor > .kanji-warning {
+  .review-front-answer .answer-input-anchor > .error {
     position: static;
   }
 }
@@ -728,9 +726,7 @@ fieldset.plain legend {
    renders as a plain `.stack` child, not inside an anchor — with nothing to
    protect from shifting, it can stay in normal flow and centered like any
    other single `.stack` child. */
-.answer-input-anchor > .error,
-.answer-input-anchor > .warn,
-.answer-input-anchor > .kanji-warning {
+.answer-input-anchor > .error {
   position: absolute;
   top: 100%;
   left: 0;

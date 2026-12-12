@@ -1,28 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { AnswerWarning } from './findAnswerWarning';
-
-/** The warning props `ReviewSessionPromptBody` takes. */
-export type AnswerWarningFlags = {
-  readingWarn: boolean;
-  kanjiWarn: boolean;
-  latinWarn: boolean;
-  nWarn: boolean;
-  confusedMatch: string | null;
-};
 
 export function useAnswerWarning() {
   const [warning, setWarning] = useState<AnswerWarning | null>(null);
-
-  const flags = useMemo<AnswerWarningFlags>(
-    () => ({
-      readingWarn: warning?.kind === 'reading',
-      kanjiWarn: warning?.kind === 'kanji',
-      latinWarn: warning?.kind === 'latin',
-      nWarn: warning?.kind === 'doubledN',
-      confusedMatch: warning?.kind === 'confused' ? warning.word : null,
-    }),
-    [warning],
-  );
 
   const clearWarning = useCallback(() => setWarning(null), []);
 
@@ -35,7 +15,7 @@ export function useAnswerWarning() {
   );
 
   return {
-    warningFlags: flags,
+    warning,
     showWarning: setWarning,
     clearWarning,
     clearWarningOnEdit,

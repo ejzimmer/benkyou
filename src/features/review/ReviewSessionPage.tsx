@@ -135,7 +135,7 @@ export function ReviewSessionPage() {
             phase={phase}
             typed={typed}
             onTypedChange={session.changeTyped}
-            warningFlags={session.warningFlags}
+            warning={session.warning}
             onShowAnswer={session.tryShowAnswer}
             showAnswerButtonRef={focus.showAnswerButtonRef}
             promptFocusToken={focus.promptFocusToken}

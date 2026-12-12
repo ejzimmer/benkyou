@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import type { AnswerWarning } from './findAnswerWarning';
 import type { DueItem } from '../../services/review';
 import { VocabMeaningPrompt } from './VocabMeaningPrompt';
 import { VocabReadingPrompt } from './VocabReadingPrompt';
@@ -11,19 +12,8 @@ export type ReviewSessionPromptBodyProps = {
   item: DueItem;
   typed: string;
   onTypedChange: (value: string) => void;
-  readingWarn: boolean;
-  kanjiWarn: boolean;
-  /** Typed answer contains Latin/English characters — a validation error,
-   * not a graded mistake, for modes expecting a Japanese answer. */
-  latinWarn?: boolean;
-  /** Reading answer is wrong only because of a missed doubled "n" before a
-   * vowel/や行 mora (e.g. typing "unei" instead of "unnei" for うんえい) —
-   * a validation error, not a graded mistake. */
-  nWarn?: boolean;
-  /** Typed answer matches a word the card author flagged (`confusedWith`) as
-   * easy to mix up with the actual answer — the matched word itself, so the
-   * message can name it. A validation error, not a graded mistake. */
-  confusedMatch?: string | null;
+  /** Why the typed answer can't be submitted yet, if it can't. */
+  warning?: AnswerWarning | null;
   /** Called when user presses Enter in a typing field */
   onTypedSubmit: () => void;
   /** Answer is visible — show the prompt only, not typing inputs or warnings */
@@ -60,11 +50,7 @@ export function ReviewSessionPromptBody({
   item,
   typed,
   onTypedChange,
-  readingWarn,
-  kanjiWarn,
-  latinWarn = false,
-  nWarn = false,
-  confusedMatch = null,
+  warning = null,
   onTypedSubmit,
   revealed = false,
   column,
@@ -93,11 +79,7 @@ export function ReviewSessionPromptBody({
     column,
     typed,
     onTypedChange,
-    readingWarn,
-    kanjiWarn,
-    latinWarn,
-    nWarn,
-    confusedMatch,
+    warning,
     onTypedSubmit,
     revealed,
     focusKey,

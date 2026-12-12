@@ -1,4 +1,5 @@
 import { TypingAnswerInput } from './TypingAnswerInput';
+import { AnswerWarningMessage } from './AnswerWarningMessage';
 import { CardImageRow } from '../../ui/CardImageRow';
 import { PromptExtrasToggle } from './PromptExtrasToggle';
 import { PromptExtrasContent } from './PromptExtrasContent';
@@ -22,8 +23,7 @@ export function GrammarReadingPrompt({
   column,
   typed,
   onTypedChange,
-  readingWarn,
-  nWarn,
+  warning,
   onTypedSubmit,
   revealed,
   focusKey,
@@ -130,14 +130,7 @@ export function GrammarReadingPrompt({
             />
           </label>
         )}
-        {readingWarn && (
-          <p className="error">読み方には、ひらがなのみを使用してください。</p>
-        )}
-        {nWarn && (
-          <p className="error">
-            「ん」が抜けているようです。母音の前や「や/ゆ/よ」の前では、「nn」と入力してみてください。
-          </p>
-        )}
+        <AnswerWarningMessage warning={warning} />
       </div>
     </div>
   );

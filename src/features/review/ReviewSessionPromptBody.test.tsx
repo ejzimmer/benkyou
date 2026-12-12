@@ -86,8 +86,6 @@ describe('ReviewSessionPromptBody', () => {
           item={vocabItem}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="answer"
         />,
@@ -105,8 +103,6 @@ describe('ReviewSessionPromptBody', () => {
           item={vocabItem}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="answer"
         />,
@@ -124,8 +120,6 @@ describe('ReviewSessionPromptBody', () => {
           item={grammarItem}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -145,8 +139,6 @@ describe('ReviewSessionPromptBody', () => {
           item={grammarItem}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -200,8 +192,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -238,8 +228,6 @@ describe('ReviewSessionPromptBody', () => {
         item,
         typed: '',
         onTypedChange: vi.fn(),
-        readingWarn: false,
-        kanjiWarn: false,
         onTypedSubmit: vi.fn(),
       });
 
@@ -284,8 +272,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -327,8 +313,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -372,8 +356,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -420,8 +402,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -467,8 +447,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -508,8 +486,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -546,8 +522,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -582,8 +556,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -618,8 +590,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -661,8 +631,6 @@ describe('ReviewSessionPromptBody', () => {
           item={item}
           typed=""
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
           onTypedSubmit={vi.fn()}
           column="question"
         />,
@@ -711,8 +679,6 @@ describe('ReviewSessionPromptBody', () => {
         item,
         typed: '',
         onTypedChange: vi.fn(),
-        readingWarn: false,
-        kanjiWarn: false,
         onTypedSubmit: vi.fn(),
         column: 'question' as const,
       };
@@ -782,8 +748,6 @@ describe('ReviewSessionPromptBody', () => {
         item,
         typed: '',
         onTypedChange: vi.fn(),
-        readingWarn: false,
-        kanjiWarn: false,
         onTypedSubmit: vi.fn(),
       });
 
@@ -841,8 +805,7 @@ describe('ReviewSessionPromptBody', () => {
           item={{ ...vocabItem, modeId: 'vocab_type_word_from_clue' }}
           typed="ねこ"
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn
+          warning={{ kind: 'kanji' }}
           onTypedSubmit={vi.fn()}
           column="answer"
         />,
@@ -874,8 +837,7 @@ describe('ReviewSessionPromptBody', () => {
           item={noInlineGapItem}
           typed="じしょ"
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn
+          warning={{ kind: 'kanji' }}
           onTypedSubmit={vi.fn()}
           column="answer"
         />,
@@ -890,9 +852,7 @@ describe('ReviewSessionPromptBody', () => {
           item={vocabItem}
           typed="うねいしゃ"
           onTypedChange={vi.fn()}
-          readingWarn={false}
-          kanjiWarn={false}
-          nWarn
+          warning={{ kind: 'doubledN' }}
           onTypedSubmit={vi.fn()}
           column="answer"
         />,
@@ -935,8 +895,6 @@ function StatefulPromptBody({
       item={item}
       typed={typed}
       onTypedChange={setTyped}
-      readingWarn={false}
-      kanjiWarn={false}
       onTypedSubmit={vi.fn()}
       column={column}
     />
@@ -952,8 +910,6 @@ describe('ReviewSessionPromptBody with several gaps', () => {
         item={twoGapItem}
         typed=""
         onTypedChange={vi.fn()}
-        readingWarn={false}
-        kanjiWarn={false}
         onTypedSubmit={vi.fn()}
         column="question"
       />,
@@ -982,8 +938,6 @@ describe('ReviewSessionPromptBody with several gaps', () => {
         item={twoGapItem}
         typed="流し, 呼ぶ"
         onTypedChange={vi.fn()}
-        readingWarn={false}
-        kanjiWarn={false}
         onTypedSubmit={vi.fn()}
         revealed
         column="question"

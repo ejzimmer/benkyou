@@ -201,8 +201,6 @@ function renderRevealedReview(item: DueItem) {
         item={item}
         typed=""
         onTypedChange={vi.fn()}
-        readingWarn={false}
-        kanjiWarn={false}
         onTypedSubmit={vi.fn()}
         revealed
         column="question"

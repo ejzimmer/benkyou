@@ -1,5 +1,5 @@
 import { TypingAnswerInput } from './TypingAnswerInput';
-import { KanjiWarning } from './KanjiWarning';
+import { AnswerWarningMessage } from './AnswerWarningMessage';
 import { CardImageRow } from '../../ui/CardImageRow';
 import { RubySentence } from '../../ui/KanjiRuby';
 import {
@@ -18,9 +18,7 @@ export function VocabWordFromCluePrompt({
   column,
   typed,
   onTypedChange,
-  kanjiWarn,
-  latinWarn,
-  confusedMatch,
+  warning,
   onTypedSubmit,
   revealed,
   focusKey,
@@ -69,13 +67,7 @@ export function VocabWordFromCluePrompt({
             focusKey={focusKey}
           />
         </label>
-        {latinWarn && <p className="error">解答は日本語で入力してください。</p>}
-        {kanjiWarn && <KanjiWarning />}
-        {confusedMatch && (
-          <p className="error">
-            「{confusedMatch}」は、このカードの解答と似ています。
-          </p>
-        )}
+        <AnswerWarningMessage warning={warning} />
       </div>
     </div>
   );
