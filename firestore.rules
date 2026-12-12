@@ -6,7 +6,7 @@ service cloud.firestore {
     }
 
     function isCardSyncCollection(collectionName) {
-      return collectionName in ['cardsV2', 'schedulesV2'];
+      return collectionName in ['cardsV2', 'schedulesV2', 'writingV2'];
     }
 
     match /users/{userId}/{collectionName}/{docId} {

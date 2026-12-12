@@ -30,10 +30,16 @@ async function planSend(
       .map((change) => change.docId);
   const cards = await database.cards.bulkGet(idsIn('cards'));
   const rows = await database.scheduling.bulkGet(idsIn('scheduling'));
+  const writingEntries = await database.writingEntries.bulkGet(
+    idsIn('writing'),
+  );
   const cardsById = new Map(
     cards.flatMap((card) => (card ? [[card.id, card]] : [])),
   );
   const rowsById = new Map(rows.flatMap((row) => (row ? [[row.id, row]] : [])));
+  const writingEntriesByDate = new Map(
+    writingEntries.flatMap((entry) => (entry ? [[entry.date, entry]] : [])),
+  );
 
   const plan: SendPlan = { outgoing: [], settled: [] };
   for (const change of batch) {
@@ -47,6 +53,10 @@ async function planSend(
       }
       if (card)
         plan.outgoing.push({ collection, docId, deleted: false, data: card });
+    } else if (collection === 'writing') {
+      const entry = writingEntriesByDate.get(docId);
+      if (entry)
+        plan.outgoing.push({ collection, docId, deleted: false, data: entry });
     } else {
       const row = rowsById.get(docId);
       if (row)

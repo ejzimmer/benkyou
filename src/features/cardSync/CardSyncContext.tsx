@@ -4,6 +4,7 @@ import { CardConflictModal } from './CardConflictModal';
 import { ConfirmModal } from '../../ui/ConfirmModal';
 import { useCardSyncPrompts } from './useCardSyncPrompts';
 import { useRunCardSync } from './useRunCardSync';
+import { WritingConflictModal } from './WritingConflictModal';
 
 type CardSyncState = {
   /** Does nothing in a tab that isn't the one syncing. */
@@ -32,6 +33,12 @@ export function CardSyncProvider({ children }: { children: ReactNode }) {
         <CardConflictModal
           conflict={prompts.conflict}
           onChoose={prompts.chooseConflictVersion}
+        />
+      )}
+      {prompts.writingConflict && (
+        <WritingConflictModal
+          conflict={prompts.writingConflict}
+          onChoose={prompts.chooseWritingVersion}
         />
       )}
       {prompts.pendingDeletionCount !== null && (

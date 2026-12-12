@@ -12,8 +12,15 @@ export function WritingSheetEditor({
   storedText,
 }: WritingSheetEditorProps) {
   const [text, setText] = useState(storedText);
+  const [lastStoredText, setLastStoredText] = useState(storedText);
   const dateId = useId();
-  useSavedWritingText(date, text);
+  useSavedWritingText(date, text, storedText);
+
+  if (storedText !== lastStoredText) {
+    setLastStoredText(storedText);
+    const hasUnsavedEdits = text !== lastStoredText;
+    if (!hasUnsavedEdits) setText(storedText);
+  }
 
   return (
     <>

@@ -44,6 +44,7 @@ function createDevice(remote: InMemoryCardSyncRemote): Device {
       images: createInMemoryCardImageRemote(),
       handlers: {
         chooseCardVersion: async () => 'local',
+        chooseWritingVersion: async () => 'local',
         confirmDeletions: async () => true,
       },
     }),

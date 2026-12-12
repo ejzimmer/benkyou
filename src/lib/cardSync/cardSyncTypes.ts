@@ -1,12 +1,19 @@
 import type { Card } from '../../domain/types';
-import type { SchedulingRow } from '../db/schema';
+import type { SchedulingRow, WritingEntryRow } from '../db/schema';
 
-export type SyncedCollection = 'cards' | 'scheduling';
+export type SyncedCollection = 'cards' | 'scheduling' | 'writing';
 
 export const SYNCED_COLLECTIONS: readonly SyncedCollection[] = [
   'cards',
   'scheduling',
+  'writing',
 ];
+
+export type SyncedDocument = Card | SchedulingRow | WritingEntryRow;
+
+export function findSyncedDocumentId(document: SyncedDocument): string {
+  return 'date' in document ? document.date : document.id;
+}
 
 /** A local change waiting to be sent. Only the latest change per document is
  *  kept: the row itself is read from the device when the change is sent. */
@@ -42,6 +49,12 @@ export type OutgoingChange =
       deleted: false;
       data: SchedulingRow;
     }
+  | {
+      collection: 'writing';
+      docId: string;
+      deleted: false;
+      data: WritingEntryRow;
+    }
   | { collection: SyncedCollection; docId: string; deleted: true };
 
 export type IncomingChange = {
@@ -50,7 +63,7 @@ export type IncomingChange = {
   deleted: boolean;
   /** Absent on a deletion of a document whose contents never reached the
    *  cloud. */
-  data?: Card | SchedulingRow;
+  data?: SyncedDocument;
   changedAtMs: number;
 };
 
@@ -71,8 +84,14 @@ export type CardSyncRemote = {
 
 export type CardConflictChoice = 'local' | 'remote';
 
+export type WritingConflictChoice = 'local' | 'remote';
+
 export type CardSyncHandlers = {
   chooseCardVersion: (local: Card, remote: Card) => Promise<CardConflictChoice>;
+  chooseWritingVersion: (
+    local: WritingEntryRow,
+    remote: WritingEntryRow,
+  ) => Promise<WritingConflictChoice>;
   /** Asked before a large number of cards is deleted. Refusing keeps them on
    *  this device and restores them in the cloud. */
   confirmDeletions: (cards: Card[]) => Promise<boolean>;

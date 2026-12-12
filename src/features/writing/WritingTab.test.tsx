@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { resetDatabase } from '../../test/db';
+import { db } from '../../lib/db/schema';
 import { loadWritingEntry, saveWritingText } from '../../services/writing';
 import { useFakeClock } from '../../test/fakeClock';
 import { WritingTab } from './WritingTab';
@@ -68,6 +69,45 @@ describe('WritingTab', () => {
       await vi.waitFor(async () =>
         expect((await loadWritingEntry(saturday))?.text).toBe('雨'),
       );
+    });
+  });
+
+  describe('when writing arrives from another device', () => {
+    async function receiveWriting(text: string) {
+      await act(() =>
+        db.writingEntries.put({
+          date: saturday.toString(),
+          text,
+          secondsWritten: 0,
+          updatedAt: 2,
+        }),
+      );
+    }
+
+    describe('with nothing typed since the sheet opened', () => {
+      it('shows the arrived writing', async () => {
+        await saveWritingText(saturday, '朝');
+        render(<WritingTab />);
+        const sheet = await screen.findByRole('textbox');
+
+        await receiveWriting('朝、電車で書いた。');
+
+        await vi.waitFor(() => expect(sheet).toHaveValue('朝、電車で書いた。'));
+      });
+    });
+
+    describe('while typing', () => {
+      it('keeps what’s being typed', async () => {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        await saveWritingText(saturday, '朝');
+        render(<WritingTab />);
+        const sheet = await screen.findByRole('textbox');
+        await user.type(sheet, 'ご飯');
+
+        await receiveWriting('朝、電車で書いた。');
+
+        expect(sheet).toHaveValue('朝ご飯');
+      });
     });
   });
 

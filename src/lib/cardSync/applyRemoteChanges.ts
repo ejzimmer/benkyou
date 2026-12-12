@@ -1,5 +1,5 @@
 import type { Card } from '../../domain/types';
-import type { BenkyouDB, SchedulingRow } from '../db/schema';
+import type { BenkyouDB, SchedulingRow, WritingEntryRow } from '../db/schema';
 import { compareJsonStably } from './firestoreData';
 import {
   buildQueuedChangeKey,
@@ -7,6 +7,7 @@ import {
   type IncomingChange,
   type QueuedChange,
   type SyncedCollection,
+  type SyncedDocument,
 } from './cardSyncTypes';
 import { describeCardForLog, logCardSync } from './logCardSync';
 import { announceQueuedChanges, queueChanges } from './queuedChanges';
@@ -18,12 +19,20 @@ export const DELETIONS_NEEDING_CONFIRMATION = 20;
 
 type CardConflict = { local: Card; remote: Card; queued: QueuedChange };
 
+type WritingConflict = {
+  local: WritingEntryRow;
+  remote: WritingEntryRow;
+  queued: QueuedChange;
+};
+
+type Conflicts = { cards: CardConflict[]; writing: WritingConflict[] };
+
 type ApplyCounts = { saved: number; deleted: number; keptLocal: number };
 
 type BatchContext = {
   database: BenkyouDB;
   counts: ApplyCounts;
-  conflicts: CardConflict[];
+  conflicts: Conflicts;
   deletedWords: string[];
   queuedByKey: Map<string, QueuedChange>;
 };
@@ -129,10 +138,20 @@ async function applySchedulingDeletion(context: BatchContext, rowId: string) {
   counts.deleted++;
 }
 
+async function loadLocalDocument(
+  database: BenkyouDB,
+  collection: SyncedCollection,
+  docId: string,
+): Promise<SyncedDocument | undefined> {
+  if (collection === 'cards') return database.cards.get(docId);
+  if (collection === 'writing') return database.writingEntries.get(docId);
+  return database.scheduling.get(docId);
+}
+
 async function saveRemoteVersion(
   context: BatchContext,
   collection: SyncedCollection,
-  remote: Card | SchedulingRow,
+  remote: SyncedDocument,
   queued: QueuedChange | undefined,
 ) {
   const { database } = context;
@@ -140,6 +159,8 @@ async function saveRemoteVersion(
     const card = remote as Card;
     await database.cards.put(card);
     await database.missingImages.bulkDelete(card.content.images);
+  } else if (collection === 'writing') {
+    await database.writingEntries.put(remote as WritingEntryRow);
   } else {
     await database.scheduling.put(remote as SchedulingRow);
   }
@@ -150,7 +171,7 @@ async function saveRemoteVersion(
 
 async function applySave(
   context: BatchContext,
-  change: IncomingChange & { data: Card | SchedulingRow },
+  change: IncomingChange & { data: SyncedDocument },
 ) {
   const { database, counts } = context;
   const { collection, data: remote } = change;
@@ -159,10 +180,7 @@ async function applySave(
     counts.keptLocal++;
     return;
   }
-  const local =
-    collection === 'cards'
-      ? await database.cards.get(change.docId)
-      : await database.scheduling.get(change.docId);
+  const local = await loadLocalDocument(database, collection, change.docId);
   if (local && compareJsonStably(local, remote)) {
     if (queued) await database.queuedChanges.delete(queued.key);
     await rememberSyncedVersions(database, collection, [remote]);
@@ -177,9 +195,17 @@ async function applySave(
     return;
   }
   if (collection === 'cards') {
-    context.conflicts.push({
+    context.conflicts.cards.push({
       local: local as Card,
       remote: remote as Card,
+      queued,
+    });
+    return;
+  }
+  if (collection === 'writing') {
+    context.conflicts.writing.push({
+      local: local as WritingEntryRow,
+      remote: remote as WritingEntryRow,
       queued,
     });
     return;
@@ -199,19 +225,21 @@ async function applyChangeBatch(
   changes: IncomingChange[],
   counts: ApplyCounts,
   deletedWords: string[],
-): Promise<CardConflict[]> {
-  const conflicts: CardConflict[] = [];
+): Promise<Conflicts> {
+  const conflicts: Conflicts = { cards: [], writing: [] };
   await database.transaction(
     'rw',
     [
       database.cards,
       database.scheduling,
+      database.writingEntries,
       database.queuedChanges,
       database.syncedVersions,
       database.missingImages,
     ],
     async () => {
-      conflicts.length = 0;
+      conflicts.cards.length = 0;
+      conflicts.writing.length = 0;
       const queued = await database.queuedChanges.bulkGet(
         changes.map((change) =>
           buildQueuedChangeKey(change.collection, change.docId),
@@ -228,6 +256,7 @@ async function applyChangeBatch(
       };
       for (const change of changes) {
         if (change.deleted || !change.data) {
+          if (change.collection === 'writing') continue;
           if (change.collection === 'cards') {
             await applyCardDeletion(context, change.docId);
           } else {
@@ -270,6 +299,47 @@ async function settleCardConflict(
   );
 }
 
+/** Keeps the chosen version's text, with the most time either device
+ *  recorded, so choosing never loses minutes written. The merged entry is
+ *  sent back unless it's exactly the cloud's. */
+async function settleWritingConflict(
+  database: BenkyouDB,
+  conflict: WritingConflict,
+  handlers: CardSyncHandlers,
+  counts: ApplyCounts,
+): Promise<void> {
+  const choice = await handlers.chooseWritingVersion(
+    conflict.local,
+    conflict.remote,
+  );
+  await database.transaction(
+    'rw',
+    [database.writingEntries, database.queuedChanges, database.syncedVersions],
+    async () => {
+      await rememberSyncedVersions(database, 'writing', [conflict.remote]);
+      const queued = await database.queuedChanges.get(conflict.queued.key);
+      if (queued?.version !== conflict.queued.version) return;
+      const current = await database.writingEntries.get(conflict.local.date);
+      const chosen = choice === 'local' ? current : conflict.remote;
+      if (!chosen) return;
+      const merged = {
+        ...chosen,
+        secondsWritten: Math.max(
+          current?.secondsWritten ?? 0,
+          conflict.remote.secondsWritten,
+        ),
+      };
+      await database.writingEntries.put(merged);
+      if (compareJsonStably(merged, conflict.remote)) {
+        await database.queuedChanges.delete(queued.key);
+        counts.saved++;
+      } else {
+        counts.keptLocal++;
+      }
+    },
+  );
+}
+
 /** Applies changes from the cloud to this device. A change queued on this
  *  device and not yet sent is never silently overwritten by a cloud version
  *  this device hasn't seen before. */
@@ -297,8 +367,11 @@ export async function applyRemoteChanges(
       counts,
       deletedWords,
     );
-    for (const conflict of conflicts) {
+    for (const conflict of conflicts.cards) {
       await settleCardConflict(database, conflict, handlers, counts);
+    }
+    for (const conflict of conflicts.writing) {
+      await settleWritingConflict(database, conflict, handlers, counts);
     }
   }
   if (deletedWords.length > 0) {

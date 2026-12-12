@@ -24,6 +24,7 @@ export function createInMemoryCardSyncRemote(): InMemoryCardSyncRemote {
   const documents: InMemoryCardSyncRemote['documents'] = {
     cards: new Map(),
     scheduling: new Map(),
+    writing: new Map(),
   };
   const listeners = new Set<ChangeListener>();
   let serverTimeMs = Temporal.Instant.from(

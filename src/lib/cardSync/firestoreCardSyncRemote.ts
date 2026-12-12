@@ -24,6 +24,7 @@ import type {
 const COLLECTION_NAMES: Record<SyncedCollection, string> = {
   cards: 'cardsV2',
   scheduling: 'schedulesV2',
+  writing: 'writingV2',
 };
 
 type SyncedDocument = {
