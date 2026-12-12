@@ -1,4 +1,3 @@
-import { MoveToCardSyncButton } from '../cardSync/MoveToCardSyncButton';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { db, type SchedulingRow } from '../../lib/db/schema';
@@ -74,7 +73,6 @@ export function CollectionPage() {
               カードを作る
             </Link>
             <ReviewButton />
-            <MoveToCardSyncButton />
           </div>
 
           <div className="reel-machine">

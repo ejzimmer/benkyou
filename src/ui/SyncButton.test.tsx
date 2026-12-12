@@ -10,10 +10,8 @@ vi.mock('../lib/auth/AuthContext', () => ({
 }));
 
 const syncCardsNow = vi.fn(async () => {});
-let mockMoveStatus = 'moved';
 vi.mock('../features/cardSync/CardSyncContext', () => ({
   useCardSync: () => ({
-    moveState: { status: mockMoveStatus },
     syncCardsNow,
   }),
 }));
@@ -21,12 +19,11 @@ vi.mock('../features/cardSync/CardSyncContext', () => ({
 describe('SyncButton', () => {
   beforeEach(async () => {
     mockAuth = { user: { uid: 'u1' }, offlineOnly: false };
-    mockMoveStatus = 'moved';
     syncCardsNow.mockClear();
     await db.queuedChanges.clear();
   });
 
-  describe('when signed in on a device using card sync', () => {
+  describe('when signed in', () => {
     it('syncs on click', async () => {
       const user = userEvent.setup();
       render(<SyncButton />);
@@ -80,7 +77,6 @@ describe('SyncButton', () => {
     it.each([
       ['signed out', () => (mockAuth = { user: null, offlineOnly: false })],
       ['offline-only', () => (mockAuth = { user: null, offlineOnly: true })],
-      ['not yet moved to card sync', () => (mockMoveStatus = 'copy-needed')],
     ])('renders nothing when %s', (_situation, arrange) => {
       arrange();
 
