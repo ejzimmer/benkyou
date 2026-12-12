@@ -54,7 +54,7 @@ export function VialGlass({
       </defs>
       <polygon
         points={formatPoints(getHexVertices(VIAL_WIDTH / 2, 13, 12))}
-        fill="url(#wanikani-status-gold)"
+        fill="url(#gem-gold)"
       />
       <Gem
         type={type}
@@ -70,7 +70,7 @@ export function VialGlass({
         width={VIAL_WIDTH - 20}
         height="10"
         rx="2"
-        fill="url(#wanikani-status-gold)"
+        fill="url(#gem-gold)"
       />
       <rect
         x="7"
@@ -78,7 +78,7 @@ export function VialGlass({
         width={VIAL_WIDTH - 14}
         height="5"
         rx="2"
-        fill="url(#wanikani-status-gold)"
+        fill="url(#gem-gold)"
       />
       <path d={tube} fill={EMPTY_GEM_COLOUR} fillOpacity={0.5} />
       <path

@@ -28,7 +28,7 @@ export function LevelBadge() {
       </defs>
       <polygon
         points={formatPoints(getHexVertices(CENTRE, CENTRE, 50))}
-        fill="url(#wanikani-status-gold)"
+        fill="url(#gem-gold)"
       />
       <polygon
         points={formatPoints(core)}

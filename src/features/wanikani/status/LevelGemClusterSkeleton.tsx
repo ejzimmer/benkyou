@@ -31,7 +31,7 @@ export function LevelGemClusterSkeleton({
           points={formatPoints(
             getHexVertices(...layout.centres[type], layout.settingRadius),
           )}
-          fill="url(#wanikani-status-grey)"
+          fill="url(#gem-grey)"
         />
       ))}
       {SUBJECT_TYPES.map((type) => (
