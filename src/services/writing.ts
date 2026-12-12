@@ -31,3 +31,19 @@ export async function saveWritingText(
     });
   });
 }
+
+export async function addWritingSeconds(
+  date: Temporal.PlainDate,
+  seconds: number,
+): Promise<void> {
+  const key = date.toString();
+  await db.transaction('rw', db.writingEntries, async () => {
+    const existing = await db.writingEntries.get(key);
+    await db.writingEntries.put({
+      date: key,
+      text: existing?.text ?? '',
+      secondsWritten: (existing?.secondsWritten ?? 0) + seconds,
+      updatedAt: Temporal.Now.instant().epochMilliseconds,
+    });
+  });
+}

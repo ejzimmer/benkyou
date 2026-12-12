@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDatabase } from '../test/db';
-import { loadWritingEntry, saveWritingText } from './writing';
+import {
+  addWritingSeconds,
+  loadWritingEntry,
+  saveWritingText,
+} from './writing';
 
 const saturday = Temporal.PlainDate.from('2026-12-12');
 
@@ -32,6 +36,31 @@ describe('writing entries', () => {
         expect((await loadWritingEntry(saturday))?.text).toBe(
           '今日は雨だった。',
         );
+      });
+    });
+  });
+
+  describe('adding time spent writing', () => {
+    it('adds to the day’s total', async () => {
+      await addWritingSeconds(saturday, 300);
+      await addWritingSeconds(saturday, 45);
+
+      expect((await loadWritingEntry(saturday))?.secondsWritten).toBe(345);
+    });
+
+    it('keeps the day’s text', async () => {
+      await saveWritingText(saturday, '雨');
+      await addWritingSeconds(saturday, 60);
+
+      expect((await loadWritingEntry(saturday))?.text).toBe('雨');
+    });
+
+    describe('then saving new text', () => {
+      it('keeps the time already written', async () => {
+        await addWritingSeconds(saturday, 60);
+        await saveWritingText(saturday, '雨');
+
+        expect((await loadWritingEntry(saturday))?.secondsWritten).toBe(60);
       });
     });
   });
