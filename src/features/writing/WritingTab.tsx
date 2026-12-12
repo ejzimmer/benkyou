@@ -31,8 +31,7 @@ export function WritingTab() {
   }
 
   async function continueDay(date: Temporal.PlainDate) {
-    await continueWritingFrom(today, date);
-    setPastDateOpened(null);
+    if (await continueWritingFrom(today, date)) setPastDateOpened(null);
   }
 
   return (

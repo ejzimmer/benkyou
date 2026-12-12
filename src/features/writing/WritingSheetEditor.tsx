@@ -16,17 +16,21 @@ export function WritingSheetEditor({
   const [lastStoredText, setLastStoredText] = useState(storedText);
   const dateId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const [adoptedText, setAdoptedText] = useState(storedText);
 
   useEffect(() => {
-    const end = textarea.current?.value.length ?? 0;
+    const end = adoptedText.length;
     textarea.current?.setSelectionRange(end, end);
-  }, []);
+  }, [adoptedText]);
   useSavedWritingText(date, text, storedText);
 
   if (storedText !== lastStoredText) {
     setLastStoredText(storedText);
     const hasUnsavedEdits = text !== lastStoredText;
-    if (!hasUnsavedEdits) setText(storedText);
+    if (!hasUnsavedEdits) {
+      setText(storedText);
+      setAdoptedText(storedText);
+    }
   }
 
   return (

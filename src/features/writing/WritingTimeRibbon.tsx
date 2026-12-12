@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { WritingEntry } from '../../domain/writing';
 import { findStampShade } from '../../domain/writing';
-import { countMinutesWritten, describeWritingDay } from './describeWritingDay';
+import { describeWritingDay } from './describeWritingDay';
 import { useHoverOrLongPress } from './useHoverOrLongPress';
 import { useWritingPiece } from './useWritingPiece';
 import './WritingTimeRibbon.css';
@@ -48,5 +48,9 @@ export function WritingTimeRibbon({ date }: WritingTimeRibbonProps) {
 }
 
 function countTotalMinutes(piece: WritingEntry[]): number {
-  return piece.reduce((total, day) => total + countMinutesWritten(day), 0);
+  const totalSeconds = piece.reduce(
+    (total, day) => total + day.secondsWritten,
+    0,
+  );
+  return Math.round(totalSeconds / 60);
 }

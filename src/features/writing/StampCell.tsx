@@ -51,7 +51,10 @@ export function StampCell({
           aria-label={buttonLabel}
           aria-current={isOpened ? 'date' : undefined}
           title={buttonLabel}
-          onClick={() => onOpenDay(date)}
+          onClick={(event) => {
+            const isDoubleClick = event.detail > 1;
+            if (!isDoubleClick) onOpenDay(date);
+          }}
         >
           {stamp}
         </button>

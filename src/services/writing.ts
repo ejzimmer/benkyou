@@ -76,13 +76,16 @@ export async function addWritingSeconds(
 }
 
 /** Replaces the writing on `date` with a copy of the piece written on
- *  `earlierDate`, keeping the time already written on `date`. */
+ *  `earlierDate`, keeping the time already written on `date`. Whether there
+ *  was an earlier piece to copy. */
 export async function continueWritingFrom(
   date: Temporal.PlainDate,
   earlierDate: Temporal.PlainDate,
-): Promise<void> {
+): Promise<boolean> {
   const earlier = await loadWritingEntry(earlierDate);
-  if (!earlier || Temporal.PlainDate.compare(earlierDate, date) >= 0) return;
+  if (!earlier || Temporal.PlainDate.compare(earlierDate, date) >= 0) {
+    return false;
+  }
   await updateWritingEntryForSync(date.toString(), (existing) => ({
     date: date.toString(),
     text: earlier.text,
@@ -90,4 +93,5 @@ export async function continueWritingFrom(
     continuedFrom: earlierDate.toString(),
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   }));
+  return true;
 }

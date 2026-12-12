@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { resetDatabase } from '../../test/db';
 import { useFakeClock } from '../../test/fakeClock';
@@ -73,7 +73,7 @@ describe('continuing an earlier piece of writing', () => {
   });
 
   describe('tapping the same stamp again', () => {
-    it('puts that piece on today’s sheet, ready to edit', async () => {
+    it('puts that piece on today’s sheet, with the caret at its end', async () => {
       const user = setUpUser();
       render(<WritingTab />);
       const recentDays = screen.getByRole('list', { name: 'Recent days' });
@@ -84,6 +84,9 @@ describe('continuing an earlier piece of writing', () => {
         }),
       );
       await user.click(
+        await screen.findByRole('heading', { name: '12月11日（金）' }),
+      );
+      await user.click(
         await within(recentDays).findByRole('button', {
           name: 'Continue writing from 12月11日（金）',
         }),
@@ -92,9 +95,25 @@ describe('continuing an earlier piece of writing', () => {
       const editor = await screen.findByRole('textbox', {
         name: '12月12日（土）',
       });
-      expect(editor).toHaveValue('母に電話した。');
-      await user.keyboard('また話そう。');
-      expect(editor).toHaveValue('母に電話した。また話そう。');
+      await waitFor(() => expect(editor).toHaveValue('母に電話した。'));
+      expect(editor).toHaveFocus();
+      expect(editor).toHaveProperty('selectionStart', '母に電話した。'.length);
+    });
+  });
+
+  describe('double-clicking a past day’s stamp', () => {
+    it('only opens the day', async () => {
+      const user = setUpUser();
+      render(<WritingTab />);
+
+      await user.dblClick(
+        await screen.findByRole('button', { name: '12月11日（金） · 9 min' }),
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: '12月11日（金）' }),
+      ).toBeInTheDocument();
+      expect(await loadWritingEntry(saturday)).toBeUndefined();
     });
   });
 
@@ -145,7 +164,7 @@ describe('continuing an earlier piece of writing', () => {
       ).toEqual(['12月8日（火） · 6 min', '12月10日（木） · 14 min']);
     });
 
-    it('describes the total time', async () => {
+    it('describes the total time, rounded once', async () => {
       const user = setUpUser();
       render(<WritingTab />);
 
