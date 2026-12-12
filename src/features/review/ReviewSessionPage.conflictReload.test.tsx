@@ -4,11 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { AuthProvider } from '../../lib/auth/AuthContext';
 import { ReviewSessionPage } from './ReviewSessionPage';
-import {
-  prepareJudgement,
-  type DueItem,
-  type JudgementSnapshot,
-} from '../../services/review';
+import type { DueItem } from '../../services/review';
 import type { Card } from '../../domain/types';
 
 vi.mock('../../lib/firebase', () => ({
@@ -38,9 +34,7 @@ const dueItemFor = (word: string): DueItem => ({
 const getDueQueue = vi.fn();
 vi.mock('../../services/review', () => ({
   getDueQueue: (...args: unknown[]) => getDueQueue(...args),
-  prepareJudgement: vi.fn(),
   commitJudgement: vi.fn().mockResolvedValue({ becameLeech: false }),
-  restoreSchedulingSnapshot: vi.fn(),
   undoLastJudgement: vi.fn(),
 }));
 
@@ -145,18 +139,6 @@ describe('ReviewSessionPage reloading its queue', () => {
     });
 
     it("doesn't replay a resumed answer from the address again", async () => {
-      const snapshot: JudgementSnapshot = {
-        schedulingRow: {
-          id: 's1',
-          cardId: 'card-1',
-          modeId: 'vocab_oral_en',
-          fsrs: {} as unknown as JudgementSnapshot['schedulingRow']['fsrs'],
-          due: 0,
-          isLeech: false,
-          updatedAt: 0,
-        },
-      };
-      vi.mocked(prepareJudgement).mockResolvedValue(snapshot);
       const user = userEvent.setup();
 
       getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
@@ -221,18 +203,6 @@ describe('ReviewSessionPage reloading its queue', () => {
       // a full remount, which resets the in-memory "already applied" guard —
       // would then replay that stale answer-phase state onto whatever card
       // happened to be due at that point.
-      const snapshot: JudgementSnapshot = {
-        schedulingRow: {
-          id: 's1',
-          cardId: 'card-1',
-          modeId: 'vocab_oral_en',
-          fsrs: {} as unknown as JudgementSnapshot['schedulingRow']['fsrs'],
-          due: 0,
-          isLeech: false,
-          updatedAt: 0,
-        },
-      };
-      vi.mocked(prepareJudgement).mockResolvedValue(snapshot);
       getDueQueue.mockResolvedValueOnce([dueItemFor('猫')]);
 
       render(

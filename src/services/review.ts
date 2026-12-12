@@ -152,26 +152,12 @@ export async function getDueQueue(
   return randomizeDueQueue(await loadDueItems(now));
 }
 
-export type JudgementSnapshot = {
-  schedulingRow: SchedulingRow;
-};
-
-export async function prepareJudgement(
-  cardId: string,
-  modeId: ReviewModeId,
-): Promise<JudgementSnapshot | null> {
-  const row = await loadSchedulingRow(cardId, modeId);
-  if (!row) return null;
-  return { schedulingRow: structuredClone(row) };
-}
-
 export async function commitJudgement(
   cardId: string,
   modeId: ReviewModeId,
   /** Prompt → reveal latency (ms); graded per `modeId` thresholds */
   promptToRevealMs: number | null,
   selfCorrect: boolean,
-  snapshot: JudgementSnapshot | null,
 ): Promise<{ becameLeech: boolean }> {
   const row = await loadSchedulingRow(cardId, modeId);
   if (!row) return { becameLeech: false };
@@ -226,27 +212,25 @@ export async function commitJudgement(
   };
   await db.reviewEvents.put(event);
 
-  if (snapshot) {
-    const undo: ReviewUndoRow = {
-      id: createId(),
-      ts: Temporal.Now.instant().epochMilliseconds,
-      cardId,
-      modeId,
-      schedulingSnapshot: JSON.stringify(snapshot.schedulingRow),
-      linkedEventId: eventId,
-    };
-    // `reviewUndo` is a single-slot "undo the last judgement" record, not a
-    // log — clearing it before writing the new one guarantees there's ever
-    // only one row, so undo can't pick a stale judgement. (Selecting "last"
-    // by `ts` alone is unreliable: two judgements can land in the same
-    // millisecond — routine under a browser's clamped clock — and since
-    // row ids are random UUIDs rather than sequential, an index tie-break
-    // between same-`ts` rows can order them either way.)
-    await db.transaction('rw', db.reviewUndo, async () => {
-      await db.reviewUndo.clear();
-      await db.reviewUndo.put(undo);
-    });
-  }
+  const undo: ReviewUndoRow = {
+    id: createId(),
+    ts: Temporal.Now.instant().epochMilliseconds,
+    cardId,
+    modeId,
+    schedulingSnapshot: JSON.stringify(row),
+    linkedEventId: eventId,
+  };
+  // `reviewUndo` is a single-slot "undo the last judgement" record, not a
+  // log — clearing it before writing the new one guarantees there's ever
+  // only one row, so undo can't pick a stale judgement. (Selecting "last"
+  // by `ts` alone is unreliable: two judgements can land in the same
+  // millisecond — routine under a browser's clamped clock — and since
+  // row ids are random UUIDs rather than sequential, an index tie-break
+  // between same-`ts` rows can order them either way.)
+  await db.transaction('rw', db.reviewUndo, async () => {
+    await db.reviewUndo.clear();
+    await db.reviewUndo.put(undo);
+  });
 
   return { becameLeech };
 }
@@ -263,12 +247,7 @@ export async function undoLastJudgement(): Promise<DueItem | null> {
   await db.reviewUndo.delete(last.id);
   await updateSchedulingRow(restored);
 
-  if (last.linkedEventId) {
-    await db.reviewEvents.delete(last.linkedEventId);
-  } else {
-    const ev = await db.reviewEvents.orderBy('ts').last();
-    if (ev) await db.reviewEvents.delete(ev.id);
-  }
+  if (last.linkedEventId) await db.reviewEvents.delete(last.linkedEventId);
 
   const card = await db.cards.get(restored.cardId);
   if (!card) return null;
@@ -278,10 +257,4 @@ export async function undoLastJudgement(): Promise<DueItem | null> {
     due: restored.due,
     isLeech: restored.isLeech === true,
   };
-}
-
-export async function restoreSchedulingSnapshot(
-  snapshot: JudgementSnapshot,
-): Promise<void> {
-  await updateSchedulingRow(snapshot.schedulingRow);
 }
