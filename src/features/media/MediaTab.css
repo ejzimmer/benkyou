@@ -188,14 +188,6 @@
     background: transparent;
   }
 
-  select.subtle {
-    font-size: 20px;
-    background: transparent;
-    border: 2px solid var(--border-colour);
-    border-radius: 6px;
-    padding-block: 4px;
-  }
-
   dialog {
     border: 0;
     border-radius: 10px;
