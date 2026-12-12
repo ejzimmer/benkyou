@@ -85,6 +85,39 @@ export async function listImagesToDownload(
   return [...wanted].map(([mediaId, card]) => ({ mediaId, card }));
 }
 
+/** Downloads one image onto this device, or notes that the cloud doesn't
+ *  have it. */
+export async function downloadCardImage(
+  database: BenkyouDB,
+  remote: CardImageRemote,
+  mediaId: string,
+  isStopped: () => boolean = () => false,
+): Promise<'downloaded' | 'missing' | 'failed'> {
+  let image;
+  try {
+    image = await remote.downloadImage(mediaId);
+  } catch (error) {
+    logCardSync('downloading an image failed', {
+      mediaId,
+      error: String(error),
+    });
+    return 'failed';
+  }
+  if (isStopped()) return 'failed';
+  const now = Temporal.Now.instant().epochMilliseconds;
+  if (!image || image.blob.size === 0) {
+    await database.missingImages.put({ mediaId, checkedAt: now });
+    return 'missing';
+  }
+  await database.media.put({
+    id: mediaId,
+    blob: image.blob,
+    mimeType: image.mimeType,
+    updatedAt: now,
+  });
+  return 'downloaded';
+}
+
 export async function downloadMissingImages(
   database: BenkyouDB,
   remote: CardImageRemote,
@@ -97,33 +130,19 @@ export async function downloadMissingImages(
   async function downloadNext(): Promise<void> {
     while (next < wanted.length && !isStopped()) {
       const { mediaId, card } = wanted[next++];
-      let image;
-      try {
-        image = await remote.downloadImage(mediaId);
-      } catch (error) {
-        logCardSync('downloading an image failed', {
-          mediaId,
-          error: String(error),
-        });
-        continue;
-      }
-      if (isStopped()) return;
-      const now = Temporal.Now.instant().epochMilliseconds;
-      if (!image) {
-        await database.missingImages.put({ mediaId, checkedAt: now });
+      const result = await downloadCardImage(
+        database,
+        remote,
+        mediaId,
+        isStopped,
+      );
+      if (result === 'downloaded') downloaded++;
+      if (result === 'missing') {
         logCardSync('image missing from the cloud', {
           card: describeCardForLog(card),
           mediaId,
         });
-        continue;
       }
-      await database.media.put({
-        id: mediaId,
-        blob: image.blob,
-        mimeType: image.mimeType,
-        updatedAt: now,
-      });
-      downloaded++;
     }
   }
 
