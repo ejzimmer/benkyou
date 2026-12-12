@@ -101,6 +101,12 @@
       font-weight: bold;
     }
   }
+
+  .gem-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
 }
 
 @keyframes wanikani-badge-shine {

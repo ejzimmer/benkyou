@@ -1,6 +1,7 @@
 import './GemDefs.css';
 
 const GEM_TYPES = ['radical', 'kanji', 'vocab'] as const;
+export type GemType = (typeof GEM_TYPES)[number];
 
 export function GemDefs() {
   return (

@@ -1,3 +1,4 @@
+import type { GemType } from '../components/GemDefs';
 import { SubjectType } from './types';
 
 export const GEM_COLOURS: Record<
@@ -12,6 +13,6 @@ export const GEM_COLOURS: Record<
 export const EMPTY_GEM_COLOUR = '#1a2a52';
 
 /** The name `GemDefs` gives this subject type's gradient and glow. */
-export function getGemName(type: SubjectType): 'radical' | 'kanji' | 'vocab' {
+export function getGemName(type: SubjectType): GemType {
   return type === 'vocabulary' ? 'vocab' : type;
 }
