@@ -6,6 +6,7 @@ import {
 } from '../lib/cardSync/localImages';
 import { createStorageCardImageRemote } from '../lib/cardSync/storageCardImageRemote';
 import { downloadCardImage } from '../lib/cardSync/transferCardImages';
+import { logCardSync } from '../lib/cardSync/logCardSync';
 import { getFirebaseStorage } from '../lib/firebase';
 import type { User } from 'firebase/auth';
 
@@ -29,12 +30,20 @@ export async function deleteImageBlob(mediaId: string): Promise<void> {
 export async function downloadImageNow(
   mediaId: string,
   user: User,
-): Promise<void> {
+): Promise<'downloaded' | 'missing' | 'failed'> {
   const storage = getFirebaseStorage();
-  if (!storage) return;
-  await downloadCardImage(
-    db,
-    createStorageCardImageRemote(storage, user.uid),
-    mediaId,
-  );
+  if (!storage) return 'failed';
+  try {
+    return await downloadCardImage(
+      db,
+      createStorageCardImageRemote(storage, user.uid),
+      mediaId,
+    );
+  } catch (error) {
+    logCardSync('saving a downloaded image failed', {
+      mediaId,
+      error: String(error),
+    });
+    return 'failed';
+  }
 }

@@ -1,26 +1,48 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../lib/auth/AuthContext';
+import { MISSING_IMAGE_RECHECK_MS } from '../lib/cardSync/transferCardImages';
 import { db } from '../lib/db/schema';
 import { downloadImageNow } from '../services/media';
 import { RefreshIcon } from './RefreshIcon';
 import './CardImage.css';
 
+async function findImageOnDevice(mediaId: string) {
+  const [image, missing] = await Promise.all([
+    db.media.get(mediaId),
+    db.missingImages.get(mediaId),
+  ]);
+  const recentlyMissing =
+    missing !== undefined &&
+    missing.checkedAt >
+      Temporal.Now.instant().epochMilliseconds - MISSING_IMAGE_RECHECK_MS;
+  return {
+    mediaId,
+    blob: image && image.blob.size !== 0 ? image.blob : undefined,
+    recentlyMissing,
+  };
+}
+
 export function CardImage({ mediaId }: { mediaId: string }) {
   const { user, offlineOnly } = useAuth();
   const signedInUser = offlineOnly ? null : user;
-  const image = useLiveQuery(() => db.media.get(mediaId), [mediaId], 'loading');
+  const found = useLiveQuery(() => findImageOnDevice(mediaId), [mediaId]);
   const [triedDownloadOf, setTriedDownloadOf] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
-  const blob = image === 'loading' ? undefined : image?.blob;
-  const needsDownload = image === undefined && triedDownloadOf !== mediaId;
+  const current = found?.mediaId === mediaId ? found : undefined;
+  const blob = current?.blob;
+  const isMissing =
+    current !== undefined &&
+    !blob &&
+    (!signedInUser || current.recentlyMissing || triedDownloadOf === mediaId);
+  const needsDownload = current !== undefined && !blob && !isMissing;
 
   useEffect(() => {
     if (!needsDownload || !signedInUser) return;
     let cancelled = false;
-    void downloadImageNow(mediaId, signedInUser).finally(() => {
-      if (!cancelled) setTriedDownloadOf(mediaId);
+    void downloadImageNow(mediaId, signedInUser).then((result) => {
+      if (!cancelled && result !== 'downloaded') setTriedDownloadOf(mediaId);
     });
     return () => {
       cancelled = true;
@@ -38,14 +60,11 @@ export function CardImage({ mediaId }: { mediaId: string }) {
   async function retryDownload() {
     if (!signedInUser) return;
     setRetrying(true);
-    try {
-      await downloadImageNow(mediaId, signedInUser);
-    } finally {
-      setRetrying(false);
-    }
+    await downloadImageNow(mediaId, signedInUser);
+    setRetrying(false);
   }
 
-  if (image === undefined && (!signedInUser || !needsDownload)) {
+  if (isMissing) {
     return (
       <span className="muted sync-inline">
         画像が見つかりません

@@ -31,7 +31,7 @@ describe('CardImage', () => {
   beforeEach(async () => {
     await resetDatabase();
     downloadImageNow.mockReset();
-    downloadImageNow.mockResolvedValue(undefined);
+    downloadImageNow.mockResolvedValue('missing');
     mockAuth = { user: { uid: 'u1' }, offlineOnly: false };
     // jsdom has no object URLs.
     URL.createObjectURL = vi.fn(() => 'blob:m1');
@@ -54,7 +54,10 @@ describe('CardImage', () => {
 
   describe('when the image is not on this device', () => {
     it('downloads it and shows it', async () => {
-      downloadImageNow.mockImplementation(saveImageOnDevice);
+      downloadImageNow.mockImplementation(async () => {
+        await saveImageOnDevice();
+        return 'downloaded';
+      });
       const { container } = render(<CardImage mediaId="m1" />);
 
       await waitFor(() => {
@@ -100,7 +103,10 @@ describe('CardImage', () => {
           name: '画像を同期',
         });
 
-        downloadImageNow.mockImplementation(saveImageOnDevice);
+        downloadImageNow.mockImplementation(async () => {
+          await saveImageOnDevice();
+          return 'downloaded';
+        });
         await user.click(button);
 
         await waitFor(() => {
@@ -109,6 +115,21 @@ describe('CardImage', () => {
             'blob:m1',
           );
         });
+      });
+    });
+
+    describe('and the cloud recently did not have it', () => {
+      it('says so without asking the cloud again', async () => {
+        await db.missingImages.put({
+          mediaId: 'm1',
+          checkedAt: Temporal.Now.instant().epochMilliseconds,
+        });
+        render(<CardImage mediaId="m1" />);
+
+        expect(
+          await screen.findByRole('button', { name: '画像を同期' }),
+        ).toBeInTheDocument();
+        expect(downloadImageNow).not.toHaveBeenCalled();
       });
     });
 

@@ -105,7 +105,7 @@ export async function downloadCardImage(
   }
   if (isStopped()) return 'failed';
   const now = Temporal.Now.instant().epochMilliseconds;
-  if (!image) {
+  if (!image || image.blob.size === 0) {
     await database.missingImages.put({ mediaId, checkedAt: now });
     return 'missing';
   }
