@@ -1,5 +1,5 @@
 import type { Card } from './types';
-import { containsKanji, isKanjiCodePoint } from './vocabularyContent';
+import { containsKanji, isKanjiCodePoint } from '../lib/japanese/kanji';
 import { normalizeJapanese } from '../lib/japanese/normalize';
 import { annotateTextWithReadings, joinSegmentReadings } from './readingsMap';
 import { countGaps, splitGapAnswers } from './grammarGaps';

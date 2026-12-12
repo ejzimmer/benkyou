@@ -1,4 +1,5 @@
 import { diffChars } from 'diff';
+import { containsKanji } from '../lib/japanese/kanji';
 import {
   useId,
   useLayoutEffect,
@@ -71,8 +72,6 @@ function buildAlignedDiff(
   }
   return { correct, yours };
 }
-
-const KANJI = /[一-鿿]/;
 
 /**
  * Furigana grouped by which diff cells it sits above.
@@ -304,7 +303,7 @@ export function AnswerComparison({
   const correctId = useId();
   const yoursId = useId();
   const isCorrect = answeredCorrectly ?? typed === expected;
-  const hasKanji = KANJI.test(expected);
+  const hasKanji = containsKanji(expected);
   const segments =
     hasKanji && readings && Object.keys(readings).length > 0
       ? furiganaSegments(expected, readings, reading)

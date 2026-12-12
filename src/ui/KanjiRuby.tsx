@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { segmentText } from '../domain/readingsMap';
-import { containsKanji } from '../domain/vocabularyContent';
+import { containsKanji } from '../lib/japanese/kanji';
 import './KanjiRuby.css';
 
 type Props = {

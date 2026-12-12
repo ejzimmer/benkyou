@@ -1,3 +1,5 @@
+import { isKanjiCodePoint } from './kanji';
+
 /**
  * Plain (普通形) ↔ polite (丁寧形) counterparts of a Japanese answer, so a
  * card stored as 食べる also accepts 食べます (and vice versa) without the
@@ -106,13 +108,10 @@ function invert(map: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
 }
 
-function isKanji(ch: string | undefined): boolean {
-  return Boolean(ch) && /\p{Script=Han}/u.test(ch!);
-}
-
 function isIchidanStemEnd(ch: string | undefined): boolean {
   return (
-    Boolean(ch) && (I_ROW.includes(ch!) || E_ROW.includes(ch!) || isKanji(ch))
+    Boolean(ch) &&
+    (I_ROW.includes(ch!) || E_ROW.includes(ch!) || isKanjiCodePoint(ch!))
   );
 }
 
@@ -122,7 +121,7 @@ function classifyRuVerb(word: string): ('ichidan' | 'godan')[] {
   if (GODAN_KANA_RU.has(word)) return ['godan'];
   if (AMBIGUOUS_KANA_RU.has(word)) return ['ichidan', 'godan'];
   const before = [...word].at(-2);
-  if (isKanji(before))
+  if (before && isKanjiCodePoint(before))
     return ICHIDAN_KANJI_RU.has(before!) ? ['ichidan'] : ['godan'];
   if (before && (I_ROW.includes(before) || E_ROW.includes(before)))
     return ['ichidan'];

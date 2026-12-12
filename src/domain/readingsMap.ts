@@ -1,4 +1,5 @@
-import { containsKanji, extractKanji } from './vocabularyContent';
+import { extractKanji } from './vocabularyContent';
+import { containsKanji } from '../lib/japanese/kanji';
 
 export type ReadingSegment = { text: string; reading?: string };
 

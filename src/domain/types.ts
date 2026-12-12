@@ -1,5 +1,4 @@
 import {
-  containsKanji,
   hasVocabularyEnglishDefinition,
   hasVocabularyImage,
   hasVocabularyPronunciation,
@@ -9,8 +8,6 @@ import {
   hasInlineGap,
   isSingleSided,
 } from './grammarContent';
-
-export { containsKanji };
 
 export type VocabularyCardContent = {
   wordJa: string;

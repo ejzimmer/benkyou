@@ -14,7 +14,8 @@ import {
   getConstructionReadingSegments,
   isSingleSided,
 } from '../domain/grammarContent';
-import { containsKanji, getReviewModesForCard } from '../domain/types';
+import { getReviewModesForCard } from '../domain/types';
+import { containsKanji } from '../lib/japanese/kanji';
 import {
   countGaps,
   detectGapMarker,

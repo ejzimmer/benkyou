@@ -24,15 +24,6 @@ export function finalizeReadingAnswer(s: string): string {
     .replace(/[nN]$/, 'ん');
 }
 
-export function hasKanjiOrKatakana(s: string): boolean {
-  for (const ch of s) {
-    const cp = ch.codePointAt(0)!;
-    if (cp >= 0x4e00 && cp <= 0x9fff) return true;
-    if (cp >= 0x30a0 && cp <= 0x30ff) return true;
-  }
-  return false;
-}
-
 /** Reading-type answers should be hiragana only (plan: warn on kanji/katakana). */
 export function hasNonHiraganaKana(s: string): boolean {
   for (const ch of s) {

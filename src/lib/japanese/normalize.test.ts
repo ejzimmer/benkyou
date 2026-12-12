@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   finalizeReadingAnswer,
   foldKatakanaToHiragana,
-  hasKanjiOrKatakana,
   hasNonHiraganaKana,
   isMissingDoubledN,
   normalizeJapanese,
@@ -14,18 +13,6 @@ describe('normalizeJapanese', () => {
   });
   it('NFKC normalizes compatibility forms', () => {
     expect(normalizeJapanese('\uFF11')).toBe('1');
-  });
-});
-
-describe('hasKanjiOrKatakana', () => {
-  it('detects kanji', () => {
-    expect(hasKanjiOrKatakana('食べる')).toBe(true);
-  });
-  it('detects katakana block', () => {
-    expect(hasKanjiOrKatakana('ソ')).toBe(true);
-  });
-  it('returns false for hiragana only', () => {
-    expect(hasKanjiOrKatakana('たべる')).toBe(false);
   });
 });
 
