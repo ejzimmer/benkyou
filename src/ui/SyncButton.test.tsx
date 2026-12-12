@@ -51,6 +51,18 @@ describe('SyncButton', () => {
       );
     });
 
+    it('says so when the sync fails', async () => {
+      syncCardsNow.mockRejectedValueOnce(new Error('offline'));
+      const user = userEvent.setup();
+      render(<SyncButton />);
+
+      await user.click(screen.getByRole('button', { name: '同期' }));
+
+      expect(
+        await screen.findByText('同期に失敗しました。'),
+      ).toBeInTheDocument();
+    });
+
     it('says when everything is sent', () => {
       render(<SyncButton />);
 

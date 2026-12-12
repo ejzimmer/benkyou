@@ -67,13 +67,14 @@ export function useReviewSession(scopeKey: string) {
   const busyRef = useRef(false);
   const { conflictResolutionVersion } = useCardSync();
   const conflictReloadPendingRef = useRef(false);
+  const reloadingRef = useRef(false);
 
   useEffect(() => {
     busyRef.current = false;
   }, [current, phase, leechJudgement]);
 
   function claimBusy(): boolean {
-    if (busyRef.current) return false;
+    if (busyRef.current || reloadingRef.current) return false;
     busyRef.current = true;
     return true;
   }
@@ -100,10 +101,14 @@ export function useReviewSession(scopeKey: string) {
     [showPrompt, showRestoredAnswer, showWarning],
   );
 
-  const load = useCallback(
-    () => loadQueue().then(showLoadedSession),
-    [loadQueue, showLoadedSession],
-  );
+  const load = useCallback(() => {
+    reloadingRef.current = true;
+    return loadQueue()
+      .then(showLoadedSession)
+      .finally(() => {
+        reloadingRef.current = false;
+      });
+  }, [loadQueue, showLoadedSession]);
 
   // A sync that resolves a conflict can overwrite the card or scheduling row
   // this session holds, so reload. Not while the user is looking at the

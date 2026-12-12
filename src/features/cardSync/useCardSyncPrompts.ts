@@ -24,7 +24,7 @@ async function buildCardConflict(
       ...(remote.notDuplicateOf ?? []),
     ]),
   ];
-  const dismissedCards = await db.cards.bulkGet(dismissedIds);
+  const dismissedCards = await db.cards.bulkGet(dismissedIds).catch(() => []);
   const wordsById = new Map(
     dismissedCards.flatMap((card) =>
       card ? [[card.id, getJapaneseWordForCard(card)]] : [],
