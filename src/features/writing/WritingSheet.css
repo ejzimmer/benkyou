@@ -12,6 +12,51 @@
     padding: 14px 18px 20px;
   }
 
+  .writing-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+
+    .writing-date {
+      margin: 0;
+    }
+  }
+
+  .writing-today-button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--writing-ink);
+    color: white;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .writing-today-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .writing-past-text {
+    min-height: 440px;
+    margin: 0;
+    font-family: 'Klee One', serif;
+    font-size: 22px;
+    line-height: 2;
+    white-space: pre-wrap;
+
+    @media (width <= 600px) {
+      min-height: 470px;
+      font-size: 20px;
+    }
+  }
+
   .writing-date {
     margin: 0 0 8px;
     color: var(--writing-ink-soft);

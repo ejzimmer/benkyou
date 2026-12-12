@@ -47,3 +47,15 @@ export async function addWritingSeconds(
     });
   });
 }
+
+/** Every entry from `firstDate` to `lastDate`, both included, oldest first. */
+export async function loadWritingEntries(
+  firstDate: Temporal.PlainDate,
+  lastDate: Temporal.PlainDate,
+): Promise<WritingEntry[]> {
+  const rows = await db.writingEntries
+    .where('date')
+    .between(firstDate.toString(), lastDate.toString(), true, true)
+    .toArray();
+  return rows.map(convertRowToWritingEntry);
+}

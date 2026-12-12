@@ -1,0 +1,28 @@
+.stamp-calendar {
+  --stamp-size: 40px;
+
+  display: grid;
+  gap: 6px;
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stamp-calendar-weekdays li {
+    color: var(--writing-ink-soft);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .stamp-calendar-days {
+    row-gap: 4px;
+
+    .stamp-cell:first-child {
+      grid-column-start: var(--first-weekday);
+    }
+  }
+}

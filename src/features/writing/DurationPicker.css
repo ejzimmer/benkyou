@@ -1,6 +1,6 @@
 .duration-picker {
   position: absolute;
-  right: -8px;
+  right: -58px;
   bottom: calc(100% + 10px);
   z-index: 5;
   display: flex;

@@ -1,6 +1,27 @@
 .habit-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 10px;
+
+  .habit-bar-history {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--writing-ink);
+    cursor: pointer;
+
+    &:hover {
+      background: hsl(0 0% 0% / 0.06);
+    }
+  }
+
+  .habit-bar-history-icon {
+    width: 22px;
+    height: 22px;
+  }
 }

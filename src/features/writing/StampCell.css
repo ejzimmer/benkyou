@@ -1,0 +1,43 @@
+.stamp-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(var(--stamp-size, 36px) + 6px);
+
+  &[data-joins-previous]::before,
+  &[data-joins-next]::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    height: calc(var(--stamp-size, 36px) / 3);
+    translate: 0 -50%;
+    background: hsl(10 69% 51% / 0.25);
+  }
+
+  &[data-joins-previous]::before {
+    right: 50%;
+    left: 0;
+  }
+
+  &[data-joins-next]::after {
+    right: 0;
+    left: 50%;
+  }
+
+  &[data-future] .hanko-stamp {
+    opacity: 0.45;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+
+    &[aria-current='date'] {
+      outline: 2px solid var(--writing-ink);
+      outline-offset: 3px;
+    }
+  }
+}
