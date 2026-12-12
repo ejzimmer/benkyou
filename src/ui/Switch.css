@@ -1,3 +1,26 @@
+.segmented-switch {
+  /* Overridden by .switch-orange below; everything in the switch draws its
+     accent from these two. */
+  --switch-accent: var(--blue);
+  --switch-thumb-top: hsl(200 100% 62%);
+  position: relative;
+  display: inline-flex;
+  border: 1px solid var(--switch-accent);
+  border-radius: 10px;
+  background: var(--on-fluoro);
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.switch-orange {
+  --switch-accent: var(--orange);
+  --switch-thumb-top: oklch(86% 0.14 65);
+}
+
+.segmented-switch:has(input:disabled) {
+  opacity: 0.5;
+}
+
 .switch-group {
   align-items: center;
 }
@@ -57,20 +80,23 @@
   align-items: center;
   justify-content: center;
   padding: 0.36rem 0.9rem;
-  font-size: 0.92rem;
   font-style: normal;
-  font-weight: 600;
   color: var(--switch-accent);
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.2s ease;
 }
 
+.segmented-switch .switch-option {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
 .switch-option-selected {
   color: #0f0f18;
 }
 
-.switch:where(:not(.media *)):has(input:disabled) .switch-option {
+.segmented-switch:has(input:disabled) .switch-option {
   cursor: not-allowed;
 }
 
@@ -78,9 +104,7 @@
    option: the track clips its children (so the thumb's border-radius
    only ever shows on the correct side), which would otherwise clip an
    option's own hover glow into a lopsided sliver right at the divide. */
-.switch:where(:not(.media *)):has(.switch-option:hover):not(
-    :has(input:disabled)
-  ) {
+.segmented-switch:has(.switch-option:hover):not(:has(input:disabled)) {
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.4),
     0 0 8px var(--switch-accent),

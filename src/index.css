@@ -36,11 +36,11 @@ body {
   min-height: 100dvh;
 }
 
-a:where(:not(:is(.wanikani, .media) *)) {
+a {
   color: var(--blue);
   text-decoration: none;
 }
-a:where(:not(:is(.wanikani, .media) *)):hover {
+a:hover {
   text-decoration: underline;
 }
 
@@ -144,7 +144,7 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   gap: 0.75rem;
 }
 
-.card-edit-form label:not(.switch-option),
+.card-edit-form label,
 .card-edit-form fieldset.plain legend {
   font-weight: 700;
   font-size: 0.99rem;
@@ -165,7 +165,7 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
   align-self: flex-end;
 }
 
-.row:where(:not(:is(.wanikani, .media) *)) {
+.row {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
@@ -187,8 +187,8 @@ a:where(:not(:is(.wanikani, .media) *)):hover {
 }
 
 .input,
-select:where(:not(.media *)),
-textarea:where(:not(.media *)) {
+select,
+textarea {
   width: 100%;
   padding: 0.5rem 0.65rem;
   border-radius: 8px;
@@ -201,13 +201,13 @@ textarea:where(:not(.media *)) {
 }
 
 .input::selection,
-select:where(:not(.media *))::selection,
-textarea:where(:not(.media *))::selection {
+select::selection,
+textarea::selection {
   background: var(--blue);
   color: #0f0f18;
 }
 
-label:where(:not(:is(.wanikani, .media) *)),
+label,
 fieldset.plain {
   display: flex;
   flex-direction: column;
@@ -224,29 +224,6 @@ fieldset.plain {
 fieldset.plain legend {
   padding: 0;
   float: none;
-}
-
-.switch:where(:not(.media *)) {
-  /* Overridden by .switch-orange below; everything in the switch draws its
-     accent from these two. */
-  --switch-accent: var(--blue);
-  --switch-thumb-top: hsl(200 100% 62%);
-  position: relative;
-  display: inline-flex;
-  border: 1px solid var(--switch-accent);
-  border-radius: 10px;
-  background: var(--on-fluoro);
-  overflow: hidden;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-.switch-orange {
-  --switch-accent: var(--orange);
-  --switch-thumb-top: oklch(86% 0.14 65);
-}
-
-.switch:where(:not(.media *)):has(input:disabled) {
-  opacity: 0.5;
 }
 
 .toggle-row {
@@ -453,7 +430,7 @@ fieldset.plain legend {
     0 0 20px var(--blue);
 }
 
-.error:where(:not(:is(.wanikani, .media) *)) {
+.error {
   color: var(--pink);
 }
 
@@ -533,19 +510,6 @@ fieldset.plain legend {
   max-height: min(34vh, 320px);
   object-fit: contain;
 }
-
-/* A single image can use the full width but still caps its height. */
-.card-image-row:not(.card-image-row-multi) .card-image {
-  max-width: 100%;
-}
-
-/* Once the review columns sit side-by-side, each column is too narrow for
-   images to usefully scroll across — stack them instead. `align-items:
-   center` (rather than `stretch`) matters here: with `object-fit: contain`
-   and a height cap, a width-stretched image letterboxes inside a box wider
-   than its scaled content — the visible photo doesn't reach the box edges,
-   so `border-radius` rounds empty corners instead of the image itself.
-   Centering keeps the box sized to the actual rendered image. */
 
 .compare {
   display: grid;

@@ -63,7 +63,7 @@ export function Switch<T extends string>({
   return (
     <fieldset className="plain switch-group">
       <legend className="sr-only">{legend}</legend>
-      <div className={`switch switch-${selectedSide} switch-${tone}`}>
+      <div className={`segmented-switch switch-${selectedSide} switch-${tone}`}>
         {selectedIndex !== null && (
           <span
             className="switch-thumb"
