@@ -390,6 +390,46 @@ describe('ReviewSessionPage', () => {
         expect(screen.getByLabelText(/ひらがなで/)).toHaveValue('ほけ');
       });
 
+      it('puts focus back in the answer input', async () => {
+        await seedReadingCard();
+        const user = userEvent.setup();
+        renderReview();
+
+        const input = await screen.findByLabelText(/ひらがなで/);
+        await user.type(input, 'ほけ');
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
+        });
+        await user.click(
+          within(editor).getByRole('button', { name: '閉じる' }),
+        );
+
+        await waitFor(() => expect(input).toHaveFocus());
+      });
+
+      it('puts focus back on the grading button it was on', async () => {
+        await seedReadingCard();
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.type(
+          await screen.findByLabelText(/ひらがなで/),
+          'ほけん{Enter}',
+        );
+        const correct = await screen.findByRole('button', { name: /^正解$/ });
+        await waitFor(() => expect(correct).toHaveFocus());
+        await user.click(screen.getByRole('button', { name: 'カード編集' }));
+        const editor = await screen.findByRole('dialog', {
+          name: 'カード編集',
+        });
+        await user.click(
+          within(editor).getByRole('button', { name: '閉じる' }),
+        );
+
+        await waitFor(() => expect(correct).toHaveFocus());
+      });
+
       it('keeps the needs-correction count', async () => {
         await resetDatabase();
         for (const [word, reading] of [
