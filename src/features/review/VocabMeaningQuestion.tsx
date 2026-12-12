@@ -4,7 +4,7 @@ import { RubySentence, RubyWord } from '../../ui/KanjiRuby';
 import { getVocabExampleReadings } from './reviewFlowHelpers';
 import { getWordJaReading } from '../../domain/vocabularyContent';
 import { furiganaSegments } from '../../domain/readingsMap';
-import type { PromptModeProps } from './PromptModeProps';
+import type { QuestionProps, VocabularyCard } from './reviewModeViewProps';
 
 /**
  * Asking for the English meaning: show the Japanese word, with example
@@ -13,12 +13,10 @@ import type { PromptModeProps } from './PromptModeProps';
  * the meaning yourself. Kanji readings stay available on hover/focus via
  * <RubyWord>. No typing input for this mode — it's answered aloud.
  */
-export function VocabMeaningPrompt({
+export function VocabMeaningQuestion({
   card,
-  column,
   extras,
-}: PromptModeProps<'vocabulary'>) {
-  if (column === 'answer') return null;
+}: QuestionProps<VocabularyCard>) {
   const examples = card.content.exampleSentences.filter((s) => s.trim());
   const exampleReadings = getVocabExampleReadings(card.content);
   // `getWordJaReading`, not the raw `reading` field: a phrase word keeps its

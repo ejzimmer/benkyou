@@ -7,9 +7,3 @@
 .example-sentences p {
   margin: 0;
 }
-
-.word-from-clue-input {
-  flex: 1;
-  min-height: 0;
-  justify-content: center;
-}

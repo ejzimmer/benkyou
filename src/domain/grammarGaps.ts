@@ -48,3 +48,16 @@ export function splitTypedGapValues(typed: string, gapCount: number): string[] {
   while (parts.length < gapCount) parts.push('');
   return parts.slice(0, gapCount);
 }
+
+/** `typed` with the answer in slot `gapIndex` (see `splitTypedGapValues`)
+ * replaced by `value`. */
+export function replaceTypedGapValue(
+  typed: string,
+  gapCount: number,
+  gapIndex: number,
+  value: string,
+): string {
+  const parts = splitTypedGapValues(typed, gapCount);
+  parts[gapIndex] = value;
+  return parts.join(GAP_ANSWER_JOIN);
+}

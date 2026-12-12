@@ -3,7 +3,7 @@
  *
  * Reported bug: on `vocab_oral_en` and `vocab_type_reading` cards the image
  * appears twice as soon as the user hits "Show answer" — because the image
- * is rendered in both `ReviewSessionPromptBody` AND `ReviewSessionAnswerPanel`
+ * is rendered in both `ReviewQuestion` AND `ReviewSessionAnswerPanel`
  * for those two modes.
  *
  * The image belongs with the meaning side. For these two modes the meaning
@@ -17,7 +17,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
-import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
+import { ReviewQuestion } from './ReviewQuestion';
 import type { DueItem } from '../../services/review';
 import type { ReviewModeId } from '../../domain/types';
 
@@ -73,12 +73,11 @@ function grammarItem(modeId: ReviewModeId, images: string[]): DueItem {
 function renderBoth(item: DueItem) {
   return render(
     <>
-      <ReviewSessionPromptBody
+      <ReviewQuestion
         item={item}
         typed=""
         onTypedChange={vi.fn()}
         onTypedSubmit={vi.fn()}
-        column="question"
       />
       <ReviewSessionAnswerPanel
         item={item}

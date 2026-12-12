@@ -1,6 +1,6 @@
 import type { GrammarCardContent } from './types';
 import type { ReadingSegment } from './readingsMap';
-import { countGaps } from './grammarGaps';
+import { countGaps, splitGapAnswers } from './grammarGaps';
 
 /**
  * Ordered per-cluster readings for a grammar card's construction, from the
@@ -57,4 +57,18 @@ export function isSingleSided(content: GrammarCardContent): boolean {
  */
 export function hasInlineGap(content: GrammarCardContent): boolean {
   return countGaps(content.sentenceWithGap, content.gapMarker) > 0;
+}
+
+/** The answer that fills gap `gapIndex`: its own part of the construction
+ * when the construction has one comma-separated part per gap, otherwise the
+ * whole construction. */
+export function getConstructionForGap(
+  content: GrammarCardContent,
+  gapIndex: number,
+): string {
+  const parts = splitGapAnswers(content.construction);
+  const gapCount = countGaps(content.sentenceWithGap, content.gapMarker);
+  return parts.length === gapCount
+    ? (parts[gapIndex] ?? content.construction)
+    : content.construction;
 }

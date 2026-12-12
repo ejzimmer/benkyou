@@ -3,7 +3,7 @@ import {
   getAlternateAnswersFor,
   answerMissingKanji,
   answersMatch,
-  appliesConfusedWordCheck,
+  asksForJapaneseWord,
   getDisplayedCorrectAnswer,
   getReadingForDisplayedAnswer,
   getExpectedAnswer,
@@ -45,14 +45,14 @@ describe('reviewFlowHelpers', () => {
     });
   });
 
-  describe('appliesConfusedWordCheck', () => {
+  describe('asksForJapaneseWord', () => {
     it('is true for the type-the-word and gap modes only', () => {
-      expect(appliesConfusedWordCheck('vocab_type_word_from_clue')).toBe(true);
-      expect(appliesConfusedWordCheck('grammar_type_construction')).toBe(true);
-      expect(appliesConfusedWordCheck('vocab_type_reading')).toBe(false);
-      expect(appliesConfusedWordCheck('vocab_oral_en')).toBe(false);
-      expect(appliesConfusedWordCheck('grammar_type_reading')).toBe(false);
-      expect(appliesConfusedWordCheck('grammar_oral_meaning')).toBe(false);
+      expect(asksForJapaneseWord('vocab_type_word_from_clue')).toBe(true);
+      expect(asksForJapaneseWord('grammar_type_construction')).toBe(true);
+      expect(asksForJapaneseWord('vocab_type_reading')).toBe(false);
+      expect(asksForJapaneseWord('vocab_oral_en')).toBe(false);
+      expect(asksForJapaneseWord('grammar_type_reading')).toBe(false);
+      expect(asksForJapaneseWord('grammar_oral_meaning')).toBe(false);
     });
   });
 

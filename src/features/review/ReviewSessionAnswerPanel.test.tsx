@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DueItem } from '../../services/review';
 import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
-import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
+import { ReviewQuestion } from './ReviewQuestion';
 import type { ReviewModeId } from '../../domain/types';
 
 vi.mock('../../ui/CardImage', () => ({
@@ -197,13 +197,12 @@ describe('ReviewSessionAnswerPanel after a typed answer', () => {
 function renderRevealedReview(item: DueItem) {
   return render(
     <>
-      <ReviewSessionPromptBody
+      <ReviewQuestion
         item={item}
         typed=""
         onTypedChange={vi.fn()}
         onTypedSubmit={vi.fn()}
         revealed
-        column="question"
       />
       <ReviewSessionAnswerPanel
         item={item}

@@ -3,13 +3,12 @@ import type { DueItem } from '../../services/review';
 import { ScrollShadow } from '../../ui/ScrollShadow';
 import { useScrollShadow } from '../../ui/useScrollShadow';
 import { ReviewSessionAnswerPanel } from './ReviewSessionAnswerPanel';
-import { ReviewSessionPromptBody } from './ReviewSessionPromptBody';
+import { ReviewQuestion } from './ReviewQuestion';
+import { ReviewAnswerInput } from './ReviewAnswerInput';
 import { ReviewFooter } from './ReviewFooter';
 import { ShowAnswerButton } from './ShowAnswerButton';
-import {
-  getExpectedAnswer,
-  showAnswerOnQuestionSide,
-} from './reviewFlowHelpers';
+import { getExpectedAnswer } from './reviewFlowHelpers';
+import { getReviewModeView } from './reviewModeViews';
 import { usePhoneReviewLayout } from './usePhoneReviewLayout';
 import type { AnswerWarning } from './findAnswerWarning';
 import type { ReviewPhase } from './useReviewFocus';
@@ -51,20 +50,18 @@ export function ReviewCard({
   const questionContentRef = useScrollShadow<HTMLDivElement>();
   const isRevealed = phase === 'answer';
   const buttonOnQuestionSide =
-    isPhoneLayout || showAnswerOnQuestionSide(item.card, item.modeId);
+    isPhoneLayout ||
+    Boolean(getReviewModeView(item.card, item.modeId)?.answersOnQuestionSide);
   const frontFaceHidden = isPhoneLayout && isRevealed;
   const promptProps = {
     item,
     typed,
     onTypedChange,
-    warning,
     onTypedSubmit: onShowAnswer,
     promptFocusToken,
     promptRefocusToken,
   };
-  const answerPromptBody = (
-    <ReviewSessionPromptBody {...promptProps} column="answer" />
-  );
+  const answerInput = <ReviewAnswerInput {...promptProps} warning={warning} />;
 
   return (
     <div className={`review-columns${isRevealed ? ' is-flipped' : ''}`}>
@@ -74,15 +71,11 @@ export function ReviewCard({
         inert={frontFaceHidden}
       >
         <div className="review-question-content" ref={questionContentRef}>
-          <ReviewSessionPromptBody
-            {...promptProps}
-            revealed={isRevealed}
-            column="question"
-          />
+          <ReviewQuestion {...promptProps} revealed={isRevealed} />
         </div>
         {isPhoneLayout && (
           <div className="review-answer-prompt review-front-answer">
-            <div className="stack">{answerPromptBody}</div>
+            <div className="stack">{answerInput}</div>
           </div>
         )}
         {buttonOnQuestionSide ? (
@@ -128,7 +121,7 @@ export function ReviewCard({
               aria-hidden={isRevealed}
               inert={isRevealed}
             >
-              <ScrollShadow className="stack">{answerPromptBody}</ScrollShadow>
+              <ScrollShadow className="stack">{answerInput}</ScrollShadow>
               {buttonOnQuestionSide ? (
                 // The real button lives on the question side for this mode
                 // (see above). Reserve the same footer space here so this

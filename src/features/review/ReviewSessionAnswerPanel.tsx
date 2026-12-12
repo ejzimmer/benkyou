@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
 import type { DueItem } from '../../services/review';
-import { AnswerComparison } from '../../ui/AnswerComparison';
-import { CardImageRow } from '../../ui/CardImageRow';
-import { furiganaSegments } from '../../domain/readingsMap';
 import { useScrollShadow } from '../../ui/useScrollShadow';
 import { ReviewFooter } from './ReviewFooter';
 import {
@@ -10,17 +7,9 @@ import {
   answersMatch,
   differsOnlyByPunctuation,
   getDisplayedCorrectAnswer,
-  getReadingForConstruction,
-  getReadingForDisplayedAnswer,
   requiresTyping,
 } from './reviewFlowHelpers';
-import { countGaps } from '../../domain/grammarGaps';
-import {
-  containsKanji,
-  getPhraseReadingSegments,
-  getWordJaReading,
-} from '../../domain/vocabularyContent';
-import { getConstructionReadingSegments } from '../../domain/grammarContent';
+import { getReviewModeView } from './reviewModeViews';
 import './ReviewSessionAnswerPanel.css';
 
 export type ReviewSessionAnswerPanelProps = {
@@ -32,7 +21,7 @@ export type ReviewSessionAnswerPanelProps = {
   /**
    * Whether "Show answer" lives on the question side for this mode (oral
    * modes, or a construction gap typed inline in the question sentence —
-   * see `showAnswerOnQuestionSide`). On the stacked mobile layout these
+   * see `answersOnQuestionSide`). On the stacked mobile layout these
    * modes flip the question card over to reveal this panel, so it needs
    * its own way back even when there's no typed answer to retry.
    */
@@ -84,50 +73,11 @@ export function ReviewSessionAnswerPanel({
   // An answer accepted as the other politeness level (食べます for 食べる)
   // is shown in the form the learner used, with its reading to match.
   const displayExpected = getDisplayedCorrectAnswer(m, typed, expected, card);
-  const wordFromClueReading =
-    m === 'vocab_type_word_from_clue' && card.kind === 'vocabulary'
-      ? getReadingForDisplayedAnswer(
-          getWordJaReading(card.content),
-          displayExpected,
-        )
-      : undefined;
-  // The furigana map alone is enough to annotate the word — a card with no
-  // pronunciation field (e.g. 特殊な製法, furigana 特殊/製法) has no
-  // whole-word reading at all, and one that only annotates some of its kanji
-  // still has furigana worth showing over those.
-  const wordFromClueSegments =
-    m === 'vocab_type_word_from_clue' &&
-    card.kind === 'vocabulary' &&
-    containsKanji(displayExpected)
-      ? furiganaSegments(
-          displayExpected,
-          card.content.readings,
-          wordFromClueReading,
-        )
-      : undefined;
-  const wordFromClueShowRuby =
-    containsKanji(displayExpected) &&
-    (Boolean(wordFromClueReading?.trim()) || Boolean(wordFromClueSegments));
-  // When the card structurally has multiple answer parts (a multi-gap
-  // construction, or a phrase word/construction reading quizzed segment by
-  // segment), the comma between them is meaningful content (a part
-  // boundary), not decorative punctuation — stripping it could make a
-  // wrong, merged answer (e.g. "猫犬" vs "猫, 犬") look like a
-  // punctuation-only typo. Only fall back to the fuzzy check otherwise, so a
-  // single-part answer that happens to contain a literal comma/、 (e.g. a
-  // one-gap construction like "はい、そうです") isn't mistaken for multi-part.
-  const isMultiPartAnswer =
-    (m === 'grammar_type_construction' &&
-      card.kind === 'grammar' &&
-      countGaps(card.content.sentenceWithGap, card.content.gapMarker) > 1) ||
-    (m === 'vocab_type_reading' &&
-      card.kind === 'vocabulary' &&
-      Boolean(getPhraseReadingSegments(card.content))) ||
-    (m === 'grammar_type_reading' &&
-      card.kind === 'grammar' &&
-      (getConstructionReadingSegments(card.content)?.filter((s) =>
-        s.reading?.trim(),
-      ).length ?? 0) > 1);
+  const view = getReviewModeView(card, m);
+  // A comma between the parts of a multi-part answer is content, not
+  // punctuation: "猫犬" for "猫, 犬" is wrong, not a punctuation slip. A
+  // single-part answer can still contain a literal comma (はい、そうです).
+  const isMultiPartAnswer = view?.hasMultiPartAnswer ?? false;
 
   useEffect(() => {
     if (!active) return;
@@ -188,109 +138,11 @@ export function ReviewSessionAnswerPanel({
   return (
     <div className="answer-block stack">
       <div className="answer-content stack" ref={answerContentRef}>
-        {m === 'vocab_oral_en' && card.kind === 'vocabulary' && (
-          <div className="oral-answer">
-            {card.content.definitionsEn
-              .filter((s) => s.trim())
-              .map((d, i) => (
-                <p key={i}>{d}</p>
-              ))}
-            <CardImageRow images={card.content.images} />
-          </div>
-        )}
-
-        {m === 'vocab_type_reading' && card.kind === 'vocabulary' && (
-          <AnswerComparison
-            typed={typed}
-            expected={displayExpected}
-            answeredCorrectly={answeredCorrectly}
-          />
-        )}
-
-        {m === 'vocab_type_word_from_clue' && card.kind === 'vocabulary' && (
-          <div className="word-from-clue-result">
-            {answeredCorrectly ? (
-              <div
-                className="word-from-clue-correct"
-                role="group"
-                aria-label="答え"
-              >
-                {wordFromClueShowRuby ? (
-                  <span
-                    className="ruby-hover word-from-clue-word"
-                    lang="ja"
-                    tabIndex={0}
-                  >
-                    {wordFromClueSegments ? (
-                      wordFromClueSegments.map((s, i) =>
-                        s.reading?.trim() ? (
-                          <ruby key={i}>
-                            {s.text}
-                            <rt>{s.reading}</rt>
-                          </ruby>
-                        ) : (
-                          <span key={i}>{s.text}</span>
-                        ),
-                      )
-                    ) : (
-                      <ruby>
-                        {displayExpected}
-                        <rt>{wordFromClueReading}</rt>
-                      </ruby>
-                    )}
-                  </span>
-                ) : (
-                  <span className="word-from-clue-word" lang="ja">
-                    {displayExpected}
-                  </span>
-                )}
-                <span className="maru-mark" aria-hidden="true" />
-                <span className="sr-only">正解です</span>
-              </div>
-            ) : (
-              <AnswerComparison
-                typed={typed}
-                expected={displayExpected}
-                reading={wordFromClueReading}
-                readings={card.content.readings}
-                answeredCorrectly={answeredCorrectly}
-              />
-            )}
-          </div>
-        )}
-
-        {m === 'grammar_type_construction' && card.kind === 'grammar' && (
-          <AnswerComparison
-            typed={typed}
-            expected={displayExpected}
-            reading={getReadingForDisplayedAnswer(
-              getReadingForConstruction(
-                card.content.construction,
-                card.content.readings,
-              ),
-              displayExpected,
-            )}
-            readings={card.content.readings}
-            answeredCorrectly={answeredCorrectly}
-          />
-        )}
-
-        {m === 'grammar_type_reading' && card.kind === 'grammar' && (
-          <AnswerComparison
-            typed={typed}
-            expected={displayExpected}
-            answeredCorrectly={answeredCorrectly}
-          />
-        )}
-
-        {m === 'grammar_oral_meaning' && card.kind === 'grammar' && (
-          <div className="oral-answer">
-            {card.content.translationEn.trim() && (
-              <p>{card.content.translationEn}</p>
-            )}
-            <CardImageRow images={card.content.images} />
-          </div>
-        )}
+        {view?.renderAnswer({
+          typed,
+          expected: displayExpected,
+          answeredCorrectly,
+        })}
       </div>
 
       {answerControls}

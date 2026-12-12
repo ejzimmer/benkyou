@@ -1,0 +1,10 @@
+.oral-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  /* Matches `.prompt-main`'s font-size so the revealed answer reads at the
+     same size as the question it's paired with. */
+  font-size: 1.5rem;
+}

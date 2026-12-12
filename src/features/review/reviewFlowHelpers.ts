@@ -14,6 +14,7 @@ import {
   segmentText,
   addWordReadingFallback,
 } from '../../domain/readingsMap';
+import type { ReadingSegment } from '../../domain/readingsMap';
 import { getPhraseReadingSegments } from '../../domain/vocabularyContent';
 import { getConstructionReadingSegments } from '../../domain/grammarContent';
 import {
@@ -81,10 +82,31 @@ export const REVIEW_MODE_LABELS: Record<ReviewModeId, string> = {
   grammar_oral_meaning: '解答の意味を言う',
 };
 
+const REVIEW_MODE_ANSWERS: Record<ReviewModeId, 'spoken' | 'reading' | 'word'> =
+  {
+    vocab_oral_en: 'spoken',
+    vocab_type_reading: 'reading',
+    vocab_type_word_from_clue: 'word',
+    grammar_type_construction: 'word',
+    grammar_type_reading: 'reading',
+    grammar_oral_meaning: 'spoken',
+  };
+
+export function requiresTyping(mode: ReviewModeId): boolean {
+  return REVIEW_MODE_ANSWERS[mode] !== 'spoken';
+}
+
 /** Modes that test a hiragana reading — the IME conversion, non-hiragana
  * warning, and reading finalization on submit all apply to both. */
 export function isReadingTypingMode(mode: ReviewModeId): boolean {
-  return mode === 'vocab_type_reading' || mode === 'grammar_type_reading';
+  return REVIEW_MODE_ANSWERS[mode] === 'reading';
+}
+
+/** Modes where the typed answer is the Japanese word/construction itself:
+ * the only ones whose answer can be checked against a card's `confusedWith`
+ * words, or saved to its `alternateAnswers`. */
+export function asksForJapaneseWord(mode: ReviewModeId): boolean {
+  return REVIEW_MODE_ANSWERS[mode] === 'word';
 }
 
 /**
@@ -154,18 +176,15 @@ export function answerMissingKanji(typed: string, expected: string): boolean {
 }
 
 /**
- * Ordered per-segment reading answers for a typed reading-quiz mode, joined
- * the same way multi-gap construction answers are (comma-separated) so the
- * existing lenient comma-vs-、 grading applies uniformly. A word/construction
- * with a single reading (the common case) comes back as one un-joined part.
+ * The kanji clusters a reading mode quizzes one at a time, each with its own
+ * input, when the card's reading is split that way.
  */
-function getSegmentedReadingAnswer(
-  segments: { reading?: string }[] | undefined,
-): string {
-  return (segments ?? [])
-    .filter((s) => s.reading?.trim())
-    .map((s) => s.reading!)
-    .join(GAP_ANSWER_JOIN);
+export function getQuizzedReadingSegments(
+  card: Card,
+): ReadingSegment[] | undefined {
+  return card.kind === 'vocabulary'
+    ? getPhraseReadingSegments(card.content)
+    : getConstructionReadingSegments(card.content);
 }
 
 export function getReadingForConstruction(
@@ -180,66 +199,28 @@ export function getReadingForConstruction(
   return joinSegmentReadings(segmentText(construction, readings));
 }
 
-/**
- * Whether the "Show answer" button belongs at the bottom of the question
- * (left) card instead of its usual spot on the answer (right) card: the oral
- * modes (answered aloud, with nothing to type) and a construction gap typed
- * inline in the question sentence itself both put all of the user's
- * interaction on the question side, so the button that advances past it
- * should live there too rather than across the layout on the answer side.
- */
-export function showAnswerOnQuestionSide(
-  card: Card,
-  mode: ReviewModeId,
-): boolean {
-  if (mode === 'vocab_oral_en' || mode === 'grammar_oral_meaning') return true;
-  if (mode === 'grammar_type_construction' && card.kind === 'grammar') {
-    const gapMarker = card.content.gapMarker.trim();
-    return (
-      Boolean(gapMarker) && card.content.sentenceWithGap.includes(gapMarker)
-    );
-  }
-  return false;
-}
-
-/** Modes where the typed answer is the Japanese word/construction itself —
- * the only place a card's flagged `confusedWith` words are worth checking,
- * since a reading or an English meaning isn't the kind of answer that gets
- * mixed up with a whole other word the way the word itself does. */
-export function appliesConfusedWordCheck(mode: ReviewModeId): boolean {
-  return (
-    mode === 'vocab_type_word_from_clue' || mode === 'grammar_type_construction'
-  );
-}
-
-export function requiresTyping(mode: ReviewModeId): boolean {
-  return (
-    mode === 'vocab_type_reading' ||
-    mode === 'vocab_type_word_from_clue' ||
-    mode === 'grammar_type_construction' ||
-    mode === 'grammar_type_reading'
-  );
-}
-
 export function getExpectedAnswer(card: Card, mode: ReviewModeId): string {
-  if (mode === 'vocab_type_reading') {
-    if (card.kind !== 'vocabulary') return '';
-    if (card.content.reading?.trim()) return card.content.reading;
-    return getSegmentedReadingAnswer(getPhraseReadingSegments(card.content));
-  }
   if (mode === 'vocab_type_word_from_clue')
     return card.kind === 'vocabulary' ? card.content.wordJa : '';
   if (mode === 'grammar_type_construction')
     return card.kind === 'grammar' ? card.content.construction : '';
-  if (mode === 'grammar_type_reading') {
-    if (card.kind !== 'grammar') return '';
-    if (card.content.constructionReading?.trim())
-      return card.content.constructionReading;
-    return getSegmentedReadingAnswer(
-      getConstructionReadingSegments(card.content),
-    );
-  }
+  if (mode === 'vocab_type_reading' && card.kind === 'vocabulary')
+    return card.content.reading?.trim()
+      ? card.content.reading
+      : joinQuizzedReadings(card);
+  if (mode === 'grammar_type_reading' && card.kind === 'grammar')
+    return card.content.constructionReading?.trim()
+      ? card.content.constructionReading
+      : joinQuizzedReadings(card);
   return '';
+}
+
+/** A split reading's answer, joined the way multi-gap answers are so the
+ * same comma-vs-、 tolerant grading applies. */
+function joinQuizzedReadings(card: Card): string {
+  return (getQuizzedReadingSegments(card) ?? [])
+    .map((segment) => segment.reading ?? '')
+    .join(GAP_ANSWER_JOIN);
 }
 
 /**
@@ -253,7 +234,7 @@ export function getAlternateAnswersFor(
   card: Card,
   mode: ReviewModeId,
 ): string[] {
-  const own = acceptsAlternateAnswers(mode)
+  const own = asksForJapaneseWord(mode)
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
     : [];
   const expected = getExpectedAnswer(card, mode);
@@ -300,13 +281,6 @@ function getPolitenessAlternates(
       [...parts, swapped].join(GAP_ANSWER_JOIN),
     );
   });
-}
-
-/** Modes where a typed answer can be added to the card's `alternateAnswers`. */
-export function acceptsAlternateAnswers(mode: ReviewModeId): boolean {
-  return (
-    mode === 'vocab_type_word_from_clue' || mode === 'grammar_type_construction'
-  );
 }
 
 /**
@@ -443,7 +417,7 @@ export function getDisplayedCorrectAnswer(
       ? typed.trim()
       : swapped;
   }
-  const own = acceptsAlternateAnswers(mode)
+  const own = asksForJapaneseWord(mode)
     ? (card.content.alternateAnswers ?? []).map((s) => s.trim()).filter(Boolean)
     : [];
   if (own.some((alt) => candidateMatches(mode, typed, alt))) return expected;
