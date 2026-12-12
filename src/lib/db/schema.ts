@@ -93,68 +93,18 @@ export class BenkyouDB extends Dexie {
 
   constructor(name = 'benkyou') {
     super(name);
-    this.version(1).stores({
-      decks: 'id, name, updatedAt',
-      cards: 'id, deckId, kind, updatedAt',
-      scheduling: 'id, cardId, modeId, due, updatedAt',
-      reviewEvents: 'id, ts, cardId, modeId',
-      reviewUndo: 'id, ts',
-      media: 'id',
-      syncOutbox: 'id, collection, updatedAt',
-    });
-    this.version(2).stores({
-      decks: 'id, name, updatedAt',
-      cards: 'id, deckId, kind, updatedAt',
-      scheduling: 'id, cardId, modeId, due, updatedAt',
-      reviewEvents: 'id, ts, cardId, modeId',
-      reviewUndo: 'id, ts, cardId, modeId',
-      media: 'id',
-      syncOutbox: 'id, collection, updatedAt',
-    });
-    this.version(3).stores({
-      decks: 'id, name, updatedAt',
-      cards: 'id, deckId, kind, updatedAt',
+    this.version(7).stores({
+      cards: 'id, kind, updatedAt',
       scheduling: 'id, cardId, modeId, due, updatedAt',
       reviewEvents: 'id, ts, cardId, modeId',
       reviewUndo: 'id, ts, cardId, modeId',
       media: 'id, updatedAt',
-      tombstones: 'id, entityType, entityId, deletedAt',
-      syncOutbox: 'id, collection, updatedAt',
-    });
-    this.version(3).upgrade((tx) =>
-      tx
-        .table('media')
-        .toCollection()
-        .modify((row: MediaRow) => {
-          if (row.updatedAt == null)
-            row.updatedAt = Temporal.Now.instant().epochMilliseconds;
-        }),
-    );
-    this.version(4).stores({
-      decks: 'id, name, updatedAt',
-      cards: 'id, deckId, kind, updatedAt',
-      scheduling: 'id, cardId, modeId, due, updatedAt',
-      reviewEvents: 'id, ts, cardId, modeId',
-      reviewUndo: 'id, ts, cardId, modeId',
-      media: 'id, updatedAt',
-      tombstones: 'id, entityType, entityId, deletedAt',
-      syncOutbox: 'id, collection, updatedAt',
       timingSamples: 'id, ts, modeId',
-    });
-    this.version(5).stores({
       queuedChanges: 'key, queuedAt',
       cardSyncCursors: 'collection',
       syncedVersions: 'key',
-    });
-    this.version(6).stores({
       queuedImageUploads: 'mediaId, queuedAt',
       missingImages: 'mediaId, checkedAt',
-    });
-    this.version(7).stores({
-      decks: null,
-      tombstones: null,
-      syncOutbox: null,
-      cards: 'id, kind, updatedAt',
     });
   }
 }
