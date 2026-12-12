@@ -37,7 +37,9 @@ export function CardsTab() {
 function LegacyDeckCardRedirect() {
   const { cardId = '' } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/cards/${cardId}${search}`} replace />;
+  return (
+    <Navigate to={`/cards/${encodeURIComponent(cardId)}${search}`} replace />
+  );
 }
 
 /** Old deck-scoped review links (e.g. a card-edit tab's `returnTo` from

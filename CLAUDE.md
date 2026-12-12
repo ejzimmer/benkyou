@@ -58,7 +58,7 @@ Adding a new review mode touches: `REVIEW_MODES`/`getReviewModesForCard` (`domai
 ### Services (`src/services/`)
 
 - `cards.ts` — CRUD + validation, creates the initial `scheduling` rows for whichever modes `getReviewModesForCard` returns. Every card and schedule write goes through `lib/cardSync/localWrites.ts`, which queues it for sync in the same transaction.
-- `review.ts` — the due-queue and grading engine. `getDueQueue(now)` loads due `scheduling` rows, bulk-fetches only the referenced cards, filters to modes still valid for the card, and shuffles while keeping two due items for the same card non-adjacent. Judging: `prepareJudgement` snapshots the row for undo → `commitJudgement` converts response latency to an FSRS grade (`lib/srs/time-to-rating.ts`; a wrong answer is always "Again") → `applyGrade` (`lib/srs/schedule.ts`, via `ts-fsrs`) computes the next due date.
+- `review.ts` — the due-queue and grading engine. `getDueQueue(now)` loads due `scheduling` rows, bulk-fetches only the referenced cards, filters to modes still valid for the card, and shuffles while keeping two due items for the same card non-adjacent. Judging: `commitJudgement` saves the row for undo, converts response latency to an FSRS grade (`lib/srs/time-to-rating.ts`; a wrong answer is always "Again") → `applyGrade` (`lib/srs/schedule.ts`, via `ts-fsrs`) computes the next due date.
 
 ### Sync (`src/lib/cardSync/`, `src/features/cardSync/`)
 
