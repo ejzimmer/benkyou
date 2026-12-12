@@ -100,9 +100,7 @@ export function CollectionPage() {
                   const schedule = nextScheduleByCard.get(c.id);
                   return (
                     <li key={c.id}>
-                      <Link
-                        to={`/cards/${encodeURIComponent(c.id)}?returnTo=${encodeURIComponent('/cards')}`}
-                      >
+                      <Link to={`/cards/${encodeURIComponent(c.id)}`}>
                         {c.kind === 'vocabulary'
                           ? c.content.wordJa
                           : c.content.sentenceWithGap}

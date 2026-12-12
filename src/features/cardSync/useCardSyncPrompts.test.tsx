@@ -110,23 +110,6 @@ describe('useCardSyncPrompts', () => {
         }),
       );
     });
-
-    it('tells an open review to reload once the sync finishes', async () => {
-      const { result } = renderHook(() => useCardSyncPrompts());
-      const versionBefore = result.current.conflictResolutionVersion;
-      act(() => {
-        void result.current.handlers.chooseCardVersion(
-          createVocabularyCard('猫'),
-          createVocabularyCard('ねこ'),
-        );
-      });
-      await waitFor(() => expect(result.current.conflict).not.toBeNull());
-      act(() => result.current.chooseConflictVersion('remote', false));
-
-      act(() => result.current.handlers.onSyncFinished?.());
-
-      expect(result.current.conflictResolutionVersion).toBe(versionBefore + 1);
-    });
   });
 
   describe('when many cards were deleted on another device', () => {

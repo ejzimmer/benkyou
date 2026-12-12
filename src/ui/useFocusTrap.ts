@@ -28,6 +28,8 @@ export function useFocusTrap<T extends HTMLElement>() {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Tab' || !el) return;
+      // A modal opened from inside this one traps focus itself.
+      if (el.querySelector('[aria-modal]')) return;
 
       const focusables = findFocusableElements(el);
       if (focusables.length === 0) {

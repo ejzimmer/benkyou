@@ -48,7 +48,7 @@ describe('CardsTab', () => {
     });
 
     it('still shows it for a card address from when cards had decks', async () => {
-      renderCardsTabAt('/decks/deck-1/cards/card-1?returnTo=%2Freview');
+      renderCardsTabAt('/decks/deck-1/cards/card-1');
 
       expect(await screen.findByDisplayValue('猫')).toBeInTheDocument();
     });

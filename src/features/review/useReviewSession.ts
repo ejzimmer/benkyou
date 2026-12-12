@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   commitJudgement,
   requeueAfterIncorrect,
@@ -12,15 +6,13 @@ import {
   type DueItem,
 } from '../../services/review';
 import { clearLeech, deleteCard, markLeech } from '../../services/cards';
-import { useCardSync } from '../cardSync/CardSyncContext';
 import {
   decrementReviewedCount,
   incrementReviewedCount,
 } from './reviewSessionTimer';
-import { warnsNonHiraganaReading } from './reviewFlowHelpers';
 import { buildDueItemKey } from './dueQueueOrder';
 import { useReviewAnswer } from './useReviewAnswer';
-import { useReviewQueue, type ResumedAnswer } from './useReviewQueue';
+import { useReviewQueue } from './useReviewQueue';
 import { addKey, removeKey, removeKeysForCards } from './useWrongKeys';
 
 const INCORRECT_ADVANCE_DELAY_MS = 550;
@@ -52,7 +44,7 @@ export function useReviewSession(scopeKey: string) {
   const [loading, setLoading] = useState(true);
   const [pendingIncorrectDelay, setPendingIncorrectDelay] = useState(false);
   const answer = useReviewAnswer(current, pendingIncorrectDelay);
-  const { phase, showPrompt, showRestoredAnswer, showWarning } = answer;
+  const { phase, showPrompt, showRestoredAnswer } = answer;
   /** Blocks the session on `LeechModal` until the user decides. */
   const [leechJudgement, setLeechJudgement] = useState<LeechJudgement | null>(
     null,
@@ -65,71 +57,20 @@ export function useReviewSession(scopeKey: string) {
    *  its result is on screen. A second click on 正解 or 不正解 before then
    *  would grade the card again and drop the next card unseen. */
   const busyRef = useRef(false);
-  const { conflictResolutionVersion } = useCardSync();
-  const conflictReloadPendingRef = useRef(false);
-  const reloadingRef = useRef(false);
-
+  const currentKey = current ? buildDueItemKey(current) : null;
   useEffect(() => {
     busyRef.current = false;
-  }, [current, phase, leechJudgement]);
+  }, [currentKey, phase, leechJudgement]);
 
   function claimBusy(): boolean {
-    if (busyRef.current || reloadingRef.current) return false;
+    if (busyRef.current) return false;
     busyRef.current = true;
     return true;
   }
 
-  const showLoadedSession = useCallback(
-    (resumed: ResumedAnswer | null) => {
-      if (advanceTimerRef.current) {
-        clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = null;
-      }
-      setPendingIncorrectDelay(false);
-      setLeechJudgement(null);
-      if (resumed?.phase === 'answer') {
-        showRestoredAnswer(resumed.typed);
-        const { card, modeId } = resumed.item;
-        if (warnsNonHiraganaReading(card, modeId, resumed.typed)) {
-          showWarning({ kind: 'reading' });
-        }
-      } else {
-        showPrompt(resumed?.typed ?? '');
-      }
-      setLoading(false);
-    },
-    [showPrompt, showRestoredAnswer, showWarning],
-  );
-
-  const load = useCallback(() => {
-    reloadingRef.current = true;
-    return loadQueue()
-      .then(showLoadedSession)
-      .finally(() => {
-        reloadingRef.current = false;
-      });
-  }, [loadQueue, showLoadedSession]);
-
-  // A sync that resolves a conflict can overwrite the card or scheduling row
-  // this session holds, so reload. Not while the user is looking at the
-  // revealed answer deciding correct/incorrect, though: that waits until
-  // they're back on a prompt.
-  const isAnswerShown = useEffectEvent(() => phase === 'answer');
-
   useEffect(() => {
-    if (isAnswerShown()) {
-      conflictReloadPendingRef.current = true;
-      return;
-    }
-    void load();
-  }, [load, conflictResolutionVersion]);
-
-  useEffect(() => {
-    if (phase === 'prompt' && conflictReloadPendingRef.current) {
-      conflictReloadPendingRef.current = false;
-      void load();
-    }
-  }, [phase, load]);
+    void loadQueue().then(() => setLoading(false));
+  }, [loadQueue]);
 
   useEffect(() => {
     return () => {
@@ -148,8 +89,9 @@ export function useReviewSession(scopeKey: string) {
   /** Requeues an incorrectly-judged item for a later retry this session,
    *  pausing briefly before the next card. */
   function advanceAfterIncorrect({ item, wasWrong, key }: LeechJudgement) {
-    if (sessionQueue.length === 0) return;
-    const rest = sessionQueue.slice(1);
+    const rest = sessionQueue.filter(
+      (queued) => buildDueItemKey(queued) !== key,
+    );
     setSessionQueue(requeueAfterIncorrect(rest, item));
     if (!wasWrong) updateWrongKeys((prev) => addKey(prev, key));
     showPrompt();
@@ -188,7 +130,9 @@ export function useReviewSession(scopeKey: string) {
       wasCorrect: correct,
     });
     if (correct) {
-      setSessionQueue((q) => q.slice(1));
+      setSessionQueue((q) =>
+        q.filter((queued) => buildDueItemKey(queued) !== key),
+      );
       incrementReviewedCount(scopeKey);
       if (wasWrong) updateWrongKeys((prev) => removeKey(prev, key));
       showPrompt();
@@ -209,6 +153,14 @@ export function useReviewSession(scopeKey: string) {
       ...leechJudgement,
       item: { ...item, isLeech: true },
     });
+  }
+
+  /** Moves on from a new leech the user edited instead of keeping or
+   *  deleting it, without marking it a leech. */
+  function continueAfterLeechEdit() {
+    if (!leechJudgement) return;
+    setLeechJudgement(null);
+    advanceAfterIncorrect(leechJudgement);
   }
 
   async function deleteLeechCard() {
@@ -272,7 +224,7 @@ export function useReviewSession(scopeKey: string) {
       });
     }
     const restoredTyped = matchesUndone ? lastAnswer.typed : '';
-    showRestoredAnswer(restoredTyped);
+    showRestoredAnswer(undone, restoredTyped);
   }
 
   return {
@@ -282,7 +234,7 @@ export function useReviewSession(scopeKey: string) {
     loading,
     pendingIncorrectDelay,
     leechJudgement,
-    dismissLeechJudgement: () => setLeechJudgement(null),
+    continueAfterLeechEdit,
     judge,
     keepLeech,
     deleteLeechCard,

@@ -43,17 +43,14 @@ export function useCardSyncPrompts() {
   const [conflict, setConflict] = useState<CardConflict | null>(null);
   const [pendingDeletions, setPendingDeletions] =
     useState<PendingDeletions | null>(null);
-  const [conflictResolutionVersion, setConflictResolutionVersion] = useState(0);
   const resolveConflictRef = useRef<
     ((choice: CardConflictChoice) => void) | null
   >(null);
   const choiceForRemainingRef = useRef<CardConflictChoice | null>(null);
-  const conflictsAnsweredRef = useRef(0);
 
   const handlers = useMemo<CardSyncHandlers>(
     () => ({
       chooseCardVersion(local, remote) {
-        conflictsAnsweredRef.current++;
         const presetChoice = choiceForRemainingRef.current;
         if (presetChoice) return Promise.resolve(presetChoice);
         return buildCardConflict(local, remote).then(
@@ -71,9 +68,6 @@ export function useCardSyncPrompts() {
       },
       onSyncFinished() {
         choiceForRemainingRef.current = null;
-        if (conflictsAnsweredRef.current === 0) return;
-        conflictsAnsweredRef.current = 0;
-        setConflictResolutionVersion((version) => version + 1);
       },
     }),
     [],
@@ -103,6 +97,5 @@ export function useCardSyncPrompts() {
     chooseConflictVersion,
     pendingDeletionCount: pendingDeletions?.count ?? null,
     answerDeletions,
-    conflictResolutionVersion,
   };
 }

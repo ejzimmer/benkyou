@@ -8,7 +8,6 @@ import { useRunCardSync } from './useRunCardSync';
 type CardSyncState = {
   /** Does nothing in a tab that isn't the one syncing. */
   syncCardsNow: () => Promise<void>;
-  conflictResolutionVersion: number;
 };
 
 const CardSyncContext = createContext<CardSyncState | null>(null);
@@ -22,9 +21,8 @@ export function CardSyncProvider({ children }: { children: ReactNode }) {
   const state = useMemo<CardSyncState>(
     () => ({
       syncCardsNow: async () => runningSyncRef.current?.syncNow(),
-      conflictResolutionVersion: prompts.conflictResolutionVersion,
     }),
-    [runningSyncRef, prompts.conflictResolutionVersion],
+    [runningSyncRef],
   );
 
   return (
