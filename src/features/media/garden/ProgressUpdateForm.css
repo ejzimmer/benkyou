@@ -194,6 +194,8 @@ dialog.progress-update-modal {
     var(--border-colour) 0
   );
 
+  flex: 1;
+  min-width: 0;
   height: 32px;
   margin: 0;
   background: none;
@@ -236,25 +238,6 @@ dialog.progress-update-modal {
     outline: 2px solid black;
     outline-offset: 2px;
   }
-}
-
-.understood-slider {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  input {
-    align-self: stretch;
-  }
-}
-
-.understood-value {
-  min-height: 1lh;
-  color: var(--body-colour-mid);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
 }
 
 .progress-update-save {
