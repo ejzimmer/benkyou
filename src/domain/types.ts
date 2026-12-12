@@ -1,4 +1,3 @@
-/** Deck groups cards with a display name. */
 import {
   containsKanji,
   hasVocabularyEnglishDefinition,

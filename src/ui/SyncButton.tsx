@@ -33,11 +33,15 @@ export function SyncButton() {
   const online = useIsOnline();
   const waitingCount = useLiveQuery(countWaitingChanges, []) ?? 0;
   const [syncing, setSyncing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function syncWhenPressed() {
     setSyncing(true);
+    setFailed(false);
     try {
       await syncCardsNow();
+    } catch {
+      setFailed(true);
     } finally {
       setSyncing(false);
     }
@@ -60,7 +64,7 @@ export function SyncButton() {
             ? 'btn secondary green sync-btn'
             : 'btn secondary white sync-btn'
         }
-        onClick={() => void syncWhenPressed().catch(() => {})}
+        onClick={() => void syncWhenPressed()}
         disabled={syncing || !online}
         aria-label={syncing ? '同期中…' : '同期'}
         title={status}
@@ -71,6 +75,7 @@ export function SyncButton() {
           <RefreshIcon className="sync-icon" />
         )}
       </button>
+      {failed && <span className="error small">同期に失敗しました。</span>}
     </span>
   );
 }

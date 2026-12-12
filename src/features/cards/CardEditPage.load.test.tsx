@@ -16,6 +16,7 @@ import { CARD_KIND_LABELS } from '../../domain/types';
 vi.mock('../../lib/firebase', () => ({
   getFirebaseApp: () => null,
   getFirestoreDb: () => null,
+  getFirebaseStorage: () => null,
   isFirebaseConfigured: () => false,
 }));
 
