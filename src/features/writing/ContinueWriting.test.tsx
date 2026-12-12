@@ -73,7 +73,7 @@ describe('continuing an earlier piece of writing', () => {
   });
 
   describe('tapping the same stamp again', () => {
-    it('puts that piece on today’s sheet, with the caret at its end', async () => {
+    it('puts that piece on today’s sheet, ready to add to', async () => {
       const user = setUpUser();
       render(<WritingTab />);
       const recentDays = screen.getByRole('list', { name: 'Recent days' });
@@ -96,8 +96,8 @@ describe('continuing an earlier piece of writing', () => {
         name: '12月12日（土）',
       });
       await waitFor(() => expect(editor).toHaveValue('母に電話した。'));
-      expect(editor).toHaveFocus();
-      expect(editor).toHaveProperty('selectionStart', '母に電話した。'.length);
+      await user.keyboard('また話そう。');
+      expect(editor).toHaveValue('母に電話した。また話そう。');
     });
   });
 

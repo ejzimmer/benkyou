@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { formatWritingDate } from './formatWritingDate';
 import { useSavedWritingText } from './useSavedWritingText';
 import { WritingTimeRibbon } from './WritingTimeRibbon';
@@ -18,7 +18,7 @@ export function WritingSheetEditor({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [adoptedText, setAdoptedText] = useState(storedText);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const end = adoptedText.length;
     textarea.current?.setSelectionRange(end, end);
   }, [adoptedText]);
