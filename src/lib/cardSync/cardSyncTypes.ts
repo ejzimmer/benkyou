@@ -67,7 +67,6 @@ export type CardSyncRemote = {
     onChange: () => void,
     onError: (error: unknown) => void,
   ) => () => void;
-  countDocuments: (collection: SyncedCollection) => Promise<number>;
 };
 
 export type CardConflictChoice = 'local' | 'remote';

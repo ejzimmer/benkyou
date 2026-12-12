@@ -29,7 +29,7 @@ async function countWaitingChanges(): Promise<number> {
 
 export function SyncButton() {
   const { user, offlineOnly } = useAuth();
-  const { moveState, syncCardsNow } = useCardSync();
+  const { syncCardsNow } = useCardSync();
   const online = useIsOnline();
   const waitingCount = useLiveQuery(countWaitingChanges, []) ?? 0;
   const [syncing, setSyncing] = useState(false);
@@ -43,7 +43,7 @@ export function SyncButton() {
     }
   }
 
-  if (offlineOnly || !user || moveState.status !== 'moved') return null;
+  if (offlineOnly || !user) return null;
 
   const status = !online
     ? 'オフライン'

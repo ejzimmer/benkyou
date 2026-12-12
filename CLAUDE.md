@@ -67,7 +67,7 @@ Firestore holds `users/{uid}/cardsV2` and `schedulesV2` as `{data, deleted, chan
 
 Conflicts: a cloud version is only a conflict when this device has an unsent change to the same document and hasn't seen that cloud version before (`syncedVersions` fingerprints). Cards ask the user (`CardConflictModal`); schedules keep the one with the latest review. Images never change once saved: new ones are uploaded before the card that uses them is sent, missing ones download in the background, soonest-due first, and images the cloud doesn't have are remembered in `missingImages`.
 
-A device moves to this sync once (`features/cardSync/useMoveToCardSync.ts`): the first device copies its cards to the cloud, others replace their cards with that copy. The older `cards`/`scheduling`/`decks`/`tombstones`/`media` Firestore collections are left untouched as a backup.
+A new device starts with an empty database and downloads everything on its first sync. The older `cards`/`scheduling`/`decks`/`tombstones`/`media` Firestore collections are left untouched as a backup.
 
 ### Review session UI (`src/features/review/`)
 
