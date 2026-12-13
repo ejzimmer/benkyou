@@ -1,5 +1,6 @@
 import { clear, createStore, get, set } from 'idb-keyval';
 import { fetchCollection, Resource } from './api';
+import { WaniKaniData } from './types';
 
 type CachedCollection<T> = {
   updatedAt: string | null;
@@ -7,6 +8,7 @@ type CachedCollection<T> = {
 };
 
 const store = createStore('wanikani', 'collections');
+const SAVED_DATA_KEY = 'progress';
 
 export async function fetchCachedCollection<Raw, T>(
   path: string,
@@ -38,6 +40,14 @@ export async function fetchCachedCollection<Raw, T>(
     store,
   );
   return Object.values(records);
+}
+
+export function saveWaniKaniData(data: WaniKaniData) {
+  return set(SAVED_DATA_KEY, data, store);
+}
+
+export function readSavedWaniKaniData() {
+  return get<WaniKaniData>(SAVED_DATA_KEY, store);
 }
 
 export function clearCachedCollections() {

@@ -1,5 +1,9 @@
-import { fetchCollection, fetchUserLevel } from './api';
-import { fetchCachedCollection } from './collectionCache';
+import { fetchCollection, fetchUserLevel, InvalidApiKeyError } from './api';
+import {
+  fetchCachedCollection,
+  readSavedWaniKaniData,
+  saveWaniKaniData,
+} from './collectionCache';
 import {
   Assignment,
   LevelProgression,
@@ -59,7 +63,22 @@ export async function fetchWaniKaniData(apiKey: string): Promise<WaniKaniData> {
     fetchLevelProgressions(apiKey),
   ]);
 
-  return { level, subjects, assignments, levelProgressions };
+  const data = { level, subjects, assignments, levelProgressions };
+  await saveWaniKaniData(data);
+  return data;
+}
+
+/** Falls back to the progress last fetched when WaniKani can't be reached,
+ *  such as when offline. */
+export async function loadWaniKaniData(apiKey: string): Promise<WaniKaniData> {
+  try {
+    return await fetchWaniKaniData(apiKey);
+  } catch (error) {
+    if (error instanceof InvalidApiKeyError) throw error;
+    const saved = await readSavedWaniKaniData();
+    if (!saved) throw error;
+    return saved;
+  }
 }
 
 async function fetchLevelProgressions(

@@ -1,23 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useCardSync } from '../features/cardSync/CardSyncContext';
 import { useAuth } from '../lib/auth/AuthContext';
 import { db } from '../lib/db/schema';
 import { RefreshIcon } from './RefreshIcon';
-
-function useIsOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const updateOnline = () => setOnline(navigator.onLine);
-    window.addEventListener('online', updateOnline);
-    window.addEventListener('offline', updateOnline);
-    return () => {
-      window.removeEventListener('online', updateOnline);
-      window.removeEventListener('offline', updateOnline);
-    };
-  }, []);
-  return online;
-}
+import { useIsOnline } from './useIsOnline';
 
 async function countWaitingChanges(): Promise<number> {
   const [changes, images] = await Promise.all([

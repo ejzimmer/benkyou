@@ -1,0 +1,33 @@
+.tab-bar .flight-download {
+  position: relative;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[data-state='not-prepared']:disabled,
+  &[data-state='failed']:disabled {
+    opacity: 0.5;
+  }
+
+  &[data-state='prepared'],
+  &[data-state='prepared']:hover,
+  &[data-state='prepared']:focus-visible {
+    background: var(--green);
+    color: white;
+  }
+
+  &[data-state='failed'] {
+    border: 2px solid var(--orange);
+    color: var(--orange);
+  }
+}
+
+.flight-download-spinner {
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0.6;
+}
