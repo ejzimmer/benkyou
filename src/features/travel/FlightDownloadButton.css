@@ -18,18 +18,8 @@
   }
 
   &[data-state='failed'] {
+    border: 2px solid var(--orange);
     color: var(--orange);
-  }
-
-  &[data-state='failed']::after {
-    content: '';
-    position: absolute;
-    right: 5px;
-    bottom: 6px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
   }
 }
 
