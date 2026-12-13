@@ -263,6 +263,7 @@
     .tab-bar-action,
     .sync-btn.btn {
       width: 28px;
+      height: 28px;
     }
   }
 }

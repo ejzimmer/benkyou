@@ -10,15 +10,18 @@
     opacity: 0.5;
   }
 
-  &[data-state='prepared'] {
-    color: var(--green);
+  &[data-state='prepared'],
+  &[data-state='prepared']:hover,
+  &[data-state='prepared']:focus-visible {
+    background: var(--green);
+    color: white;
   }
 
   &[data-state='failed'] {
     color: var(--orange);
   }
 
-  &:is([data-state='prepared'], [data-state='failed'])::after {
+  &[data-state='failed']::after {
     content: '';
     position: absolute;
     right: 5px;
