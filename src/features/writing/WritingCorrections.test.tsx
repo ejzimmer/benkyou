@@ -186,6 +186,29 @@ describe('correcting past writing', () => {
       expect(screen.getByLabelText('答え')).toHaveValue('面白かったです');
     });
 
+    it('keeps a changed tag when the popup is closed', async () => {
+      await seedCorrection('adjective');
+      const user = setUpUser();
+      renderWritingTab();
+      await openFriday(user);
+      await user.click(
+        await screen.findByRole('button', {
+          name: '面白いでした, corrected to 面白かったです',
+        }),
+      );
+      const tag = screen.getByRole('textbox', { name: 'What went wrong' });
+
+      await user.clear(tag);
+      await user.type(tag, 'い-adjective past');
+      await user.keyboard('{Escape}');
+
+      await vi.waitFor(async () =>
+        expect((await loadWritingEntry(friday))?.corrections[0].tag).toBe(
+          'い-adjective past',
+        ),
+      );
+    });
+
     it('deletes it', async () => {
       await seedCorrection('い-adjective past');
       const user = setUpUser();

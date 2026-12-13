@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   buildCorrectionCardSentence,
@@ -31,11 +31,27 @@ export function CorrectionDetails({
 }: CorrectionDetailsProps) {
   const navigate = useNavigate();
   const [tag, setTag] = useState(correction.tag ?? '');
+  const unsavedTag = useRef<string | null>(null);
 
   function saveTag() {
+    unsavedTag.current = null;
     if (tag.trim() === (correction.tag ?? '')) return;
     void changeWritingCorrectionTag(entry.date, correction.id, tag.trim());
   }
+
+  function editTag(editedTag: string) {
+    setTag(editedTag);
+    unsavedTag.current = editedTag.trim();
+  }
+
+  useEffect(
+    () => () => {
+      const editedTag = unsavedTag.current;
+      if (editedTag === null || editedTag === (correction.tag ?? '')) return;
+      void changeWritingCorrectionTag(entry.date, correction.id, editedTag);
+    },
+    [entry.date, correction.id, correction.tag],
+  );
 
   function makeCard() {
     const sentence = buildCorrectionCardSentence(
@@ -53,6 +69,7 @@ export function CorrectionDetails({
   }
 
   async function deleteCorrection() {
+    unsavedTag.current = null;
     await deleteWritingCorrection(entry.date, correction.id);
     onDeleted();
   }
@@ -69,7 +86,7 @@ export function CorrectionDetails({
       <CorrectionTagInput
         value={tag}
         tags={tags}
-        onChange={setTag}
+        onChange={editTag}
         onBlur={saveTag}
       />
       <div className="correction-form-row correction-details-buttons">
