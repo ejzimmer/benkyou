@@ -258,10 +258,11 @@
 
   .tab-bar-actions {
     gap: 0;
+    margin-inline-start: 12px;
 
     .tab-bar-action,
     .sync-btn.btn {
-      width: 32px;
+      width: 28px;
     }
   }
 }
