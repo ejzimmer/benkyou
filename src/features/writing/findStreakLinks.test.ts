@@ -8,7 +8,12 @@ function buildEntries(texts: Record<string, string>) {
   return new Map<string, WritingEntry>(
     Object.entries(texts).map(([date, text]) => [
       date,
-      { date: Temporal.PlainDate.from(date), text, secondsWritten: 300 },
+      {
+        date: Temporal.PlainDate.from(date),
+        text,
+        secondsWritten: 300,
+        corrections: [],
+      },
     ]),
   );
 }

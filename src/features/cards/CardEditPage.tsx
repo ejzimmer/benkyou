@@ -30,6 +30,10 @@ export function CardEditPage() {
         newCardKind={
           searchParams.get('vocab') === '0' ? 'grammar' : 'vocabulary'
         }
+        newGrammar={{
+          sentenceWithGap: searchParams.get('sentence') ?? '',
+          construction: searchParams.get('answer') ?? '',
+        }}
         onDone={() => navigate(backTo)}
       />
     </div>

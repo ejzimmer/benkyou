@@ -1,5 +1,6 @@
 import type { WritingEntry } from '../../domain/writing';
 import { PencilIcon } from '../../ui/PencilIcon';
+import { CorrectedWritingText } from './CorrectedWritingText';
 import { formatWritingDate } from './formatWritingDate';
 import { HankoStamp } from './HankoStamp';
 import { WritingTimeRibbon } from './WritingTimeRibbon';
@@ -46,9 +47,11 @@ export function PastWritingSheet({
           </button>
         </div>
       </div>
-      <p className="writing-past-text" lang="ja">
-        {entry?.text}
-      </p>
+      {entry ? (
+        <CorrectedWritingText entry={entry} />
+      ) : (
+        <p className="writing-past-text" lang="ja" />
+      )}
     </>
   );
 }

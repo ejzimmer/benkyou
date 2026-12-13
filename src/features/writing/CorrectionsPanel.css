@@ -1,0 +1,123 @@
+.corrections-panel {
+  inset: 0 0 0 auto;
+  width: min(440px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  background: var(--writing-paper);
+  box-shadow: -10px 0 40px hsl(0 0% 0% / 0.12);
+  color: var(--writing-ink);
+
+  &::backdrop {
+    background: hsl(250 10% 18% / 0.2);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+
+      &:hover {
+        background: hsl(0 0% 0% / 0.06);
+      }
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font-family: 'Klee One', serif;
+    font-size: 20px;
+    font-weight: 400;
+  }
+
+  .corrections-panel-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .correction-tag-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .correction-tag-row > button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    width: 100%;
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+
+    &[aria-expanded='true'] .correction-tag-name {
+      font-weight: 600;
+    }
+  }
+
+  .correction-tag-count {
+    color: var(--writing-ink-soft);
+  }
+
+  .correction-tag-bar {
+    grid-column: 1 / -1;
+    height: 12px;
+    border-radius: 6px;
+  }
+
+  .correction-tag-list {
+    margin: 4px 0 12px;
+    padding: 0;
+    border-top: 1px solid var(--writing-line);
+    list-style: none;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--writing-line);
+    }
+
+    li > span {
+      font-family: 'Klee One', serif;
+      font-size: 18px;
+    }
+
+    s {
+      color: var(--writing-ink-soft);
+      text-decoration-color: var(--writing-seal);
+    }
+
+    time {
+      flex: none;
+      color: var(--writing-ink-soft);
+      font-size: 13px;
+    }
+  }
+
+  .correction-tag-fix {
+    color: var(--writing-seal);
+  }
+}

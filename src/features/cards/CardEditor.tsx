@@ -64,6 +64,8 @@ export type CardEditorProps = {
   cardId: string | null;
   /** The kind a new card starts as. */
   newCardKind?: Card['kind'];
+  /** What a new grammar card starts with already filled in. */
+  newGrammar?: Pick<GrammarCardContent, 'sentenceWithGap' | 'construction'>;
   /** Called once an existing card is saved or deleted. */
   onDone: () => void;
 };
@@ -71,6 +73,7 @@ export type CardEditorProps = {
 export function CardEditor({
   cardId: editedCardId,
   newCardKind = 'vocabulary',
+  newGrammar,
   onDone,
 }: CardEditorProps) {
   const isNew = editedCardId === null;
@@ -90,8 +93,10 @@ export function CardEditor({
   const [vocab, setVocab] = useState<VocabularyCardContent>(
     createDefaultVocabulary,
   );
-  const [grammar, setGrammar] =
-    useState<GrammarCardContent>(createDefaultGrammar);
+  const [grammar, setGrammar] = useState<GrammarCardContent>(() => ({
+    ...createDefaultGrammar(),
+    ...newGrammar,
+  }));
   /** Controlled draft so incomplete `kanji=` lines are not dropped on each
    * keystroke — shared by both card kinds' Furigana field. */
   const [furiganaDraft, setFuriganaDraft] = useState('');
