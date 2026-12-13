@@ -1,6 +1,7 @@
 import './TabBar.css';
 import { useLocation } from 'react-router-dom';
 import { SyncButton } from '../../ui/SyncButton';
+import { PlaneButton } from '../travel/PlaneButton';
 import { LogoutButton } from './LogoutButton';
 import { TabLink } from './TabLink';
 import { findTabAtPath, TABS } from './tabs';
@@ -25,6 +26,9 @@ export function TabBar() {
         ))}
       </nav>
       <div className="tab-bar-actions">
+        {(currentTab.id === 'cards' || currentTab.id === 'wanikani') && (
+          <PlaneButton />
+        )}
         <SyncButton />
         <LogoutButton />
       </div>

@@ -250,3 +250,18 @@
     color: white;
   }
 }
+
+@media (width < 440px) {
+  .tab-bar a {
+    padding-inline: 8px;
+  }
+
+  .tab-bar-actions {
+    gap: 0;
+
+    .tab-bar-action,
+    .sync-btn.btn {
+      width: 32px;
+    }
+  }
+}

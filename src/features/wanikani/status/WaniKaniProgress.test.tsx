@@ -329,6 +329,40 @@ describe('WaniKaniProgress', () => {
     });
   });
 
+  describe("when WaniKani can't be reached", () => {
+    describe('after progress was loaded before', () => {
+      it('shows the progress loaded last time', async () => {
+        mockWaniKani();
+        const { unmount } = renderWaniKani('my-key');
+        await screen.findByRole('region', { name: 'Level 2' });
+        unmount();
+        fetchMock.mockImplementation(() =>
+          Promise.reject(new TypeError('Failed to fetch')),
+        );
+
+        renderWaniKani('my-key');
+
+        expect(
+          await screen.findByRole('region', { name: 'Level 2' }),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe('with no progress loaded before', () => {
+      it('says the data could not be loaded', async () => {
+        fetchMock.mockImplementation(() =>
+          Promise.reject(new TypeError('Failed to fetch')),
+        );
+
+        renderWaniKani('my-key');
+
+        expect(
+          await screen.findByText("Couldn't load WaniKani data"),
+        ).toBeInTheDocument();
+      });
+    });
+  });
+
   describe('when WaniKani rejects the saved API key', () => {
     beforeEach(() => {
       fetchMock.mockImplementation(() => respondWith({}, 401));

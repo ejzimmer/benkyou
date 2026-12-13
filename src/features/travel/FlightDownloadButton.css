@@ -1,0 +1,40 @@
+.tab-bar .flight-download {
+  position: relative;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[data-state='not-prepared']:disabled,
+  &[data-state='failed']:disabled {
+    opacity: 0.5;
+  }
+
+  &[data-state='prepared'] {
+    color: var(--green);
+  }
+
+  &[data-state='failed'] {
+    color: var(--orange);
+  }
+
+  &:is([data-state='prepared'], [data-state='failed'])::after {
+    content: '';
+    position: absolute;
+    right: 5px;
+    bottom: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+.flight-download-spinner {
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0.6;
+}

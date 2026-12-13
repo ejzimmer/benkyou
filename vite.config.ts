@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { CHARACTER_IMAGE_CACHE_NAME } from './src/features/wanikani/data/characterImageCacheName';
 
 const buildLabel = Temporal.Now.instant().toString();
 
@@ -18,6 +19,16 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       workbox: {
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' &&
+              url.hostname.endsWith('.wanikani.com'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: CHARACTER_IMAGE_CACHE_NAME,
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
             handler: 'CacheFirst',

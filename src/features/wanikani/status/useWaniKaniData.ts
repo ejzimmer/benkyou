@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchWaniKaniData } from './fetchWaniKaniData';
+import { loadWaniKaniData } from './fetchWaniKaniData';
 import { WaniKaniData } from './types';
 
 export function useWaniKaniData(apiKey: string) {
@@ -8,7 +8,7 @@ export function useWaniKaniData(apiKey: string) {
 
   useEffect(() => {
     let isCurrent = true;
-    fetchWaniKaniData(apiKey).then(
+    loadWaniKaniData(apiKey).then(
       (data) => isCurrent && setData(data),
       (error) => isCurrent && setError(error),
     );
