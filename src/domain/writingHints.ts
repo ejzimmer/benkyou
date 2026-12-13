@@ -62,13 +62,14 @@ const HINT_RULES: HintRule[] = [
 ];
 
 export function findWritingHints(text: string): WritingHint[] {
-  return HINT_RULES.flatMap(({ pattern, hint }) =>
+  const foundHints = HINT_RULES.flatMap(({ pattern, hint }) =>
     [...text.matchAll(pattern)].map((match) => ({
       start: match.index,
       end: match.index + match[0].length,
       hint,
     })),
-  ).sort((first, second) => first.start - second.start);
+  );
+  return mergeWritingHints([], foundHints);
 }
 
 /** Keeps `hints` pointing at the same words after `previousText` is edited
@@ -113,17 +114,18 @@ export function moveHintsWithEdit(
   });
 }
 
-/** Adds `extraHints` to `hints`, leaving out any that overlap one already
- *  there. */
+/** Adds `extraHints` to `hints`, leaving out any that overlap a hint
+ *  already kept, so no two hints share any text. */
 export function mergeWritingHints(
   hints: WritingHint[],
   extraHints: WritingHint[],
 ): WritingHint[] {
-  const newHints = extraHints.filter(
-    (extra) =>
-      !hints.some((hint) => extra.start < hint.end && hint.start < extra.end),
-  );
-  return [...hints, ...newHints].sort(
-    (first, second) => first.start - second.start,
-  );
+  const keptHints = [...hints];
+  for (const extra of extraHints) {
+    const overlapsKeptHint = keptHints.some(
+      (hint) => extra.start < hint.end && hint.start < extra.end,
+    );
+    if (!overlapsKeptHint) keptHints.push(extra);
+  }
+  return keptHints.sort((first, second) => first.start - second.start);
 }

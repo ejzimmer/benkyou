@@ -105,4 +105,11 @@ describe('mergeWritingHints', () => {
       ownHint,
     ]);
   });
+
+  it('keeps only the first of extra hints that overlap each other', () => {
+    const first = { start: 0, end: 4, hint: 'Server hint.' };
+    const second = { start: 2, end: 6, hint: 'Server hint.' };
+
+    expect(mergeWritingHints([], [first, second])).toEqual([first]);
+  });
 });
