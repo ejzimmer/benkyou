@@ -125,8 +125,9 @@ describe('continuing an earlier piece of writing', () => {
       await user.click(
         await screen.findByRole('button', { name: '12月10日（木） · 14 min' }),
       );
-      const sheet = screen.getByRole('heading', { name: '12月10日（木）' })
-        .parentElement!.parentElement!;
+      const sheet = (
+        await screen.findByRole('heading', { name: '12月10日（木）' })
+      ).parentElement!.parentElement!;
       await user.click(
         within(sheet).getByRole('button', {
           name: 'Continue writing from 12月10日（木）',

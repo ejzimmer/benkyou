@@ -1,0 +1,47 @@
+.writing-hint-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  font-family: 'Klee One', serif;
+  font-size: 22px;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  pointer-events: none;
+
+  @media (width <= 600px) {
+    font-size: 20px;
+  }
+
+  .writing-hint-mark {
+    background: none;
+    color: transparent;
+    text-decoration: underline wavy var(--writing-seal);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+
+    &.open {
+      background: hsl(10 70% 51% / 0.1);
+      anchor-name: --writing-open-hint;
+    }
+  }
+}
+
+.writing-hint-bubble {
+  position: absolute;
+  position-anchor: --writing-open-hint;
+  top: anchor(bottom);
+  left: anchor(left);
+  z-index: 1;
+  max-width: min(260px, 80vw);
+  margin: 4px 0 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--writing-ink);
+  color: white;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+  position-try-fallbacks: flip-inline;
+}

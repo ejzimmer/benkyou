@@ -1,0 +1,41 @@
+.writing-check-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--writing-line);
+  border-radius: 50%;
+  background: none;
+  color: var(--writing-ink-soft);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+
+  &:hover {
+    border-color: var(--writing-ink-soft);
+    color: var(--writing-ink);
+  }
+
+  &[aria-busy='true'] .writing-check-icon {
+    animation: writing-check-pulse 1s ease-in-out infinite alternate;
+  }
+
+  &[data-found-nothing='true'] {
+    border-color: #7fa87a;
+    color: #4f7f4a;
+  }
+
+  .writing-check-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@keyframes writing-check-pulse {
+  to {
+    opacity: 0.3;
+  }
+}

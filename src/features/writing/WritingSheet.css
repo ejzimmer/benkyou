@@ -80,6 +80,12 @@
     font-weight: 400;
   }
 
+  .writing-hint-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
   textarea {
     min-height: 440px;
     padding: 0;
@@ -89,6 +95,8 @@
     font-family: 'Klee One', serif;
     font-size: 22px;
     line-height: 2;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
     field-sizing: content;
     resize: none;
 
