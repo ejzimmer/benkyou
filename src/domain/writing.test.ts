@@ -4,6 +4,7 @@ import {
   countCorrectionTags,
   findStampShade,
   isDayWritten,
+  moveCorrectionsWithEdit,
   splitTextAtCorrections,
   type WritingCorrection,
 } from './writing';
@@ -161,5 +162,43 @@ describe('countCorrectionTags', () => {
       { tag: 'を twice', count: 2 },
       { tag: 'い-adjective past', count: 1 },
     ]);
+  });
+});
+
+describe('moveCorrectionsWithEdit', () => {
+  const particle = correct('をを', 'を');
+
+  describe('when the edit is before a correction', () => {
+    it('moves the correction along with its words', () => {
+      expect(
+        moveCorrectionsWithEdit([particle], writing, `昨日、${writing}`),
+      ).toEqual([
+        { ...particle, start: particle.start + 3, end: particle.end + 3 },
+      ]);
+    });
+  });
+
+  describe('when the edit is after a correction', () => {
+    it('leaves the correction where it is', () => {
+      expect(
+        moveCorrectionsWithEdit(
+          [particle],
+          writing,
+          `${writing}おいしかった。`,
+        ),
+      ).toEqual([particle]);
+    });
+  });
+
+  describe('when the edit changes a correction’s words', () => {
+    it('keeps the correction as it was', () => {
+      expect(
+        moveCorrectionsWithEdit(
+          [particle],
+          writing,
+          writing.replace('をを', 'を'),
+        ),
+      ).toEqual([particle]);
+    });
   });
 });

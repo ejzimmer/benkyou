@@ -27,6 +27,7 @@ export function WritingSheet({
           key={date.toString()}
           date={date}
           storedText={storedText}
+          corrections={writingEntry.entry?.corrections ?? []}
         />
       ) : (
         <PastWritingSheet

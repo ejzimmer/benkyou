@@ -316,3 +316,80 @@ describe('the corrections panel', () => {
     ).toEqual(['高いだから → 高いから12/11', '寒いだから → 寒いから12/10']);
   });
 });
+
+describe('correcting today’s writing', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+    useFakeClock(saturdayMorning);
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+    await db.writingEntries.put({
+      date: '2026-12-12',
+      text: '寒いだから、家にいた。',
+      secondsWritten: 600,
+      updatedAt: 0,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('shows the correction above the words once saved', async () => {
+    const user = setUpUser();
+    renderWritingTab();
+    await screen.findByRole('textbox', { name: '12月12日（土）' });
+
+    await user.click(screen.getByRole('button', { name: 'Correct' }));
+    selectWords('寒いだから');
+    const correction = await screen.findByRole('textbox', {
+      name: 'Correction',
+    });
+    await user.clear(correction);
+    await user.type(correction, '寒いから');
+    await user.click(screen.getByRole('button', { name: 'Save correction' }));
+
+    expect(
+      await screen.findByRole('button', {
+        name: '寒いだから, corrected to 寒いから',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('goes back to the editable writing', async () => {
+    const user = setUpUser();
+    renderWritingTab();
+    await screen.findByRole('textbox', { name: '12月12日（土）' });
+    await user.click(screen.getByRole('button', { name: 'Correct' }));
+
+    await user.click(screen.getByRole('button', { name: 'Write' }));
+
+    expect(screen.getByRole('textbox', { name: '12月12日（土）' })).toHaveValue(
+      '寒いだから、家にいた。',
+    );
+  });
+
+  it('corrects what was just typed', async () => {
+    const user = setUpUser();
+    renderWritingTab();
+    await user.type(
+      await screen.findByRole('textbox', { name: '12月12日（土）' }),
+      'でも暑いでした。',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Correct' }));
+    selectWords('暑いでした');
+    await user.click(
+      await screen.findByRole('button', { name: 'Save correction' }),
+    );
+
+    await vi.waitFor(async () =>
+      expect(
+        (await loadWritingEntry(saturdayMorning.toPlainDate()))?.corrections,
+      ).toEqual([expect.objectContaining({ start: 13, end: 18 })]),
+    );
+    expect((await loadWritingEntry(saturdayMorning.toPlainDate()))?.text).toBe(
+      '寒いだから、家にいた。でも暑いでした。',
+    );
+  });
+});

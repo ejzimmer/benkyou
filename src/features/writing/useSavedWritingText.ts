@@ -6,12 +6,12 @@ const SAVE_DELAY_MS = 1000;
 /** Saves `text` as `date`'s writing a moment after it stops changing, and at
  *  once when the page is hidden or the sheet goes away, so closing the tab
  *  mid-sentence keeps the sentence. Text that matches `storedText` needs no
- *  saving. */
+ *  saving. Answers a function that saves any unsaved text at once. */
 export function useSavedWritingText(
   date: Temporal.PlainDate,
   text: string,
   storedText: string,
-): void {
+): () => void {
   const savedText = useRef(text);
   const pendingText = useRef<string | null>(null);
 
@@ -50,4 +50,6 @@ export function useSavedWritingText(
     const timeout = setTimeout(savePendingText, SAVE_DELAY_MS);
     return () => clearTimeout(timeout);
   }, [text, storedText, savePendingText]);
+
+  return savePendingText;
 }
