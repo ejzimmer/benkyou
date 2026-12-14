@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDatabase } from '../test/db';
 import {
+  addWritingCorrection,
   addWritingSeconds,
+  changeWritingCorrectionTag,
   continueWritingFrom,
+  deleteWritingCorrection,
+  loadAllWritingCorrections,
   loadWritingEntry,
   loadWritingPiece,
   saveWritingText,
@@ -144,6 +148,94 @@ describe('writing entries', () => {
 
         expect(piece.map((entry) => entry.text)).toEqual(['雨']);
       });
+    });
+  });
+
+  describe('correcting a day’s writing', () => {
+    const particleFix = {
+      start: 4,
+      end: 6,
+      original: 'をを',
+      correction: 'を',
+      tag: 'を twice',
+    };
+
+    beforeEach(() => saveWritingText(saturday, 'コーヒーをを飲んだ。'));
+
+    it('keeps the correction with the day', async () => {
+      await addWritingCorrection(saturday, particleFix);
+
+      expect((await loadWritingEntry(saturday))?.corrections).toEqual([
+        { ...particleFix, id: expect.any(String) },
+      ]);
+    });
+
+    it('keeps the correction when the day’s text is saved again', async () => {
+      await addWritingCorrection(saturday, particleFix);
+
+      await saveWritingText(saturday, 'コーヒーをを飲んだ。');
+
+      expect((await loadWritingEntry(saturday))?.corrections).toHaveLength(1);
+    });
+
+    describe('when a new correction overlaps an earlier one', () => {
+      it('replaces the earlier one', async () => {
+        await addWritingCorrection(saturday, particleFix);
+
+        await addWritingCorrection(saturday, {
+          start: 0,
+          end: 6,
+          original: 'コーヒーをを',
+          correction: 'コーヒーを',
+        });
+
+        expect(
+          (await loadWritingEntry(saturday))?.corrections.map(
+            ({ original }) => original,
+          ),
+        ).toEqual(['コーヒーをを']);
+      });
+    });
+
+    it('changes a correction’s tag', async () => {
+      await addWritingCorrection(saturday, particleFix);
+      const [{ id }] = (await loadWritingEntry(saturday))!.corrections;
+
+      await changeWritingCorrectionTag(saturday, id, 'doubled particle');
+
+      expect((await loadWritingEntry(saturday))?.corrections[0].tag).toBe(
+        'doubled particle',
+      );
+    });
+
+    it('deletes a correction', async () => {
+      await addWritingCorrection(saturday, particleFix);
+      const [{ id }] = (await loadWritingEntry(saturday))!.corrections;
+
+      await deleteWritingCorrection(saturday, id);
+
+      expect((await loadWritingEntry(saturday))?.corrections).toEqual([]);
+    });
+
+    it('lists every day’s corrections, newest day first', async () => {
+      await addWritingCorrection(saturday, particleFix);
+      await saveWritingText(sunday, '寒いだから。');
+      await addWritingCorrection(sunday, {
+        start: 0,
+        end: 5,
+        original: '寒いだから',
+        correction: '寒いから',
+      });
+
+      expect(
+        (await loadAllWritingCorrections()).map(({ date, correction }) => [
+          date.toString(),
+          correction.original,
+        ]),
+      ).toEqual([
+        ['2026-12-13', '寒いだから'],
+        ['2026-12-12', 'をを'],
+      ]);
     });
   });
 });

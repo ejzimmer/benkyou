@@ -3,7 +3,7 @@
   align-items: center;
   gap: 10px;
 
-  .habit-bar-history {
+  .habit-bar-button {
     display: grid;
     place-items: center;
     width: 40px;
@@ -20,7 +20,7 @@
     }
   }
 
-  .habit-bar-history-icon {
+  .habit-bar-button-icon {
     width: 22px;
     height: 22px;
   }

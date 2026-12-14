@@ -1,4 +1,4 @@
-import type { WritingEntry } from '../domain/writing';
+import type { WritingCorrection, WritingEntry } from '../domain/writing';
 import { updateWritingEntryForSync } from '../lib/cardSync/localWrites';
 import { db, type WritingEntryRow } from '../lib/db/schema';
 
@@ -10,6 +10,7 @@ function convertRowToWritingEntry(row: WritingEntryRow): WritingEntry {
     ...(row.continuedFrom && {
       continuedFrom: Temporal.PlainDate.from(row.continuedFrom),
     }),
+    corrections: row.corrections ?? [],
   };
 }
 
@@ -94,4 +95,73 @@ export async function continueWritingFrom(
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   }));
   return true;
+}
+
+async function updateWritingCorrections(
+  date: Temporal.PlainDate,
+  updateCorrections: (corrections: WritingCorrection[]) => WritingCorrection[],
+): Promise<void> {
+  await updateWritingEntryForSync(date.toString(), (existing) => ({
+    ...existing,
+    date: date.toString(),
+    text: existing?.text ?? '',
+    secondsWritten: existing?.secondsWritten ?? 0,
+    corrections: updateCorrections(existing?.corrections ?? []),
+    updatedAt: Temporal.Now.instant().epochMilliseconds,
+  }));
+}
+
+/** Adds a correction to `date`'s writing, replacing any it overlaps. */
+export async function addWritingCorrection(
+  date: Temporal.PlainDate,
+  correction: Omit<WritingCorrection, 'id'>,
+): Promise<void> {
+  await updateWritingCorrections(date, (corrections) => [
+    ...corrections.filter(
+      (existing) =>
+        existing.end <= correction.start || existing.start >= correction.end,
+    ),
+    { ...correction, id: crypto.randomUUID() },
+  ]);
+}
+
+export async function changeWritingCorrectionTag(
+  date: Temporal.PlainDate,
+  correctionId: string,
+  tag: string,
+): Promise<void> {
+  await updateWritingCorrections(date, (corrections) =>
+    corrections.map((correction) => {
+      if (correction.id !== correctionId) return correction;
+      const { tag: _oldTag, ...untagged } = correction;
+      return tag ? { ...untagged, tag } : untagged;
+    }),
+  );
+}
+
+export async function deleteWritingCorrection(
+  date: Temporal.PlainDate,
+  correctionId: string,
+): Promise<void> {
+  await updateWritingCorrections(date, (corrections) =>
+    corrections.filter((correction) => correction.id !== correctionId),
+  );
+}
+
+export type DatedWritingCorrection = {
+  date: Temporal.PlainDate;
+  correction: WritingCorrection;
+};
+
+/** Every correction on every day, newest day first. */
+export async function loadAllWritingCorrections(): Promise<
+  DatedWritingCorrection[]
+> {
+  const rows = await db.writingEntries.reverse().toArray();
+  return rows.flatMap((row) =>
+    (row.corrections ?? []).map((correction) => ({
+      date: Temporal.PlainDate.from(row.date),
+      correction,
+    })),
+  );
 }

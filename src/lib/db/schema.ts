@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Card, ReviewModeId } from '../../domain/types';
+import type { WritingCorrection } from '../../domain/writing';
 import type { Card as FsrsCard } from 'ts-fsrs';
 import type {
   CardSyncCursor,
@@ -86,6 +87,7 @@ export type WritingEntryRow = {
   /** The earlier day whose writing this day's piece was copied from, as
    *  `YYYY-MM-DD`. */
   continuedFrom?: string;
+  corrections?: WritingCorrection[];
   updatedAt: number;
 };
 

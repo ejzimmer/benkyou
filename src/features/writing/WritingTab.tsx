@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { continueWritingFrom } from '../../services/writing';
+import { CorrectionsPanel } from './CorrectionsPanel';
 import { HabitBar } from './HabitBar';
 import { HistoryPanel } from './HistoryPanel';
 import { useToday } from './useToday';
@@ -14,6 +15,7 @@ export function WritingTab() {
     today.toPlainYearMonth(),
   );
   const historyPanel = useRef<HTMLDialogElement>(null);
+  const correctionsPanel = useRef<HTMLDialogElement>(null);
   const openedDate = pastDateOpened ?? today;
 
   function openHistory() {
@@ -47,6 +49,7 @@ export function WritingTab() {
         pastDateOpened={pastDateOpened}
         onOpenDay={openDay}
         onOpenHistory={openHistory}
+        onOpenCorrections={() => correctionsPanel.current?.showModal()}
       />
       <HistoryPanel
         ref={historyPanel}
@@ -56,6 +59,10 @@ export function WritingTab() {
         onChangeMonth={setHistoryMonth}
         onOpenDay={openDay}
         onClose={() => historyPanel.current?.close()}
+      />
+      <CorrectionsPanel
+        ref={correctionsPanel}
+        onClose={() => correctionsPanel.current?.close()}
       />
     </main>
   );
