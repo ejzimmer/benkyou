@@ -170,6 +170,16 @@ describe('writing entries', () => {
       ]);
     });
 
+    it('keeps the correction on its words when text is added before them', async () => {
+      await addWritingCorrection(saturday, particleFix);
+
+      await saveWritingText(saturday, '朝、コーヒーをを飲んだ。');
+
+      expect((await loadWritingEntry(saturday))?.corrections).toEqual([
+        { ...particleFix, id: expect.any(String), start: 6, end: 8 },
+      ]);
+    });
+
     it('keeps the correction when the day’s text is saved again', async () => {
       await addWritingCorrection(saturday, particleFix);
 

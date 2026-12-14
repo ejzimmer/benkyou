@@ -1,4 +1,8 @@
-import type { WritingCorrection, WritingEntry } from '../domain/writing';
+import {
+  moveCorrectionsWithEdit,
+  type WritingCorrection,
+  type WritingEntry,
+} from '../domain/writing';
 import { updateWritingEntryForSync } from '../lib/cardSync/localWrites';
 import { db, type WritingEntryRow } from '../lib/db/schema';
 
@@ -59,6 +63,13 @@ export async function saveWritingText(
     date: date.toString(),
     text,
     secondsWritten: existing?.secondsWritten ?? 0,
+    ...(existing?.corrections && {
+      corrections: moveCorrectionsWithEdit(
+        existing.corrections,
+        existing.text,
+        text,
+      ),
+    }),
     updatedAt: Temporal.Now.instant().epochMilliseconds,
   }));
 }

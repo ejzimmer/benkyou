@@ -1,0 +1,31 @@
+.writing-mode-toggle {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 999px;
+  background: hsl(38 30% 32% / 0.08);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--writing-ink-soft);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--writing-paper);
+      box-shadow: 0 1px 3px hsl(0 0% 0% / 0.15);
+      color: var(--writing-ink);
+    }
+  }
+
+  .writing-mode-icon {
+    width: 20px;
+    height: 20px;
+  }
+}

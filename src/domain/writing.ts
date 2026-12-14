@@ -130,3 +130,42 @@ export function countCorrectionTags(
         second.count - first.count || first.tag.localeCompare(second.tag),
     );
 }
+
+/** Keeps each correction on the same words after `previousText` is edited
+ *  into `editedText`. A correction whose words the edit touched is left as
+ *  it was: it no longer matches the text, so it stops showing on the sheet
+ *  but stays on record. */
+export function moveCorrectionsWithEdit(
+  corrections: WritingCorrection[],
+  previousText: string,
+  editedText: string,
+): WritingCorrection[] {
+  const shorterLength = Math.min(previousText.length, editedText.length);
+  let unchangedStart = 0;
+  while (
+    unchangedStart < shorterLength &&
+    previousText[unchangedStart] === editedText[unchangedStart]
+  ) {
+    unchangedStart++;
+  }
+  let unchangedEnd = 0;
+  while (
+    unchangedEnd < shorterLength - unchangedStart &&
+    previousText[previousText.length - 1 - unchangedEnd] ===
+      editedText[editedText.length - 1 - unchangedEnd]
+  ) {
+    unchangedEnd++;
+  }
+  const editEnd = previousText.length - unchangedEnd;
+  const lengthChange = editedText.length - previousText.length;
+
+  return corrections.map((correction) =>
+    correction.start >= editEnd
+      ? {
+          ...correction,
+          start: correction.start + lengthChange,
+          end: correction.end + lengthChange,
+        }
+      : correction,
+  );
+}
