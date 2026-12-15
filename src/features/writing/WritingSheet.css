@@ -86,6 +86,10 @@
     border: 0;
     background: transparent;
     color: var(--writing-ink);
+    /* The app's inputs are dark, but this one sits on light paper. Under a
+       dark colour scheme, Android draws the text you're typing with the
+       keyboard as near-white on a pale highlight. */
+    color-scheme: light;
     font-family: 'Klee One', serif;
     font-size: 22px;
     line-height: 2;
