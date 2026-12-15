@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { HistoryIcon } from '../../ui/HistoryIcon';
 import { TagIcon } from '../../ui/TagIcon';
 import { StampStrip } from './StampStrip';
+import { JournalWritingTaskDone } from './JournalWritingTaskDone';
 import { WritingTimer } from './WritingTimer';
 import './HabitBar.css';
 
@@ -19,6 +21,10 @@ export function HabitBar({
   onOpenHistory,
   onOpenCorrections,
 }: HabitBarProps) {
+  const [timeRanOutOn, setTimeRanOutOn] = useState<Temporal.PlainDate | null>(
+    null,
+  );
+
   return (
     <section className="habit-bar">
       <StampStrip
@@ -26,7 +32,12 @@ export function HabitBar({
         pastDateOpened={pastDateOpened}
         onOpenDay={onOpenDay}
       />
-      <WritingTimer key={today.toString()} date={today} />
+      <WritingTimer
+        key={today.toString()}
+        date={today}
+        onTimeUp={() => setTimeRanOutOn(today)}
+      />
+      {timeRanOutOn && <JournalWritingTaskDone date={timeRanOutOn} />}
       <button
         type="button"
         className="habit-bar-button"
