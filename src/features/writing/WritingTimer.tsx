@@ -16,6 +16,8 @@ import './WritingTimer.css';
 
 type WritingTimerProps = {
   date: Temporal.PlainDate;
+  /** Called when a session with a time limit runs to its end. */
+  onTimeUp: () => void;
 };
 
 const BUTTON_LABELS = {
@@ -36,8 +38,8 @@ function describeTimeShown(timer: WritingTimerState): string {
   return formatTimerDuration(timer.length.subtract(timer.elapsed));
 }
 
-export function WritingTimer({ date }: WritingTimerProps) {
-  const timer = useWritingTimer(date);
+export function WritingTimer({ date, onTimeUp }: WritingTimerProps) {
+  const timer = useWritingTimer(date, onTimeUp);
   const [storedLength, storeTimerLength] = useStoredTimerLength();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const tooltip = useHoverOrLongPress();

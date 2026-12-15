@@ -10,6 +10,7 @@ const saturdayMorning = Temporal.ZonedDateTime.from(
   '2026-12-12T09:00[Australia/Melbourne]',
 );
 const saturday = saturdayMorning.toPlainDate();
+const onTimeUp = vi.fn();
 
 function passTime(duration: Temporal.DurationLike) {
   return act(() =>
@@ -25,7 +26,7 @@ async function loadSecondsWritten() {
 
 async function startTimer(lengthLabel: string) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(<WritingTimer date={saturday} />);
+  render(<WritingTimer date={saturday} onTimeUp={onTimeUp} />);
   await user.click(screen.getByRole('button', { name: 'Start timer' }));
   await user.click(screen.getByRole('button', { name: lengthLabel }));
   return user;
@@ -35,6 +36,7 @@ describe('WritingTimer', () => {
   beforeEach(async () => {
     await resetDatabase();
     localStorage.clear();
+    onTimeUp.mockReset();
     useFakeClock(saturdayMorning);
   });
 
@@ -46,7 +48,7 @@ describe('WritingTimer', () => {
   describe('starting', () => {
     it('offers the timer lengths to choose from', async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      render(<WritingTimer date={saturday} />);
+      render(<WritingTimer date={saturday} onTimeUp={onTimeUp} />);
 
       await user.click(screen.getByRole('button', { name: 'Start timer' }));
 
@@ -101,6 +103,17 @@ describe('WritingTimer', () => {
         await vi.waitFor(async () =>
           expect(await loadSecondsWritten()).toBe(300),
         );
+      });
+
+      it('says the time is up once', async () => {
+        await startTimer('5 minutes');
+
+        await passTime({ minutes: 4 });
+        const callsBeforeTheEnd = onTimeUp.mock.calls.length;
+        await passTime({ minutes: 2 });
+
+        expect(callsBeforeTheEnd).toBe(0);
+        expect(onTimeUp).toHaveBeenCalledOnce();
       });
     });
   });

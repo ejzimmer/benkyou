@@ -25,14 +25,23 @@ function measureMillisecondsSince(instant: Temporal.Instant): number {
 /** Times a writing session, counting only while it runs, and adds the time
  *  to `date`'s entry on pause, on finishing, every 30 seconds, when the page
  *  is hidden and when the timer goes away. Elapsed time comes from the clock,
- *  not from counting ticks, so a throttled background tab still counts. */
-export function useWritingTimer(date: Temporal.PlainDate): WritingTimer {
+ *  not from counting ticks, so a throttled background tab still counts.
+ *  `onTimeUp` is called when a session with a time limit runs to its end. */
+export function useWritingTimer(
+  date: Temporal.PlainDate,
+  onTimeUp: () => void,
+): WritingTimer {
   const [status, setStatus] = useState<WritingTimerStatus>('idle');
   const [length, setLength] = useState<WritingTimerLength>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const runningSince = useRef<Temporal.Instant | null>(null);
   const msBeforeRun = useRef(0);
   const savedMs = useRef(0);
+  const latestOnTimeUp = useRef(onTimeUp);
+
+  useEffect(() => {
+    latestOnTimeUp.current = onTimeUp;
+  }, [onTimeUp]);
 
   const measureElapsedMs = useCallback(
     () =>
@@ -89,11 +98,13 @@ export function useWritingTimer(date: Temporal.PlainDate): WritingTimer {
     function tick() {
       const nowElapsedMs = measureElapsedMs();
       if (nowElapsedMs >= lengthMs) {
+        clearInterval(interval);
         msBeforeRun.current = lengthMs;
         runningSince.current = null;
         setElapsedMs(lengthMs);
         saveUnsavedSeconds();
         setStatus('finished');
+        latestOnTimeUp.current();
         return;
       }
       setElapsedMs(nowElapsedMs);

@@ -1,10 +1,10 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { useEffect, useState } from 'react';
-import { getJournalAuth, hydrateJournalStorage } from '../media/journalStorage';
+import { getJournalAuth, hydrateJournalStorage } from './journalStorage';
 
-/** Journal's calendar can only be read once signed in to journal, and only
+/** Journal's data can only be read once signed in to journal, and only
  *  trusted once its saved copy on this device has loaded. */
-export function useCanReadJournalCalendar() {
+export function useCanReadJournal() {
   const [canRead, setCanRead] = useState(false);
 
   useEffect(() => {

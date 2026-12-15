@@ -1,7 +1,7 @@
+import { useCanReadJournal } from '../media/useCanReadJournal';
 import { TravelPlaneButton } from './TravelPlaneButton';
-import { useCanReadJournalCalendar } from './useCanReadJournalCalendar';
 
 export function PlaneButton() {
-  const canReadCalendar = useCanReadJournalCalendar();
+  const canReadCalendar = useCanReadJournal();
   return canReadCalendar ? <TravelPlaneButton /> : null;
 }
