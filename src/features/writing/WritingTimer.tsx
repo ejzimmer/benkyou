@@ -16,7 +16,6 @@ import './WritingTimer.css';
 
 type WritingTimerProps = {
   date: Temporal.PlainDate;
-  /** Called when a session with a time limit runs to its end. */
   onTimeUp: () => void;
 };
 
