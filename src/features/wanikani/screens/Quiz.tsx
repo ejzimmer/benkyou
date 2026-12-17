@@ -1,5 +1,11 @@
 import './Quiz.css';
-import { useId, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { WaniKaniClient } from '../api/client';
 import type { StudyItem } from '../data/studyItem';
 import {
@@ -14,6 +20,7 @@ import {
   stopLimitedTime,
   stopWrapUp,
   undoWrongAnswer,
+  type QuizSession,
   type SessionItem,
 } from '../quiz/session';
 import { AnswerForm } from './AnswerForm';
@@ -45,6 +52,12 @@ export function Quiz({
   onExit,
 }: Props) {
   const [session, setSession] = useState(() => createSession(queue));
+  // A synonym save accepts the answer once it finishes, by which time wrap-up or
+  // limited time may have been toggled, so it needs the session as it is then.
+  const latestSession = useRef(session);
+  useLayoutEffect(() => {
+    latestSession.current = session;
+  });
   const answerInputId = useId();
   const accuracy = session.totalAnswers
     ? Math.round((session.correctAnswers / session.totalAnswers) * 100)
@@ -65,13 +78,13 @@ export function Quiz({
   const { subject, assignment } = question.item;
 
   function answer(isCorrect: boolean) {
-    if (!isCorrect) {
-      setSession(answerWrongly(session));
-      return;
-    }
+    if (isCorrect) moveOnAfterCorrectAnswer(session);
+    else setSession(answerWrongly(session));
+  }
 
-    const answered = answerCorrectly(session);
-    if (answered.completed.length > session.completed.length)
+  function moveOnAfterCorrectAnswer(unanswered: QuizSession) {
+    const answered = answerCorrectly(unanswered);
+    if (answered.completed.length > unanswered.completed.length)
       onItemComplete(answered.completed.at(-1)!);
     const next = askNextQuestion(answered);
     setSession(next);
@@ -130,6 +143,9 @@ export function Quiz({
           isShowingAnswer={session.isShowingAnswer}
           onAnswer={answer}
           onRedo={() => setSession(undoWrongAnswer(session))}
+          onAcceptAnswer={() =>
+            moveOnAfterCorrectAnswer(undoWrongAnswer(latestSession.current))
+          }
           onNext={() => setSession(askNextQuestion(session))}
         />
         {aside}

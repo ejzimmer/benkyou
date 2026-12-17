@@ -151,9 +151,19 @@
     stroke-width: 3;
   }
 
+  /* Tighter together than they are to the submit button, so they read as a pair */
+  .answer-fixes {
+    display: flex;
+    margin-inline-end: 12px;
+  }
+
   /* Two classes, to beat IconButton's own colour */
   .answer-row .typo {
     color: var(--red);
+  }
+
+  .answer-row .add-synonym {
+    color: var(--green);
   }
 
   .reveal {

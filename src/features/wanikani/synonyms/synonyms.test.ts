@@ -92,7 +92,7 @@ describe('saveSynonyms', () => {
   it('creates a study material when the subject has none, and stores it', async () => {
     const { client, requests } = makeFakeWaniKani();
 
-    await saveSynonyms(client, 1, ['big']);
+    await saveSynonyms(client, 1, (saved) => addSynonym(saved, 'big'));
 
     expect(requests).toEqual([
       {
@@ -114,7 +114,9 @@ describe('saveSynonyms', () => {
     );
     const { client, requests } = makeFakeWaniKani();
 
-    await saveSynonyms(client, 1, ['big']);
+    await saveSynonyms(client, 1, (saved) =>
+      saved.filter((synonym) => synonym !== 'large'),
+    );
 
     expect(requests).toEqual([
       {
@@ -124,5 +126,45 @@ describe('saveSynonyms', () => {
       },
     ]);
     expect(await getSynonyms(1)).toEqual(['big']);
+  });
+
+  it('keeps the synonyms of a hidden study material', async () => {
+    await db.studyMaterials.put(
+      makeStudyMaterial(50, {
+        subject_id: 1,
+        meaning_synonyms: ['big'],
+        hidden: true,
+      }),
+    );
+    const { client, requests } = makeFakeWaniKani();
+
+    await saveSynonyms(client, 1, (saved) => addSynonym(saved, 'large'));
+
+    expect(requests.map((request) => request.body)).toEqual([
+      { study_material: { meaning_synonyms: ['big', 'large'] } },
+    ]);
+  });
+
+  it('saves one change after another, so neither undoes the other', async () => {
+    const { client, requests } = makeFakeWaniKani();
+
+    await Promise.all([
+      saveSynonyms(client, 1, (saved) => addSynonym(saved, 'big')),
+      saveSynonyms(client, 1, (saved) => addSynonym(saved, 'large')),
+    ]);
+
+    expect(requests.map((request) => request.body)).toEqual([
+      { study_material: { subject_id: 1, meaning_synonyms: ['big'] } },
+      { study_material: { meaning_synonyms: ['big', 'large'] } },
+    ]);
+    expect(await getSynonyms(1)).toEqual(['big', 'large']);
+  });
+
+  it('sends nothing when the change leaves the synonyms as they are', async () => {
+    const { client, requests } = makeFakeWaniKani();
+
+    await saveSynonyms(client, 1, (saved) => addSynonym(saved, '  '));
+
+    expect(requests).toEqual([]);
   });
 });

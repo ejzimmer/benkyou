@@ -1,10 +1,19 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { WaniKaniClient } from '../api/client';
 import { ShakeInput, type ShakeInputHandle } from '../components/ShakeInput';
 import { convertTypedKana } from '../quiz/checkAnswer';
 import type { Question } from '../quiz/session';
 import { useCheckAnswer } from '../quiz/useCheckAnswer';
+import { addSynonym } from '../synonyms/addSynonym';
+import { getSynonymErrorMessage } from '../synonyms/getSynonymErrorMessage';
+import { saveSynonyms } from '../synonyms/saveSynonyms';
 import { AnswerButtons } from './AnswerButtons';
 import { CorrectAnswer } from './CorrectAnswer';
 import { getTryAgainError } from './getTryAgainError';
@@ -16,6 +25,7 @@ interface Props {
   isShowingAnswer: boolean;
   onAnswer: (isCorrect: boolean) => void;
   onRedo: () => void;
+  onAcceptAnswer: () => void;
   onNext: () => void;
 }
 
@@ -26,12 +36,23 @@ export function AnswerForm({
   isShowingAnswer,
   onAnswer,
   onRedo,
+  onAcceptAnswer,
   onNext,
 }: Props) {
   const [answer, setAnswer] = useState('');
+  const [isSavingSynonym, setIsSavingSynonym] = useState(false);
+  const [synonymError, setSynonymError] = useState<string | null>(null);
   const inputRef = useRef<ShakeInputHandle>(null);
   const { type, item } = question;
   const checkAnswer = useCheckAnswer(item.subject);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   function focusInput() {
     inputRef.current?.focus();
@@ -40,6 +61,8 @@ export function AnswerForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (inputRef.current?.isConfirmingText(event.timeStamp)) return;
+    // Moving on mid-save would leave the save to mark the wrong question.
+    if (isSavingSynonym) return;
 
     if (isShowingAnswer) {
       onNext();
@@ -61,7 +84,27 @@ export function AnswerForm({
   }
 
   function redo() {
+    if (isSavingSynonym) return;
     flushSync(onRedo);
+    focusInput();
+  }
+
+  async function acceptAsSynonym() {
+    setIsSavingSynonym(true);
+    setSynonymError(null);
+    try {
+      await saveSynonyms(client, item.subject.id, (saved) =>
+        addSynonym(saved, answer),
+      );
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      setSynonymError(getSynonymErrorMessage(error));
+      setIsSavingSynonym(false);
+      return;
+    }
+    // Leaving the session mid-save keeps the synonym but doesn't mark an answer.
+    if (!isMountedRef.current) return;
+    flushSync(onAcceptAnswer);
     focusInput();
   }
 
@@ -98,9 +141,21 @@ export function AnswerForm({
             }
             onKeyDown={redoOnBackspace}
           />
-          <AnswerButtons isShowingAnswer={isShowingAnswer} onRedo={redo} />
+          <AnswerButtons
+            isShowingAnswer={isShowingAnswer}
+            onRedo={redo}
+            addSynonym={
+              type === 'meaning'
+                ? {
+                    isSaving: isSavingSynonym,
+                    onAdd: () => void acceptAsSynonym(),
+                  }
+                : undefined
+            }
+          />
         </div>
       </form>
+      {synonymError && <p role="alert">{synonymError}</p>}
       {isShowingAnswer && (
         <CorrectAnswer subject={item.subject} type={type} client={client} />
       )}

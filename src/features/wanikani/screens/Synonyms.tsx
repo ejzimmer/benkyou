@@ -1,10 +1,10 @@
 import './Synonyms.css';
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { WaniKaniClient } from '../api/client';
-import { ApiError } from '../api/errors';
 import { IconButton } from '../components/IconButton';
 import { CloseIcon, PlusIcon } from '../icons';
 import { addSynonym } from '../synonyms/addSynonym';
+import { getSynonymErrorMessage } from '../synonyms/getSynonymErrorMessage';
 import { saveSynonyms } from '../synonyms/saveSynonyms';
 import { useSynonyms } from '../synonyms/useSynonyms';
 
@@ -21,14 +21,16 @@ export function Synonyms({ subjectId, client }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
 
-  async function save(updated: readonly string[]) {
+  async function save(
+    change: (synonyms: readonly string[]) => readonly string[],
+  ) {
     setIsSaving(true);
     setError(null);
     try {
-      await saveSynonyms(client, subjectId, updated);
+      await saveSynonyms(client, subjectId, change);
       return true;
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      setError(getSynonymErrorMessage(saveError));
       return false;
     } finally {
       setIsSaving(false);
@@ -37,8 +39,7 @@ export function Synonyms({ subjectId, client }: Props) {
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    const updated = addSynonym(synonyms, typed);
-    if (updated !== synonyms && !(await save(updated))) return;
+    if (!(await save((saved) => addSynonym(saved, typed)))) return;
     closeForm();
   }
 
@@ -63,7 +64,9 @@ export function Synonyms({ subjectId, client }: Props) {
                 label="Remove"
                 isLoading={isSaving}
                 onClick={() =>
-                  void save(synonyms.filter((other) => other !== synonym))
+                  void save((saved) =>
+                    saved.filter((other) => other !== synonym),
+                  )
                 }
               >
                 <CloseIcon />
@@ -110,11 +113,4 @@ export function Synonyms({ subjectId, client }: Props) {
       {error && <p role="alert">{error}</p>}
     </div>
   );
-}
-
-function getErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.status === 403)
-    return 'Token can’t edit synonyms';
-  if (error instanceof ApiError && error.status === 422) return error.message;
-  return 'Couldn’t save';
 }
