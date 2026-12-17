@@ -1,5 +1,11 @@
 import './Quiz.css';
-import { useId, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { WaniKaniClient } from '../api/client';
 import type { StudyItem } from '../data/studyItem';
 import {
@@ -46,6 +52,12 @@ export function Quiz({
   onExit,
 }: Props) {
   const [session, setSession] = useState(() => createSession(queue));
+  // A synonym save accepts the answer once it finishes, by which time wrap-up or
+  // limited time may have been toggled, so it needs the session as it is then.
+  const latestSession = useRef(session);
+  useLayoutEffect(() => {
+    latestSession.current = session;
+  });
   const answerInputId = useId();
   const accuracy = session.totalAnswers
     ? Math.round((session.correctAnswers / session.totalAnswers) * 100)
@@ -132,7 +144,7 @@ export function Quiz({
           onAnswer={answer}
           onRedo={() => setSession(undoWrongAnswer(session))}
           onAcceptAnswer={() =>
-            moveOnAfterCorrectAnswer(undoWrongAnswer(session))
+            moveOnAfterCorrectAnswer(undoWrongAnswer(latestSession.current))
           }
           onNext={() => setSession(askNextQuestion(session))}
         />

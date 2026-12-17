@@ -21,11 +21,13 @@ export function Synonyms({ subjectId, client }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
 
-  async function save(updated: readonly string[]) {
+  async function save(
+    change: (synonyms: readonly string[]) => readonly string[],
+  ) {
     setIsSaving(true);
     setError(null);
     try {
-      await saveSynonyms(client, subjectId, updated);
+      await saveSynonyms(client, subjectId, change);
       return true;
     } catch (saveError) {
       setError(getSynonymErrorMessage(saveError));
@@ -37,8 +39,7 @@ export function Synonyms({ subjectId, client }: Props) {
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    const updated = addSynonym(synonyms, typed);
-    if (updated !== synonyms && !(await save(updated))) return;
+    if (!(await save((saved) => addSynonym(saved, typed)))) return;
     closeForm();
   }
 
@@ -63,7 +64,9 @@ export function Synonyms({ subjectId, client }: Props) {
                 label="Remove"
                 isLoading={isSaving}
                 onClick={() =>
-                  void save(synonyms.filter((other) => other !== synonym))
+                  void save((saved) =>
+                    saved.filter((other) => other !== synonym),
+                  )
                 }
               >
                 <CloseIcon />
