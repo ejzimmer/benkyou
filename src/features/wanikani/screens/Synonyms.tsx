@@ -1,10 +1,10 @@
 import './Synonyms.css';
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { WaniKaniClient } from '../api/client';
-import { ApiError } from '../api/errors';
 import { IconButton } from '../components/IconButton';
 import { CloseIcon, PlusIcon } from '../icons';
 import { addSynonym } from '../synonyms/addSynonym';
+import { getSynonymErrorMessage } from '../synonyms/getSynonymErrorMessage';
 import { saveSynonyms } from '../synonyms/saveSynonyms';
 import { useSynonyms } from '../synonyms/useSynonyms';
 
@@ -28,7 +28,7 @@ export function Synonyms({ subjectId, client }: Props) {
       await saveSynonyms(client, subjectId, updated);
       return true;
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      setError(getSynonymErrorMessage(saveError));
       return false;
     } finally {
       setIsSaving(false);
@@ -110,11 +110,4 @@ export function Synonyms({ subjectId, client }: Props) {
       {error && <p role="alert">{error}</p>}
     </div>
   );
-}
-
-function getErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.status === 403)
-    return 'Token can’t edit synonyms';
-  if (error instanceof ApiError && error.status === 422) return error.message;
-  return 'Couldn’t save';
 }

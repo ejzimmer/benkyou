@@ -1,12 +1,13 @@
 import { IconButton } from '../components/IconButton';
-import { ArrowIcon, UndoIcon } from '../icons';
+import { ArrowIcon, PlusIcon, UndoIcon } from '../icons';
 
 interface Props {
   isShowingAnswer: boolean;
   onRedo: () => void;
+  addSynonym?: { isSaving: boolean; onAdd: () => void };
 }
 
-export function AnswerButtons({ isShowingAnswer, onRedo }: Props) {
+export function AnswerButtons({ isShowingAnswer, onRedo, addSynonym }: Props) {
   return (
     <>
       {isShowingAnswer && (
@@ -17,6 +18,17 @@ export function AnswerButtons({ isShowingAnswer, onRedo }: Props) {
           label="Typo, redo"
         >
           <UndoIcon />
+        </IconButton>
+      )}
+      {isShowingAnswer && addSynonym && (
+        <IconButton
+          className="icon-btn add-synonym"
+          type="button"
+          onClick={addSynonym.onAdd}
+          isLoading={addSynonym.isSaving}
+          label="Add as synonym"
+        >
+          <PlusIcon />
         </IconButton>
       )}
       <IconButton

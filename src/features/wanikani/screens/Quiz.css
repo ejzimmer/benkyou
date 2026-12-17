@@ -156,6 +156,10 @@
     color: var(--red);
   }
 
+  .answer-row .add-synonym {
+    color: var(--green);
+  }
+
   .reveal {
     display: flex;
     flex-direction: column;
