@@ -42,6 +42,7 @@ export function AnswerForm({
   const [answer, setAnswer] = useState('');
   const [isSavingSynonym, setIsSavingSynonym] = useState(false);
   const [synonymError, setSynonymError] = useState<string | null>(null);
+  const [isMeaningRevealed, setIsMeaningRevealed] = useState(false);
   const inputRef = useRef<ShakeInputHandle>(null);
   const { type, item } = question;
   const checkAnswer = useCheckAnswer(item.subject);
@@ -152,12 +153,25 @@ export function AnswerForm({
                   }
                 : undefined
             }
+            meaningReveal={
+              type === 'reading'
+                ? {
+                    isRevealed: isMeaningRevealed,
+                    onToggle: () => setIsMeaningRevealed(!isMeaningRevealed),
+                  }
+                : undefined
+            }
           />
         </div>
       </form>
       {synonymError && <p role="alert">{synonymError}</p>}
       {isShowingAnswer && (
-        <CorrectAnswer subject={item.subject} type={type} client={client} />
+        <CorrectAnswer
+          subject={item.subject}
+          type={type}
+          client={client}
+          isMeaningRevealed={isMeaningRevealed}
+        />
       )}
     </div>
   );
