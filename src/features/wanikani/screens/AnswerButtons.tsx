@@ -1,13 +1,19 @@
 import { IconButton } from '../components/IconButton';
-import { ArrowIcon, PlusIcon, UndoIcon } from '../icons';
+import { ArrowIcon, EyeIcon, PlusIcon, UndoIcon } from '../icons';
 
 interface Props {
   isShowingAnswer: boolean;
   onRedo: () => void;
   addSynonym?: { isSaving: boolean; onAdd: () => void };
+  meaningReveal?: { isRevealed: boolean; onToggle: () => void };
 }
 
-export function AnswerButtons({ isShowingAnswer, onRedo, addSynonym }: Props) {
+export function AnswerButtons({
+  isShowingAnswer,
+  onRedo,
+  addSynonym,
+  meaningReveal,
+}: Props) {
   return (
     <>
       {isShowingAnswer && (
@@ -29,6 +35,17 @@ export function AnswerButtons({ isShowingAnswer, onRedo, addSynonym }: Props) {
               label="Add as synonym"
             >
               <PlusIcon />
+            </IconButton>
+          )}
+          {meaningReveal && (
+            <IconButton
+              className="icon-btn show-meaning"
+              type="button"
+              onClick={meaningReveal.onToggle}
+              aria-pressed={meaningReveal.isRevealed}
+              label="Show meaning"
+            >
+              <EyeIcon />
             </IconButton>
           )}
         </div>

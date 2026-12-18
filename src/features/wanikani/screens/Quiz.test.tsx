@@ -40,6 +40,42 @@ const persimmon: StudyItem = {
   } as Resource<Subject>,
 };
 
+const fire: StudyItem = {
+  assignment: {
+    id: 20,
+    data: { subject_id: 2, subject_type: 'kanji' },
+  } as Resource<Assignment>,
+  subject: {
+    id: 2,
+    object: 'kanji',
+    url: '',
+    data_updated_at: '2026-10-01T00:00:00Z',
+    data: {
+      level: 1,
+      slug: '火',
+      characters: '火',
+      meanings: [
+        { meaning: 'Fire', primary: true, accepted_answer: true },
+        { meaning: 'Flame', primary: false, accepted_answer: true },
+      ],
+      readings: [
+        {
+          reading: 'か',
+          primary: true,
+          accepted_answer: true,
+          type: 'onyomi',
+        },
+      ],
+      auxiliary_meanings: [],
+      meaning_mnemonic: '',
+      lesson_position: 0,
+      spaced_repetition_system_id: 1,
+      hidden_at: null,
+      document_url: '',
+    },
+  } as Resource<Subject>,
+};
+
 function makeWaniKani(status = 200) {
   const fetch = vi.fn((_url: string | URL | Request, init?: RequestInit) => {
     const { study_material } = JSON.parse(String(init?.body)) as {
@@ -68,11 +104,11 @@ function makeWaniKani(status = 200) {
   return new WaniKaniClient('t', { fetch: fetch as typeof globalThis.fetch });
 }
 
-function renderQuiz(client: WaniKaniClient) {
+function renderQuiz(client: WaniKaniClient, queue = [persimmon]) {
   const onItemComplete = vi.fn();
   render(
     <Quiz
-      queue={[persimmon]}
+      queue={queue}
       client={client}
       onItemComplete={onItemComplete}
       completedLabel="reviewed"
@@ -123,6 +159,35 @@ describe('Quiz', () => {
         'true',
       );
       expect(onItemComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('after a wrong reading', () => {
+    beforeEach(async () => {
+      const askReadingFirst = 0.99;
+      vi.spyOn(Math, 'random').mockReturnValue(askReadingFirst);
+      renderQuiz(makeWaniKani(), [fire]);
+      await answerWrongly('hi');
+    });
+
+    it('shows the meaning when asked', async () => {
+      const showMeaning = screen.getByRole('button', { name: 'Show meaning' });
+
+      await userEvent.click(showMeaning);
+
+      expect(screen.getByText('Fire, Flame')).toBeVisible();
+      expect(showMeaning).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('hides the meaning again on a second press', async () => {
+      const showMeaning = screen.getByRole('button', { name: 'Show meaning' });
+      await userEvent.click(showMeaning);
+      const meaning = screen.getByText('Fire, Flame');
+
+      await userEvent.click(showMeaning);
+
+      expect(meaning).not.toBeInTheDocument();
+      expect(showMeaning).toHaveAttribute('aria-pressed', 'false');
     });
   });
 });

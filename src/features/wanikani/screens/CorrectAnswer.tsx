@@ -7,24 +7,44 @@ interface Props {
   subject: Resource<Subject>;
   type: QuestionType;
   client: WaniKaniClient;
+  isMeaningRevealed: boolean;
 }
 
-export function CorrectAnswer({ subject, type, client }: Props) {
+export function CorrectAnswer({
+  subject,
+  type,
+  client,
+  isMeaningRevealed,
+}: Props) {
   const { data } = subject;
-  const answers =
-    type === 'meaning'
-      ? data.meanings.filter((m) => m.accepted_answer).map((m) => m.meaning)
-      : (data.readings ?? [])
-          .filter((r) => r.accepted_answer)
-          .map((r) => r.reading);
+  const meanings = data.meanings
+    .filter((m) => m.accepted_answer)
+    .map((m) => m.meaning)
+    .join(', ');
+  const readings = (data.readings ?? [])
+    .filter((r) => r.accepted_answer)
+    .map((r) => r.reading)
+    .join(', ');
+
+  if (type === 'meaning')
+    return (
+      <div className="reveal">
+        <div className="correct" lang="en">
+          {meanings}
+        </div>
+        <Synonyms subjectId={subject.id} client={client} />
+      </div>
+    );
 
   return (
     <div className="reveal">
-      <div className="correct" lang={type === 'reading' ? 'ja' : 'en'}>
-        {answers.join(', ')}
+      <div className="correct" lang="ja">
+        {readings}
       </div>
-      {type === 'meaning' && (
-        <Synonyms subjectId={subject.id} client={client} />
+      {isMeaningRevealed && (
+        <div className="revealed-meaning" lang="en">
+          {meanings}
+        </div>
       )}
     </div>
   );
