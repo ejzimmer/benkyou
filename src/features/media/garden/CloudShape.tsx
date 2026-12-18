@@ -47,8 +47,8 @@ export function CloudShape({ width, height }: CloudShapeProps) {
       </defs>
       <g fill={`url(#${shadeId})`} filter={`url(#${outlineId})`}>
         <polygon points={body.map((point) => point.join(',')).join(' ')} />
-        {puffs.map(([cx, cy, radius]) => (
-          <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={radius} />
+        {puffs.map(([cx, cy, radius], index) => (
+          <circle key={index} cx={cx} cy={cy} r={radius} />
         ))}
       </g>
     </svg>
